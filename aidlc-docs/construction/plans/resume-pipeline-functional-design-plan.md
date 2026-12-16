@@ -344,15 +344,20 @@ conflicts, and two are required consequences of invariants Foundation already sp
 | 6 | V6 talks about a file; a short paste needs its own message | **Right.** Split into V6a/V6b; FR-114 amended |
 | 7 | The upload file stays a `BytesIO`, never in the Pydantic model | **Agreed** — carried to the code plan, §12 |
 
-### Open question for the team (correction 5)
+### Open question — RESOLVED 2026-12-16 (team's decision)
 
-`PATCH /api/sessions/{sid}/contact` is declared **Foundation-owned** in Foundation's
-`business-logic-model.md` §7. **It was never implemented in Unit 1, and was not recorded as a
-known gap** — the only routes that exist are `POST /api/sessions`, `GET /api/sessions/{sid}` and
-`PUT /api/sessions/{sid}/step`. Its contract is now specified here because the team asked for it,
-but **who builds it needs their decision**: add it to Foundation as a follow-up, or transfer
-ownership to Unit 5. Not resolved unilaterally, because it would move a route across a unit
-boundary that an approved document already drew.
+Foundation's `business-logic-model.md` §7 declared two routes that Unit 1 **never implemented and
+never recorded as gaps**. Both are now owned by the unit whose screen calls them; Foundation keeps
+the models and services unchanged.
+
+| Route | Now owned by | Rationale |
+|---|---|---|
+| `PATCH /api/sessions/{sid}/contact` | **Unit 5** (`app/api/resume.py`) | Only the step 2 review screen uses it |
+| `POST /api/sessions/{sid}/facts` | **Unit 2** (`app/api/facts.py`) | Unit 2's definition already listed `app/api/facts.py`; the §7 row was simply wrong |
+
+Both are recorded as known Unit 1 gaps in `foundation/code/code-summary.md`. A third omission was
+found while applying this: `PUT /api/sessions/{sid}/step` **was** built and tested but had never
+been added to the §7 table either — so the table was wrong in both directions.
 
 ## 12. Carried to the Unit 5 code plan — not started
 

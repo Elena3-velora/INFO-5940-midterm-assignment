@@ -115,7 +115,12 @@ A second upload is a replacement, not an append. Retiring the old IDs is what ma
 citation from Units 2 or 3 fail FR-423 **loudly** rather than silently resolve to a bullet from a
 different resume.
 
-> **Ownership conflict — raised with the team 2026-12-16, not resolved here.**
-> `PATCH /api/sessions/{sid}/contact` is declared **Foundation-owned** in Foundation's
-> `business-logic-model.md` §7, but was never implemented in Unit 1 and was not recorded as a gap.
-> Its contract is specified above because the team asked for it; **who builds it is their call.**
+**Ownership — RESOLVED 2026-12-16 (team's decision).** All three routes above belong to **Unit 5**,
+in `app/api/resume.py`. `PATCH .../contact` was previously declared Foundation-owned in
+Foundation's `business-logic-model.md` §7 but never implemented; the team transferred it here
+because only the step 2 screen uses it. Foundation's `ContactInfo` model and
+`extract_contact_block()` are used unchanged.
+
+The companion transfer does not touch this unit: `POST /api/sessions/{sid}/facts`, also declared
+in that table and also unimplemented, went to **Unit 2**, whose definition already listed
+`app/api/facts.py`.

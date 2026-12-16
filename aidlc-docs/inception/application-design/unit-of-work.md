@@ -125,8 +125,9 @@ writing criterion (checked manually via the NFR-505 eval set, not an automated c
 
 **Owner**: Linghui Zhou.
 
-**Responsibilities**: `app/services/resume.py`, `app/api/resume.py`, `ResumeUpload`,
-`ParsedResumeReview`.
+**Responsibilities**: `app/services/resume.py`, `app/api/resume.py` — including
+**`PATCH /api/sessions/{sid}/contact`** (FR-133), transferred from Foundation 2026-12-16 because
+only the step 2 review screen uses it — `ResumeUpload`, `ParsedResumeReview`, `ContactUpdate`.
 
 **Stories covered** (2, all Must): US-RESUME-01, US-RESUME-02.
 

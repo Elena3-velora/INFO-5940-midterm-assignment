@@ -242,6 +242,29 @@ FR-808, FR-901, FR-902, FR-903, FR-903.1, FR-903.2, FR-904, **FR-905**.
 
 ## Known gaps, stated plainly
 
+### Two routes Foundation declared and did not build (found 2026-12-16, team review)
+
+**These were missing from this list until the team found them**, which is the more serious half of
+the finding: Unit 1 was presented as complete, and approved, while two routes its own
+`business-logic-model.md` §7 declared did not exist. No test covered them, because no test was
+written for a route nobody had noticed was absent.
+
+| Route | Status | Resolution |
+|---|---|---|
+| `PATCH /api/sessions/{sid}/contact` (FR-133) | **Never implemented** | **Transferred to Unit 5** — only the step 2 review screen uses it |
+| `POST /api/sessions/{sid}/facts` (FR-330) | **Never implemented** | **Transferred to Unit 2**, whose definition already listed `app/api/facts.py`. The §7 row placing it in Foundation was simply wrong |
+
+Foundation's own share of the work was in fact complete: both routes use Foundation models and
+services that exist, are tested, and need no change — `ContactInfo`, `extract_contact_block()`,
+and `services/shared.py::create_confirmed_fact()`. What was missing was the HTTP surface, and it is
+now owned by the units that call it.
+
+The same review found the table wrong in the other direction too: **`PUT /api/sessions/{sid}/step`
+was built and tested but never listed in §7.** Foundation ships three routes —
+`POST /api/sessions`, `GET /api/sessions/{sid}`, `PUT /api/sessions/{sid}/step`.
+
+### Other gaps
+
 1. **`tests/eval/` is empty.** The 8–10 resume/JD pairs call the real API and belong to Build and
    Test. Approved at the plan gate.
 2. **Step bodies are placeholders.** Foundation ships the frame; the nine bodies belong to their

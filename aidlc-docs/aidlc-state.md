@@ -234,12 +234,14 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
         vocabulary, and both lines are required tests
   - [ ] Code Generation — **not started**, per the team's instruction
 
-**BLOCKING QUESTION for the team**: `PATCH /api/sessions/{sid}/contact` is declared
-**Foundation-owned** in Foundation's `business-logic-model.md` §7 (FR-133), but **was never
-implemented in Unit 1 and was not recorded as a gap**. Its contract is specified in Unit 5's
-`business-rules.md` §6; **ownership needs a decision** — add it to Foundation as a follow-up, or
-transfer it to Unit 5. Raised rather than decided, because it moves a route across a boundary an
-approved document already drew.
+**Route ownership RESOLVED 2026-12-16T19:22:30Z** (team's decision). Foundation's
+`business-logic-model.md` §7 declared two routes that Unit 1 **never implemented and never
+recorded as gaps**: `PATCH /api/sessions/{sid}/contact` (FR-133) → **transferred to Unit 5**,
+and `POST /api/sessions/{sid}/facts` (FR-330) → **transferred to Unit 2**, whose definition
+already listed `app/api/facts.py`. Both use Foundation models and services unchanged. Both are
+now listed as known Unit 1 gaps in `foundation/code/code-summary.md`. The same table also
+**omitted `PUT /api/sessions/{sid}/step`**, which was built and tested — so it was wrong in both
+directions. Foundation ships **three** routes.
 - [ ] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
 - [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07

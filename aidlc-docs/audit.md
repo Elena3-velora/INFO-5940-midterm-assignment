@@ -1923,3 +1923,55 @@ it moves a route across a boundary an approved document already drew.
 **Code plan NOT started**, per instruction.
 
 ---
+
+## Route ownership transferred out of Foundation
+**Timestamp**: 2026-12-16T19:22:30Z
+**User Input**: "Transfer PATCH /api/sessions/{sid}/contact to Unit 5, because only the step 2 screen uses it. The same Foundation table in business-logic-model.md §7 also declares POST /api/sessions/{sid}/facts, which is not implemented either. Assign that one to Unit 2, whose unit definition already lists app/api/facts.py. Both use the Foundation models and services unchanged. Update the ownership in every affected document, list both as known Unit 1 gaps in code-summary.md, log it in audit.md, then commit and push. Do not start the code plan yet."
+**AI Response**: "Both transferred. A third error found in the same table while applying it: PUT /api/sessions/{sid}/step was built and tested but never listed, so the table was wrong in both directions. Code plan not started."
+**Context**: Construction — cross-unit route ownership correction. Foundation Unit 1 (approved) and Unit 5 (approved) documents both amended.
+
+### The team's second finding on the same table
+
+I raised one unimplemented route. The team checked the table and found the **second** one in the
+same four-row block. Both were declared by Foundation and neither existed.
+
+| Route | Was | Now | Evidence for the assignment |
+|---|---|---|---|
+| `PATCH /api/sessions/{sid}/contact` (FR-133) | Foundation §7, **never built** | **Unit 5 — Resume Pipeline**, `app/api/resume.py` | Only the step 2 review screen calls it |
+| `POST /api/sessions/{sid}/facts` (FR-330) | Foundation §7, **never built** | **Unit 2 — JD & Matching**, `app/api/facts.py` | `unit-of-work.md` §Unit 2 **already listed** `app/api/facts.py` as a Unit 2 responsibility. So did `components.md` (twice), `application-design.md`, `component-dependency.md`, `execution-plan.md` and `requirements.md` §11. The Foundation §7 row was the only document that disagreed with all seven |
+
+Foundation's own share was in fact complete: both routes use Foundation models and services that
+exist and are tested — `ContactInfo`, `extract_contact_block()` and
+`services/shared.py::create_confirmed_fact()`. What was missing was only the HTTP surface.
+
+### A third error in the same table, found while applying this
+
+**`PUT /api/sessions/{sid}/step` (FR-905) was built, tested, and never listed in §7.** The table
+was therefore wrong in both directions at once — it claimed two routes that did not exist and
+omitted one that did. Added. Foundation ships **three** routes:
+`POST /api/sessions`, `GET /api/sessions/{sid}`, `PUT /api/sessions/{sid}/step`.
+
+### Documents changed
+
+| Document | Change |
+|---|---|
+| `foundation/functional-design/business-logic-model.md` §7 | Both rows removed from Foundation's table and replaced with a transfer table naming the new owners; `PUT .../step` added; the three-route count stated |
+| `inception/application-design/unit-of-work.md` | Unit 5 responsibilities gain the contact route and `ContactUpdate` |
+| `inception/application-design/components.md` | `app/api/resume.py` purpose gains both the items and contact routes, with the no-staleness rule |
+| `foundation/code/code-summary.md` | **Both listed as known Unit 1 gaps**, with the plain statement that they were missing from that list until the team found them — Unit 1 was presented as complete, and approved, while two routes its own design declared did not exist |
+| `resume-pipeline/functional-design/business-logic-model.md` | Ownership note changed from "needs a decision" to resolved |
+| `resume-pipeline/functional-design/business-rules.md` §6 | Ownership resolved; the Unit 2 companion transfer noted as not touching this unit |
+| `resume-pipeline-functional-design-plan.md` §11 | Open question replaced with the resolution table |
+| `aidlc-state.md` | Blocking question replaced with the resolution |
+
+### What this says about the Unit 1 approval
+
+Unit 1's test suite passes 436 backend tests and every gate, and none of that is affected — no
+code changed here. But a passing suite said nothing about a route that was never written, because
+no test exists for an endpoint nobody noticed was absent. The gap list in `code-summary.md` was
+the artifact that should have caught it and did not. Recorded there in those terms rather than as
+a neutral omission.
+
+**Code plan NOT started**, per instruction.
+
+---

@@ -461,8 +461,23 @@ same way.
 |---|---|---|
 | POST | `/api/sessions` | Create a session (FR-101) |
 | **GET** | **`/api/sessions/{sid}`** | **NEW (Q9)** — full session state + stale flags + block reasons |
-| PATCH | `/api/sessions/{sid}/contact` | **NEW (FR-133)** — review and edit contact fields |
-| POST | `/api/sessions/{sid}/facts` | Shared endpoint (FR-330) — `services/shared.py` |
+| **PUT** | **`/api/sessions/{sid}/step`** | **NEW (FR-905)** — persist the wizard position. Added to this table 2026-12-16: the route was specified in §2, built, and tested, but never listed here |
+
+Three routes, all implemented in Unit 1.
+
+**TRANSFERRED OUT 2026-12-16** (team's decision, Unit 5 Functional Design review). Two routes this
+table declared were **never implemented in Unit 1 and were not recorded as gaps**. Both are now
+owned by the unit whose screen actually calls them. Foundation keeps the models and services they
+use, unchanged.
+
+| Method | Path | Now owned by | Why |
+|---|---|---|---|
+| PATCH | `/api/sessions/{sid}/contact` | **Unit 5 — Resume Pipeline** (`app/api/resume.py`) | Only the step 2 review screen uses it (FR-133). Uses Foundation's `ContactInfo` unchanged |
+| POST | `/api/sessions/{sid}/facts` | **Unit 2 — JD & Matching** (`app/api/facts.py`) | `unit-of-work.md` §Unit 2 already lists `app/api/facts.py` as a Unit 2 responsibility, shared with Unit 3 per FR-330. Calls Foundation's `services/shared.py::create_confirmed_fact()` unchanged |
+
+This table was the only document placing either route in Foundation. `api/facts.py` was already
+assigned to Unit 2 in `unit-of-work.md`, `components.md` (twice), `application-design.md` and
+`component-dependency.md` — so for facts this row was simply wrong, not a change of plan.
 
 `GET /api/sessions/{sid}` is an addition to `technical-environment.md` §5's sketch, which §5
 explicitly permits ("Application Design may refine"). The sketch contained no read route at all,

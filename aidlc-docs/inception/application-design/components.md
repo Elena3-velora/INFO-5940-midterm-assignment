@@ -113,7 +113,11 @@ split, delete (FR-130); call `SessionState.mark_dependents_stale()` when correct
 after matching has already run.
 
 ### `app/api/resume.py`
-**Purpose**: Routes for `POST /api/sessions/{sid}/resume` and parsed-item correction.
+**Purpose**: Routes for `POST /api/sessions/{sid}/resume`, parsed-item correction
+(`PATCH /api/sessions/{sid}/items`, FR-130/FR-134), and **`PATCH /api/sessions/{sid}/contact`**
+(FR-133) — the last transferred from Foundation 2026-12-16 because only the step 2 review screen
+uses it. It writes `session.contact` and marks nothing stale: `ContactInfo` never reaches the LLM
+(NFR-106), so no generated result depends on it.
 
 ### Frontend: `ResumeUpload`, `ParsedResumeReview`
 **Purpose**: The two screens covering US-RESUME-01 and US-RESUME-02.

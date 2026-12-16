@@ -227,10 +227,10 @@ their phone number.
 Export gating is unaffected: `export_block_reasons()` reads `contact.has_name` live, so clearing
 the name blocks export immediately without any flag.
 
-**Ownership note — needs a decision.** The endpoint is
-`PATCH /api/sessions/{sid}/contact`, and Foundation's `business-logic-model.md` §7 already
-declares it **Foundation-owned**. It was never implemented, and was not recorded as a gap. See
-the question raised with the team, 2026-12-16.
+**Ownership — RESOLVED 2026-12-16.** `PATCH /api/sessions/{sid}/contact` is **this unit's**, in
+`app/api/resume.py`. Foundation's `business-logic-model.md` §7 had declared it, never implemented
+it, and never recorded it as a gap; the team transferred it here because only the step 2 review
+screen uses it. Foundation's `ContactInfo` model is used unchanged.
 
 ---
 
