@@ -37,11 +37,13 @@ _NO_MATCHES = "Please check your requirements first."
 MSG_GONE = "That suggestion no longer exists. Please reload."
 MSG_EDIT_FIRST = "Please edit this suggestion before accepting it."
 MSG_EDIT_EMPTY = "Please type your version of this line."
-MSG_EDIT_LONG = "Please keep this line under 1,000 characters."
 MSG_FLAGGED_UNCHANGED = "Please change the flagged part, or reject this suggestion."
 MSG_NOTHING_TO_CONFIRM = "This suggestion has no warning to confirm."
 MSG_ANSWER_EMPTY = "Please tell us what makes this true."
-MSG_ANSWER_LONG = "Please keep your answer under 1,000 characters."
+# The 1,000-character limits on an edit and a confirm answer are enforced by the
+# request models (max_length), and the text boxes stop at 1,000. No friendly
+# message for "too long" exists: it could never be reached (Unit 3 approval,
+# change 4).
 MAX_ANSWER_CHARS: Final = 1_000  # A6
 MAX_QUESTION_CHARS: Final = 500
 
@@ -215,8 +217,6 @@ def _edited(current: Suggestion, text: str | None) -> Suggestion:
     typed = (text or "").strip()
     if not typed:
         raise InvalidInputError(MSG_EDIT_EMPTY)
-    if len(typed) > MAX_EDIT_CHARS:
-        raise InvalidInputError(MSG_EDIT_LONG)
     if current.flags and same_text(typed, current.proposed_text):
         raise InvalidInputError(MSG_FLAGGED_UNCHANGED)
     # D-8: the edit replaces the proposal; the model's text is not kept.
@@ -261,8 +261,6 @@ def confirm_flagged_suggestion_fact(
         raise InvalidInputError(MSG_NOTHING_TO_CONFIRM)
     if not supporting_detail.strip():  # C2
         raise InvalidInputError(MSG_ANSWER_EMPTY)
-    if len(supporting_detail) > MAX_ANSWER_CHARS:
-        raise InvalidInputError(MSG_ANSWER_LONG)
 
     fact = create_confirmed_fact(  # stores the answer verbatim; marks the cover letter
         session,

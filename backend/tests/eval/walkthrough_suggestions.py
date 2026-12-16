@@ -216,12 +216,8 @@ check(
     and after["proposed_text"] == new_text
     and after["flags"] == [],
 )
-expect_error(
-    "edit over 1,000 characters refused",
-    patch(target["id"], {"decision": "edit", "text": "x" * 1000 + "y"}),
-    422,
-    "Please keep this line under 1,000 characters.",
-)
+r = patch(target["id"], {"decision": "edit", "text": "x" * 1000 + "y"})
+check("edit over 1,000 characters refused (422)", r.status_code == 422, f"{r.status_code}")
 
 # Change a decision.
 if clean:

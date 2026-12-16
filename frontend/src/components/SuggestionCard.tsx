@@ -78,7 +78,8 @@ export function SuggestionCard({ busy, session, suggestion, onDecide, onConfirm 
       )}
       {usesFact && <p className={styles.factNote}>{FACT_NOTE}</p>}
 
-      <details className={styles.sources}>
+      {/* Open by default: PR-1.5 says every suggestion shows its source. */}
+      <details className={styles.sources} open>
         <summary>Sources</summary>
         <ul>
           {suggestion.source_ids.map((id) => {

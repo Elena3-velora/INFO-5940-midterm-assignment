@@ -16,7 +16,6 @@ from app.errors import InvalidInputError, StaleResultError
 from app.services.suggestions import (
     MSG_EDIT_EMPTY,
     MSG_EDIT_FIRST,
-    MSG_EDIT_LONG,
     MSG_FLAGGED_UNCHANGED,
     MSG_GONE,
     decide_suggestion,
@@ -137,9 +136,9 @@ def test_e2_out_of_date_suggestions_cannot_be_decided() -> None:
 
 @pytest.mark.parametrize(
     ("text", "message"),
-    [(None, MSG_EDIT_EMPTY), ("   ", MSG_EDIT_EMPTY), ("x" * 1_001, MSG_EDIT_LONG)],
+    [(None, MSG_EDIT_EMPTY), ("   ", MSG_EDIT_EMPTY)],
 )
-def test_e3_edit_text_must_be_1_to_1000_characters(text: str | None, message: str) -> None:
+def test_e3_edit_text_must_not_be_empty(text: str | None, message: str) -> None:
     s = _generated()
     clean, _ = _ids(s)
     with pytest.raises(InvalidInputError) as exc:

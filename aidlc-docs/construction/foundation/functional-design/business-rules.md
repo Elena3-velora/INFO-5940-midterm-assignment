@@ -298,6 +298,7 @@ instruction. Every lemma is expanded to its common inflected forms.
 | 2 | implement | implement, implements, implementing, implemented |
 | 2 | design | design, designs, designing, designed |
 | 2 | **coordinate** | coordinate, coordinates, coordinating, coordinated |
+| 2 | **write** *(added 2026-12-16, Unit 3 approval)* | write, writes, writing, wrote, written |
 | 3 | lead | lead, leads, leading, led |
 | 3 | manage | manage, manages, managing, managed |
 | 3 | own | own, owns, owning, owned |

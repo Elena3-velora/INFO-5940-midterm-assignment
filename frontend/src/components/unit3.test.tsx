@@ -130,6 +130,14 @@ describe('the fact note', () => {
   })
 })
 
+describe('sources', () => {
+  it('are shown open by default (PR-1.5)', () => {
+    setup(generatedWith(suggestion()))
+    const details = card('sug1').getByText('Sources').closest('details')
+    expect(details).toHaveAttribute('open')
+  })
+})
+
 describe('editing', () => {
   it('7: sends the typed text, and keeps the draft when the server refuses it', async () => {
     const { onDecide } = setup(generatedWith(FLAGGED))

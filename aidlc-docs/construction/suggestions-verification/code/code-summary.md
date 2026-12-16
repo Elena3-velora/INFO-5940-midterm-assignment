@@ -1,7 +1,7 @@
 # Unit 3 — Suggestions & Verification: Code Generation summary
 
 **Unit**: 3 (Suggestions & Verification) · **Stage**: Construction → Code Generation (Part 2), Steps 0–12
-**Completed**: 2026-12-16
+**Completed**: 2026-12-16 · **Approved 2026-12-16T23:14:44Z with 5 changes** (§5)
 **Owns**: FR-401, FR-410 to FR-413, FR-420 to FR-424, FR-430 to FR-432, FR-440, FR-441,
 FR-330 to FR-334 · wizard step 7 · invariants SI-1 to SI-14
 **Out of scope (scope cut)**: writing style (US-SUGGEST-08, FR-601 to FR-604)
@@ -14,8 +14,8 @@ FR-330 to FR-334 · wizard step 7 · invariants SI-1 to SI-14
 
 | Gate | Result |
 |---|---|
-| Backend `pytest` | **999 pass**, 3 deselected (opt-in eval tests) |
-| Frontend `vitest` | **206 pass** |
+| Backend `pytest` | **1,006 pass**, 4 deselected (opt-in eval tests); 999 before the §5 changes |
+| Frontend `vitest` | **207 pass**; 206 before the §5 changes |
 | `ruff check` / `ruff format --check` | clean |
 | `mypy` (`packages = ["app"]`) | clean, 43 source files |
 | `tsc --noEmit` | clean |
@@ -102,7 +102,7 @@ Every check below passed in at least one run, with the exact message asserted:
 
 **What did not work:**
 
-1. **Edit over 1,000 characters** returns the generic 422 "That request could not be
+1. *(Resolved by §5 change 4.)* **Edit over 1,000 characters** returns the generic 422 "That request could not be
    processed. Please check the values and try again.", not E3's "Please keep this line
    under 1,000 characters." Same for a confirm answer over 1,000 (C2). Cause: the design
    specifies both a Pydantic `max_length=1_000` on the raw body (domain-entities.md §4)
@@ -182,3 +182,73 @@ modules), `suggestionText.ts`, `unit3.test.tsx`, `api/unit3.test.ts`
 7. **`generate_suggestions(llm, ...)`** types `llm` as `SupportsStructured` (the protocol
    `LLMClient` and `FakeLLMClient` both satisfy) rather than `LLMClient`; names, order and
    async-ness match component-methods.md, which the contract test now asserts.
+
+---
+
+## 5. Changes made at approval (2026-12-16T23:14:44Z)
+
+1. **Prompt less cautious** (`app/llm/prompts/suggestions.py`, business-logic-model.md §2.2).
+   Evidence bullets get a rewrite that makes the link to the requirement clearer (reorder,
+   shorten, plainer words) unless already clear; vague, wordy or weak-opening bullets
+   ("Responsible for", "Helped with", "Worked on") are rewritten too. Truth rules unchanged;
+   checks unchanged. Test: `test_system_prompt_asks_for_rewrites_of_evidence_and_weak_bullets`.
+2. **"write" at level 2** (write, writes, writing, wrote, written) in `verification/verbs.py`,
+   technical-environment.md §9 and Foundation business-rules.md's verb table. Tests: every form
+   is level 2; "Wrote" → "Built" not flagged; "Wrote" → "Led" still flagged. Mutation (entry
+   removed) → 6 fails.
+3. **Sources open by default** (`<details open>`, PR-1.5); frontend-components.md updated.
+   Test asserts the `open` attribute; removing it fails the test.
+4. **E3/C2 "under 1,000 characters" messages removed** from business-rules.md and the service.
+   The request models' `max_length=1_000` and the textareas' `maxLength` remain the limit. New
+   API test: an over-long edit is a 422 and leaves the suggestion unchanged.
+5. **Second fictional resume** `tests/eval/sample_resume_weak.py` (weak student-style bullets,
+   no fact). The smoke test now runs both resumes, 3 generations each.
+
+### Real API after the changes — 3 runs on each resume
+
+| Resume | Run | Time | Suggestions | jd | wording | Withheld | Flags |
+|---|---|---|---|---|---|---|---|
+| sample (8 bullets, 1 fact) | 1 | 8.5 s | 2 | 2 | 0 | 0 | `verb_inflation:built` |
+| sample | 2 | 10.0 s | 3 | 3 | 0 | 0 | `verb_inflation:built` |
+| sample | 3 | 10.5 s | 3 | 3 | 0 | 0 | `verb_inflation:built` |
+| weak (10 bullets, no fact) | 1 | 13.9 s | 7 | 4 | 3 | 0 | `verb_inflation:build` |
+| weak | 2 | 14.4 s | 7 | 4 | 3 | 0 | none |
+| weak | 3 | 14.3 s | 7 | 4 | 3 | 0 | none |
+
+Before the change the sample resume got 1–2 suggestions. SI-1 to SI-5 and SI-13 held on all six
+runs; all well within 120 s.
+
+**Sample resume, run 1** (6 bullets unchanged: edu1.b1, exp1.b1, exp1.b2, exp1.b3, exp2.b1,
+exp2.b2 — no suggestion; in runs 2 and 3 exp1.b2 was also rewritten, e.g. "Wrote the SQL behind
+a dashboard that 12 clinic managers used weekly to track no-show rates", unflagged):
+
+| Bullet | Original | Rewrite | Flags |
+|---|---|---|---|
+| prj1.b1 | Collected 40,000 bus arrival records over four months and published a public dashboard that flagged the three least reliable routes in Tompkins County | Published a public dashboard that flagged the three least reliable bus routes in Tompkins County, built from 40,000 arrival records collected over four months and stored in AWS S3 | `verb_inflation:built` |
+| skl1 | Python, SQL, R, Tableau, pandas, scikit-learn, Git | Python, SQL, R, Tableau, pandas, scikit-learn, Git, AWS S3 | none |
+
+**Weak resume, run 1:**
+
+| Bullet | Original | Rewrite | Group | Flags |
+|---|---|---|---|---|
+| edu1.b1 | GPA 3.6 | no suggestion | | |
+| exp1.b1 | Responsible for helping with various data tasks for the office | Helped with data tasks for the Admissions Office | wording | none |
+| exp1.b2 | Helped with SQL queries to pull applicant numbers for weekly reports | Helped with SQL queries that pulled weekly applicant numbers for admissions reports | jd | none |
+| exp1.b3 | Worked on an Excel dashboard that the office used to see how many applications came in each week | Helped build an Excel dashboard the Admissions Office used to track weekly applications | jd | `verb_inflation:build` |
+| exp1.b4 | Did presentations of the weekly numbers at team meetings | Presented weekly application numbers at team meetings | jd | none |
+| exp2.b1 | Was in charge of entering sales data into spreadsheets and also checking it for mistakes | Entered sales data into spreadsheets and checked it for errors | wording | none |
+| exp2.b2 | Used Python a little bit to clean up some of the sales files so they were easier to use | Used basic Python to clean up sales files so they were easier to use | jd | none |
+| oth1.b1 | Member of the club and went to most of the weekly meetings | Attended most weekly club meetings | wording | none |
+| oth1.b2 | Helped organize a workshop on Python basics for about 30 students | no suggestion | | |
+| skl1 | Python, SQL, Excel, Tableau | no suggestion | | |
+
+**What the flags show.** Both are the verb check working as specified: the sources' verbs
+("collected", "published", "worked on") carry no level, so the floor of 1 applies and "built" /
+"build" (level 2) are flagged. In "built from 40,000 records" the word is a participle, not a
+claim of building; in "Helped build" the model kept "helped" but the check reads "build". The
+user resolves both by confirming or editing. Whether to treat these as acceptable is a team call;
+the checks were deliberately not changed (change 1 said prompt, not checks).
+
+**Noted, not changed**: Unit 2's follow-up answer rule A6 (jd-matching business-rules.md) has the
+same unreachable "Please keep your answer under 1,000 characters." message behind
+`AnswerInput.answer`'s `max_length=1_000`. Change 4 covered E3 and C2 only.

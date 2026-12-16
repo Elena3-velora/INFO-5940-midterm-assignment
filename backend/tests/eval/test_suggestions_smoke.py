@@ -8,12 +8,14 @@ Needs a working key in backend/.env, read by app/config.py. Nothing here prints
 the key, any part of it, its length, or any Settings instance -- output is
 timings, counts, IDs, resume text from the fictional sample, and flags.
 
-The resume is parsed and matched ONCE, and one fixed made-up confirmed fact is
-added, so FR-334 ("Uses your answer. Check that it belongs here.") can show up.
-Generation then runs three times on that same session state, so the only thing
-varying between runs is the model's non-determinism on Unit 3's own call.
+Two fictional resumes run against the same JD: `SAMPLE_RESUME`, and
+`SAMPLE_RESUME_WEAK` with weaker student-style bullets (Unit 3 approval, change 5).
+Each resume is parsed and matched ONCE. The first also gets one fixed made-up
+confirmed fact, so FR-334 ("Uses your answer. Check that it belongs here.") can
+show up. Generation then runs three times on that same session state, so the
+only thing varying between runs is the model's non-determinism on Unit 3's call.
 
-HONEST SCOPE LIMIT: one JD/resume pair run three times is a smoke check, NOT
+HONEST SCOPE LIMIT: two JD/resume pairs run three times each is a smoke check, NOT
 NFR-505 (8-10 pairs reviewed by hand). That stays with Build and Test.
 """
 
@@ -33,6 +35,7 @@ from app.services.suggestions import generate_suggestions, same_text
 from app.store import SessionStore
 from tests.eval.sample_jd import SAMPLE_JD
 from tests.eval.sample_resume import SAMPLE_RESUME
+from tests.eval.sample_resume_weak import SAMPLE_RESUME_WEAK
 
 pytestmark = pytest.mark.eval
 
@@ -81,26 +84,44 @@ def check_invariants(
                 assert ok, f"SI-13: {s.id} cites {source} from another entry"
 
 
-async def test_three_real_runs_of_suggestion_generation() -> None:
+#: (label, resume, add the AWS fact?). The fact belongs to the first resume's
+#: transit project only; the weak resume runs without a fact (change 5).
+RESUMES = [
+    ("sample", SAMPLE_RESUME, True),
+    ("weak", SAMPLE_RESUME_WEAK, False),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "resume", "with_fact"), RESUMES, ids=[label for label, _, _ in RESUMES]
+)
+async def test_three_real_runs_of_suggestion_generation(
+    label: str, resume: str, with_fact: bool
+) -> None:
     llm = LLMClient()
     session = SessionStore().create()
+    print(f"\n\n  ######## resume: {label} ########")
 
-    _, remaining = extract_contact_block(normalise_newlines(SAMPLE_RESUME))
+    _, remaining = extract_contact_block(normalise_newlines(resume))
     items, grouping_failed = await parse_resume(session, remaining, llm=llm)
     assert not grouping_failed, "the resume did not parse -- check the key in backend/.env"
     session.resume_items = list(items)
     requirements = await extract_requirements(llm, SAMPLE_JD)
     set_jd(session, SAMPLE_JD, requirements)
     matches = await run_matching(session, llm=llm)
-    fact = create_confirmed_fact(session, question=FACT_QUESTION, answer=FACT_ANSWER)
+    fact_ids: set[str] = set()
+    if with_fact:
+        fact = create_confirmed_fact(session, question=FACT_QUESTION, answer=FACT_ANSWER)
+        fact_ids.add(fact.id)
 
     evidence = {i for m in matches for i in m.evidence_ids}
-    fact_ids = {fact.id}
     bullets = [i for i in items if i.kind == "bullet"]
     print(
         f"\n  set up once: {len(items)} items ({len(bullets)} bullets), "
-        f"{len(requirements)} requirements, 1 fact ({fact.id})"
+        f"{len(requirements)} requirements, facts: {sorted(fact_ids) or 'none'}"
     )
+    for match in matches:
+        print(f"    [{match.status}] {match.requirement} <- {', '.join(match.evidence_ids)}")
 
     summaries: list[RunSummary] = []
     for run in range(1, RUNS + 1):

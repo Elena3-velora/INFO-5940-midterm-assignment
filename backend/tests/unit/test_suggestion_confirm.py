@@ -15,7 +15,6 @@ from hypothesis import strategies as st
 from app.errors import InvalidInputError, StaleResultError
 from app.services.suggestions import (
     MSG_ANSWER_EMPTY,
-    MSG_ANSWER_LONG,
     MSG_GONE,
     MSG_NOTHING_TO_CONFIRM,
     confirm_flagged_suggestion_fact,
@@ -119,7 +118,6 @@ def test_confirm_is_synchronous_and_takes_no_llm() -> None:
     [
         (2, "I used it", MSG_NOTHING_TO_CONFIRM),
         (0, "   ", MSG_ANSWER_EMPTY),
-        (0, "x" * 1_001, MSG_ANSWER_LONG),
     ],
 )
 def test_c1_c2_refusals_create_no_fact(pick: int, answer: str, message: str) -> None:

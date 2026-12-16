@@ -193,6 +193,21 @@ async def test_an_unknown_decision_is_a_shape_error(
     assert response.status_code == 422
 
 
+async def test_an_edit_over_1000_characters_is_refused_by_the_body_model(
+    client: AsyncClient, llm: FakeLLMClient
+) -> None:
+    """E3 after change 4: the request model caps the text; nothing changes."""
+    sid, body = await generated(client, llm)
+    first = body["suggestions"][0]
+    response = await client.patch(
+        f"/api/sessions/{sid}/suggestions/{first['id']}",
+        json={"decision": "edit", "text": "x" * 1_001},
+    )
+    assert response.status_code == 422
+    after = (await client.get(f"/api/sessions/{sid}")).json()["suggestions"][0]
+    assert after == first
+
+
 # --- POST /facts (moved from test_requirements.py; body changed by F1) ----------------
 
 

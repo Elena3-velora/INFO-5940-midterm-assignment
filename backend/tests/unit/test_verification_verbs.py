@@ -25,6 +25,29 @@ def test_coordinated_is_level_2() -> None:
     assert VERB_LEVEL["coordinated"] == 2
 
 
+@pytest.mark.parametrize("form", ["write", "writes", "writing", "wrote", "written"])
+def test_write_is_level_2_in_every_common_form(form: str) -> None:
+    """Unit 3 approval, change 2."""
+    assert VERB_LEVEL[form] == 2
+
+
+def test_wrote_to_built_is_not_flagged() -> None:
+    """The live walkthrough's false flag: "Wrote" -> "Built" is not inflation."""
+    assert (
+        find_verb_inflation(
+            "Built a SQL dashboard used weekly by 12 clinic managers",
+            ["Wrote a SQL dashboard used weekly by 12 clinic managers"],
+        )
+        == []
+    )
+
+
+def test_wrote_to_led_is_still_flagged() -> None:
+    assert find_verb_inflation("Led the SQL dashboard work", ["Wrote a SQL dashboard"]) == [
+        "verb_inflation:led"
+    ]
+
+
 @pytest.mark.parametrize(
     "verb", ["founded", "headed", "oversaw", "orchestrated", "established", "drove"]
 )

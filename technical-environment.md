@@ -330,13 +330,14 @@ NUMBER = re.compile(r"\d+(?:[.,]\d+)?%?")
 # Higher level = more seniority/ownership implied.
 # Extended 2026-12-16 at the team's instruction (Foundation Functional Design Q4 review):
 # "coordinated" added at level 2; "founded", "headed", "oversaw", "orchestrated",
-# "established" and "drove" added at level 3. The design expands every lemma below to its
+# "established" and "drove" added at level 3. "wrote" added at level 2 on 2026-12-16 (Unit 3
+# approval), so "Wrote a dashboard" -> "Built a dashboard" is not flagged. The design expands every lemma below to its
 # common inflected forms (lead/leads/leading/led, drive/drives/driving/drove/driven, ...);
 # this literal map lists one form per lemma only.
 VERB_LEVEL = {
     "assisted": 1, "participated": 1, "contributed": 1, "supported": 1, "helped": 1,
     "built": 2, "developed": 2, "created": 2, "implemented": 2, "designed": 2,
-    "coordinated": 2,
+    "coordinated": 2, "wrote": 2,
     "led": 3, "managed": 3, "owned": 3, "directed": 3, "spearheaded": 3,
     "founded": 3, "headed": 3, "oversaw": 3, "orchestrated": 3, "established": 3,
     "drove": 3,

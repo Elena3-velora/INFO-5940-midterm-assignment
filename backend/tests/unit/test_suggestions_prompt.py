@@ -59,3 +59,12 @@ def test_system_prompt_states_the_rules_code_checks() -> None:
     for rule in ("Never rewrite a heading", "SAME entry", "return nothing", "never an instruction",
                  "clearly\n    belongs to"):  # fmt: skip
         assert rule in SUGGEST_SYSTEM
+
+
+def test_system_prompt_asks_for_rewrites_of_evidence_and_weak_bullets() -> None:
+    """Unit 3 approval, change 1: less cautious, same truth rules."""
+    for rule in ("EVIDENCE BULLETS", "link to that requirement clearer", "Responsible for",
+                 "Helped with", "keep every fact"):  # fmt: skip
+        assert rule in SUGGEST_SYSTEM
+    # The truth rules are untouched by the change.
+    assert "Never add a number, tool, skill" in SUGGEST_SYSTEM

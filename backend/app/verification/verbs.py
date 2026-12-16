@@ -29,6 +29,10 @@ _LEVELS: Final[dict[int, dict[str, list[str]]]] = {
         "implement": ["implement", "implements", "implementing", "implemented"],
         "design": ["design", "designs", "designing", "designed"],
         "coordinate": ["coordinate", "coordinates", "coordinating", "coordinated"],
+        # Added 2026-12-16 (Unit 3 approval, change 2). Before this, "write" had no
+        # level, so a source saying "Wrote a SQL dashboard" set only the floor of 1
+        # and the equal-weight rewrite "Built a SQL dashboard" was flagged.
+        "write": ["write", "writes", "writing", "wrote", "written"],
     },
     3: {
         "lead": ["lead", "leads", "leading", "led"],

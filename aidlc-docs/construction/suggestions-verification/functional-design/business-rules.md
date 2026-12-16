@@ -35,7 +35,7 @@ bullet keeps its original text (FR-412).
 | E2 | Suggestions must be current | 409 (Foundation `require_fresh` message) |
 | A1 | `accept` needs no flags (FR-431) | 422 "Please edit this suggestion before accepting it." |
 | R1 | `reject` is always allowed | — |
-| E3 | `edit` needs `text`, stripped, 1–1,000 characters | 422 "Please type your version of this line." / "Please keep this line under 1,000 characters." |
+| E3 | `edit` needs `text`, non-empty after stripping; at most 1,000 characters, enforced by the request model and the textarea's `maxLength` | 422 "Please type your version of this line." (over 1,000: the generic validation 422; the screen cannot send it) |
 | E4 | `edit` of a **flagged** suggestion may not be `same_text` as its current text (FR-441) | 422 "Please change the flagged part, or reject this suggestion." |
 
 **After a successful edit**: `proposed_text = text`, `flags = []`, `status = "edited"`. The
@@ -56,7 +56,7 @@ stale (D-7); any other marks only the cover letter (FR-903.1).
 |---|---|---|
 | C0 | E1 and E2 apply | As above |
 | C1 | The suggestion must have flags (FR-330: "on a flagged suggestion") | 422 "This suggestion has no warning to confirm." |
-| C2 | `answer` stripped, 1–1,000 characters (A6) | 422 "Please tell us what makes this true." / "Please keep your answer under 1,000 characters." |
+| C2 | `answer` non-empty after stripping; at most 1,000 characters (A6), enforced by the request model and the textarea's `maxLength` | 422 "Please tell us what makes this true." (over 1,000: the generic validation 422; the screen cannot send it) |
 
 The form carries the hint **"Include the tool, number or role itself."** (correction 3): a plain
 "yes" contains no number, term or verb, so it cannot clear a flag — by design, not by a rule.

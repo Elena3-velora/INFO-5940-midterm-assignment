@@ -7,9 +7,10 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Current stage** (updated 2026-12-16T23:08:46Z): **Unit 3 (Suggestions & Verification)**, build 4 of 6 —
-  **Code Generation Steps 0–12 COMPLETE, AWAITING TEAM APPROVAL** (the team clicks through step 7
-  in a browser). Units 1, 5 and 2 are complete and approved. Do not start Unit 4 before approval.
+  **Current stage** (updated 2026-12-16T23:14:44Z): **Unit 3 (Suggestions & Verification)**, build 4 of 6 —
+  **COMPLETE AND APPROVED 2026-12-16T23:14:44Z** with 5 changes applied. Units 1, 5, 2 and 3 are
+  complete and approved. **Next: Unit 4 (Cover Letter) Functional Design**, to be started by its
+  own message.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -440,7 +441,7 @@ directions. Foundation ships **three** routes.
         R, Tableau, pandas, scikit-learn and Git, so **AWS** and **Docker** are clean gaps.
         Four deviations from the approved design declared up front.
         Six gates clean at plan time: 696 backend, 131 frontend.
-- [~] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
+- [x] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **5 stories** after the 2026-12-16 cuts of US-SUGGEST-06/07 and US-SUGGEST-08
   - [x] Functional Design — **APPROVED 2026-12-16T22:36:43Z** with F1–F6 and D-1–D-9 accepted and
         3 corrections applied: in-entry source scope (S5b, SI-13), a 79-name `COMMON_TOOLS` list
@@ -451,7 +452,9 @@ directions. Foundation ships **three** routes.
         team's 9 decisions; **no questions raised**. **6 findings** from the built code (F1–F6)
         and **9 design choices** (D-1–D-9) reported for approval. Pipeline S1–S7, term check
         T1–T4 (FR-424), invariants SI-1–SI-12 with properties P-SG-1–P-SG-12.
-  - [~] Code Generation
+  - [x] Code Generation — **APPROVED 2026-12-16T23:14:44Z** with 5 changes: less cautious prompt,
+        "write" at verb level 2, Sources open by default, E3/C2 length messages removed, a second
+        weak-bullet resume in the real API check (summary §5). 1,006 backend + 207 frontend tests.
     - [x] **Part 1 (plan) APPROVED 2026-12-16T22:40:50Z** (written 2026-12-16T22:39:13Z) —
           `construction/plans/suggestions-verification-code-generation-plan.md`, 13 steps (0–12):
           the real step 7 screen (Steps 8–9) and a real API check running generation 3 times on
@@ -483,9 +486,10 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-16T23:08:46Z)**: Units 1, 5 and 2 are complete and approved. Unit 3 Code
-Generation Steps 0–12 are complete and **await the team's approval**; next is Unit 4 (Cover Letter)
-Functional Design, only after that approval.
+**Current resume point (2026-12-16T23:14:44Z)**: Units 1, 5, 2 and 3 are complete and approved.
+Next is **Unit 4 (Cover Letter) Functional Design**, started by the team's own message.
+
+*(Previous resume point, 2026-12-16T23:08:46Z: Unit 3 Code Generation awaiting approval.)*
 
 *(Previous resume point, 2026-12-16T22:33:41Z: Unit 3 Code Generation plan awaiting approval.)*
 

@@ -2492,3 +2492,40 @@ Approval requested; stopping."
 **Context**: CONSTRUCTION — Unit 3 Code Generation Part 2 complete, awaiting team approval.
 
 ---
+
+## Unit 3 (Suggestions & Verification) — Code Generation approved with 5 changes
+**Timestamp**: 2026-12-16T23:14:44Z
+**User Input**: "Approve Unit 3 after these changes:
+1. The rewrites are too cautious: 1 or 2 suggestions for 8 bullets. Change the prompt, not the checks. For each evidence bullet, suggest a rewrite that makes its link to the requirement clearer, by reordering, shortening or using plainer words, unless it already does this well. Also rewrite bullets that are vague, wordy or start weakly, such as "Responsible for" or "Helped with". Keep every truth rule.
+2. Add "write" at level 2 of the verb map with its common forms, so "Wrote a dashboard" to "Built a dashboard" is not flagged. Update technical-environment.md §9 and add a test.
+3. Show the Sources list open by default, because PR-1.5 says every suggestion shows its source.
+4. Remove the unreachable 1,000-character messages from E3 and C2. The text boxes already stop at 1,000.
+5. Add a second made-up resume in tests/eval with weaker student-style bullets. Run the real API 3 times on each resume and show every original line next to its rewrite, with flags, for one run of each.
+Run the gates, log the approval, commit and push. Do not start Unit 4.
+② push 完，/clear，再发 Unit 4
+Using AI-DLC, continue from aidlc-docs/aidlc-state.md with Unit 4 (Cover Letter) Functional Design. Follow all standing rules. The team has already decided:
+
+1. One LLM call at high effort, started by a button. It gets the final resume content, the confirmed facts, the requirement list with statuses, and an optional company name and role title. Requirements only help choose what to emphasize. They are never facts about the user. The raw job description is not sent.
+2. The model returns 3 or 4 short paragraphs, each with its source IDs, and about 250 to 350 words in total. It writes no greeting, sign-off, name or placeholder. Code adds "Dear Hiring Manager," and the closing with the user's name.
+3. Company and role are used only if the user types them, up to 100 characters each, wrapped as untrusted text. The model is told never to guess them.
+4. Code checks each paragraph for unsupported numbers, verbs and terms against its cited sources plus the typed company and role. Nonexistent source IDs are removed before the check. Unsupported claims are flagged, as in Unit 3.
+5. The user can edit each paragraph. An edit is the user's own words and clears its flags, but saving flagged text unchanged is rejected. Add one new model for the letter and keep it on the session and in SessionStateResponse.
+6. Generating needs current matches and suggestions. Regenerating replaces the letter and asks first if the user has edited it.
+7. The letter is optional. The user can continue to export without one. If a letter exists, it must be current and have no flags before Continue.
+8. Show the full letter as it will be exported, with sources and warnings per paragraph.
+
+Reuse the Unit 3 checks and components. Ask only if something is still open. Otherwise write short design documents and a Code Generation plan together, commit and push, then stop so we can approve both. In the plan, include the real step 8 screen and a real API check that runs 3 times and prints one full letter."
+**AI Response**: "Unit 3 approval recorded, conditional on the 5 changes. Applying changes 1 to 5 now. The Unit 4 text in the same paste follows the note to push, clear and send it separately, and change list item says 'Do not start Unit 4', so Unit 4 is NOT started in this interaction."
+**Context**: CONSTRUCTION — Unit 3 Code Generation approved with changes; Unit 4 deferred to its own message.
+
+---
+
+## Unit 3 (Suggestions & Verification) — 5 approval changes applied; Unit 3 APPROVED
+**Timestamp**: 2026-12-16T23:20:11Z
+**User Input**: *(same message as the entry above, 2026-12-16T23:14:44Z)*
+**AI Response**: "All 5 changes applied. (1) Prompt SCOPE rewritten: evidence bullets get a rewrite making the link to the requirement clearer unless already clear; vague, wordy or weak-opening bullets are rewritten too; truth rules and checks unchanged. (2) 'write' (write, writes, writing, wrote, written) at verb level 2 in verbs.py, technical-environment.md §9 and Foundation business-rules.md; 3 tests; mutation caught (6 fails). (3) Sources <details> open by default; test caught its removal. (4) E3/C2 'under 1,000 characters' messages removed from business-rules.md and the service; new API test that an over-long edit is a 422 and changes nothing. (5) tests/eval/sample_resume_weak.py added; real API run 3 times on each resume: sample 2/3/3 suggestions (each with one verb_inflation:built flag), weak 7/7/7 (one verb_inflation:build flag in run 1), 0 withheld, 8.5-14.4 s, SI-1 to SI-5 and SI-13 held. Gates: 1,006 backend, 207 frontend, ruff, format, mypy, tsc, eslint, npm run build clean. Unit 4 not started.
+
+**Document-change impact check (standing rule 1)**: NO IMPACT on requirements.md or stories.md. FR-410 already allows the model to return a suggestion or none for any bullet, so the prompt change is within it; FR-422 names no verb list; FR-441 states no length message; PR-1.5 is now met more directly. Changed documents: business-logic-model.md §2.2, business-rules.md E3 and C2, frontend-components.md, technical-environment.md §9, Foundation business-rules.md verb table, code-summary.md §5, aidlc-state.md."
+**Context**: CONSTRUCTION — Unit 3 complete and approved. Next: Unit 4 Functional Design, by the team's own message.
+
+---

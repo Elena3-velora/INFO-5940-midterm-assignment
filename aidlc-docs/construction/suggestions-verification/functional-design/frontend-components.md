@@ -50,7 +50,7 @@ resume."* (FR-430). No withheld text is shown.
 |---|---|
 | Original | `original_text` |
 | Suggested | `proposed_text` |
-| Sources | Each `source_id` resolved against `resume_items` ("From your resume: …") or `facts` ("Your answer: …") — PR-1.5 |
+| Sources | Each `source_id` resolved against `resume_items` ("From your resume: …") or `facts` ("Your answer: …") — PR-1.5. **Shown open by default** (Unit 3 approval, change 3) |
 | Reason | `rationale` |
 | Status | Pending / Accepted / Rejected / Edited |
 | Actions | **Accept**, **Reject**, **Edit**, and **This is true, let me confirm it** when flagged |

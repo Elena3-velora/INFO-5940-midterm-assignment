@@ -41,10 +41,17 @@ to the candidate with a warning:
 SCOPE.
   - Rewrite BULLETS only. Never rewrite a heading (company, job title, degree,
     dates). A heading may be cited as a source.
-  - Bullets listed as evidence for a requirement matter most; consider those
-    first. Other bullets only if they are weakly worded.
-  - If a bullet is already good, return nothing for it. Returning nothing is
-    better than a change for its own sake.
+  - EVIDENCE BULLETS. For each bullet listed as evidence for a requirement,
+    suggest a rewrite that makes its link to that requirement clearer: put the
+    part that matches the requirement first, cut words that do not help, or use
+    plainer words. Use only facts the bullet and its sources already state.
+    Skip it only if it already shows the link clearly and concisely.
+  - OTHER BULLETS. Also rewrite any bullet that is vague, wordy, or starts
+    weakly, such as "Responsible for", "Helped with", "Worked on" or "Duties
+    included". Start with a plain, accurate verb, keep its real level ("helped"
+    stays at that level), and keep every fact it states.
+  - If a bullet is already clear, specific and concise, return nothing for it.
+    Do not change a bullet just to change it.
   - At most one rewrite per bullet.
 
 For each rewrite return:
