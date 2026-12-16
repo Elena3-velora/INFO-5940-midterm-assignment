@@ -206,13 +206,15 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
       re-validated, 6 SDK/model claims verified against primary sources). At the gate the team
       **adopted NFR-309** (server-side refusal fallback) and directed that all nine new NFRs be
       added to `requirements.md` §6.
-- [x] NFR Design — **COMPLETE 2026-12-16T17:48:00Z**, awaiting approval (executed once for all
-      six units; 10 patterns, P5 per-session mutation lock and P6 commit-after-success new in this
+- [x] NFR Design — **COMPLETE AND APPROVED 2026-12-16T17:56:34Z** (approved with four team
+      corrections, all applied; executed once for all six units; 10 patterns, P5 per-session mutation lock and P6 commit-after-success new in this
       stage; 7 logical components, C2 session dependency and C7 `log_event()` new; 7 new
       properties; 9-item inherited-constraints checklist binding Units 2 to 6)
 - [ ] Infrastructure Design — **SKIP** (no cloud/infra; local-only per
       technical-environment.md)
-- [ ] Code Generation — EXECUTE (Part 1 Planning, Part 2 Generation)
+- [ ] Code Generation — **Part 1 (plan) COMPLETE 2026-12-16T17:56:34Z**, awaiting plan approval;
+      Part 2 (generation) not started. Plan: 47 files, 13 steps, ordered by dependency depth so
+      `uv run pytest` runs from Step 2
 
 #### Units 2 to 6 — Functional Design and Code Generation only
 *(NFR Requirements and NFR Design: **SKIPPED per the 2026-12-16 amendment** — these units read
@@ -235,10 +237,20 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 completion message presented 2026-12-16T17:48:00Z). Next stage on approval: **Code Generation for
 Unit 1** (Part 1 Planning, Part 2 Generation).
 
-**Open prompt at the NFR Design approval gate (Standing Rule 1)**: the per-session mutation lock
-and the new `SESSION_BUSY` 409 are externally observable API behaviour, and the team's direction
-one stage ago was that "requirements match what we build". **Recommended: add NFR-310
-(concurrency control) to `requirements.md` §6.3.** Not applied — awaiting the team's decision.
+**NFR-310 — ADDED** at the team's direction (correction 4). `requirements.md` §6.3; count
+49 → **50**. Covers serialization, 409 `SESSION_BUSY`, release on every path, reads never
+contend, and commit-after-success with no `await` mid-write.
+
+**Four team corrections applied at the NFR Design gate**, none of which conflicted with an
+approved document — each restored what one already said:
+1. **`app/store.py`**, not `app/sessions/store.py`. A second invented path was found in the same
+   sweep: `app/llm/prompts/__init__.py`, not `_wrap.py`.
+2. **Extension compliance §9 rebuilt** against the rule files and `requirements.md` §8. Six
+   errors, now recorded in a new §9.4. The worst: **SECURITY-04 (HTTP security headers) was
+   filed N/A when the project marks it Enforced** — Unit 1 would have shipped without headers.
+   Added component **C8 `SecurityHeadersMiddleware`** and code-plan Step 10.
+3. **`log_event()`'s `event` is now a closed `LogEvent` enum**; no parameter accepts free text.
+4. NFR-310 added, as above.
 `stories.md` is **not** impacted; US-FOUNDATION-04's uniform-message guarantee concerns
 `LLM_UNAVAILABLE` (502), a different condition. Story count remains 24.
 
