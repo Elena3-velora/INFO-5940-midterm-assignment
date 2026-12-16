@@ -93,6 +93,28 @@ export interface Suggestion {
   flags: string[]
 }
 
+/** One cover letter paragraph (Unit 4). An edited paragraph has no flags (CL-4). */
+export interface CoverLetterParagraph {
+  id: string
+  text: string
+  source_ids: string[]
+  flags: string[]
+  edited: boolean
+}
+
+/**
+ * The letter (Unit 4, decision 5). `greeting` and `closing` come from the
+ * server's constants, so the screen shows exactly what the export prints. The
+ * name is NOT here: it is read from `contact`.
+ */
+export interface CoverLetter {
+  paragraphs: CoverLetterParagraph[]
+  company: string | null
+  role_title: string | null
+  greeting: string
+  closing: string
+}
+
 /** PATCH /suggestions/{id} (FR-440, FR-441). `text` is used only for `edit`. */
 export interface SuggestionDecision {
   decision: 'accept' | 'reject' | 'edit'
@@ -151,7 +173,10 @@ export interface SessionStateResponse {
   questions: FollowUpQuestion[]
   suggestions: Suggestion[]
   withheld_suggestion_count: number
-  cover_letter_body: string | null
+  /** Replaced `cover_letter_body` (Unit 4 F1). */
+  cover_letter: CoverLetter | null
+  /** Final resume content, so the letter's sources show final text (Unit 4 D-7). */
+  final_resume_items: ResumeItem[]
   stale: StaleFlags
   export_blocked: boolean
   export_block_reasons: string[]

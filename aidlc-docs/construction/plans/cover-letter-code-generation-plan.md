@@ -63,7 +63,7 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 *Covers*: FR-702 to FR-708 end to end
 
 ## Step 6 — Frontend API layer
-- [ ] `api/types.ts` (`CoverLetter`, `CoverLetterParagraph`, `cover_letter`, `final_resume_items`),
+- [x] `api/types.ts` (`CoverLetter`, `CoverLetterParagraph`, `cover_letter`, `final_resume_items`),
       `api/client.ts` (three functions), fixtures; `api/unit4.test.ts` checks method, URL and body
 
 ## Step 7 — The real step 8 screen

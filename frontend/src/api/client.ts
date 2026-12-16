@@ -202,4 +202,27 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+
+  /** FR-702 to FR-704. One LLM call, started by a button. Blank means not typed (G5). */
+  generateCoverLetter: (sessionId: string, company: string, roleTitle: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/cover-letter`, {
+      method: 'POST',
+      body: JSON.stringify({
+        company: company.trim() || null,
+        role_title: roleTitle.trim() || null,
+      }),
+    }),
+
+  /** FR-706. The edit is the user's own words and clears that paragraph's flags. */
+  editLetterParagraph: (sessionId: string, paragraphId: string, text: string) =>
+    request<SessionStateResponse>(
+      `/api/sessions/${sessionId}/cover-letter/paragraphs/${paragraphId}`,
+      { method: 'PATCH', body: JSON.stringify({ text }) },
+    ),
+
+  /** FR-708, D-5: "Remove letter". */
+  discardCoverLetter: (sessionId: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/cover-letter`, {
+      method: 'DELETE',
+    }),
 }
