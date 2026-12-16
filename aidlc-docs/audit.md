@@ -839,3 +839,61 @@ documents already written; the `found` confirmation affirms a decision inside
 changes.
 
 ---
+
+## NFR Requirements (Unit 1 — Foundation, covering all six units): Part 1 Plan and Questions
+**Timestamp**: 2026-12-16T17:10:09Z *(read from `date -u` per Standing Rule 3)*
+**User Input**: N/A for this entry — executing the instruction logged at 2026-12-16T17:07:53Z ("continue to NFR Requirements").
+**AI Response**: "Created `aidlc-docs/construction/plans/foundation-nfr-requirements-plan.md`.
+Applied Standing Rule 4: of the rule file's eight question categories, **six are already settled**
+by approved documents and are recorded with their sources instead of being asked. Five questions
+issued, each with a recommendation. Awaiting answers before generating artifacts."
+**Context**: CONSTRUCTION → NFR Requirements (Unit 1, **executed once for all six units** per
+the 2026-12-16 workflow amendment), Steps 1 to 4 complete.
+
+### Standing Rule 4 applied — categories settled, not asked
+
+| Category | Settled by |
+|---|---|
+| Scalability | Not applicable by design — tech-env §4, NFR-105, NFR-201 (local, single user, no DB) |
+| Availability | Not applicable by design — tech-env §4, FR-103; Resiliency Baseline opted out |
+| Tech stack | tech-env §1–§3 and §7, NFR-402, NFR-701 — every choice already fixed |
+| Security | requirements.md §6.1, §6.2, §8.1 incl. the SECURITY-08 resolution |
+| Maintainability | requirements.md §6.6 (NFR-601 to 605) |
+| Testability | requirements.md §6.5 (NFR-501 to 508), §8.2 PBT Partial mode, 49 properties from Functional Design |
+
+The stack being fixed is the team's own stated reason for consolidating the NFR stages, so
+recording rather than re-asking is consistent with that amendment.
+
+### Genuinely open — the five questions
+
+`requirements.md` §6.4 contains only three performance requirements (NFR-401 end-to-end target,
+NFR-402 model, NFR-403 single external call). **Nothing specifies a per-call timeout, a retry
+policy, or whether multi-item work is sequential or concurrent.** All three sit on
+`LLMClient.structured()`, which every one of the six units calls, so they cannot be deferred —
+deferring means five units each inventing an answer. Accessibility appears in no approved
+document at all.
+
+| Q | Subject | Recommendation |
+|---|---|---|
+| 1 | Per-call timeout (SDK default is 10 minutes vs NFR-401's ~10 minute whole-session budget) | **A** — 60s server-side, under the existing 90s client timeout |
+| 2 | Concurrency for N-item flows (matching, suggestions, follow-ups) | **B** — one call per flow, stated explicitly as a contract, `max_tokens` sized for FR-113's cap |
+| 3 | Retry on transient failures (429/5xx/connection) | **A** — one retry after 2s; never retry `refusal` or `max_tokens` |
+| 4 | `max_tokens` per call vs a flat 16,000 | **A** — per-call with a 16,000 default |
+| 5 | Accessibility baseline (absent from every approved document) | **B** — keyboard operability, associated labels, `role="alert"` on both banners |
+
+### Note recorded on Question 3
+
+A single retry at the LLM boundary **does not reopen the Resiliency Baseline opt-out**. It is a
+local reliability decision inside this unit's design, not the extension's rule set; the opt-out
+remains logged and its rules remain unloaded. Flagged in the plan so a later reader does not read
+the retry as a silent re-enabling of a declined extension.
+
+### Standing Rule 1 assessment
+
+**No impact on `requirements.md` or `stories.md` from this plan.** It asks questions and
+records where existing requirements already settle each category; it changes no requirement text.
+Answers to Questions 1 to 5 **will** add new NFRs to the six-unit contract — whether any belong
+in `requirements.md` §6 rather than only in `nfr-requirements.md` will be assessed and
+prompted when the answers arrive.
+
+---
