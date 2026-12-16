@@ -69,9 +69,7 @@ def test_get_refreshes_the_timer(store: SessionStore, fake_clock: FakeClock) -> 
     assert store.get(sid).session_id == sid  # still alive: 2h since last call
 
 
-def test_lapsed_session_raises_and_is_evicted(
-    store: SessionStore, fake_clock: FakeClock
-) -> None:
+def test_lapsed_session_raises_and_is_evicted(store: SessionStore, fake_clock: FakeClock) -> None:
     sid = store.create().session_id
     fake_clock.advance(hours=2, seconds=1)
     with pytest.raises(SessionNotFound):
@@ -235,9 +233,7 @@ def test_partially_generated_marks_only_what_exists() -> None:
 
 @given(
     generated=st.sets(st.sampled_from(ALL_THREE)),
-    changed=st.sampled_from(
-        ["resume", "requirements", "suggestion_decision", "confirmed_fact"]
-    ),
+    changed=st.sampled_from(["resume", "requirements", "suggestion_decision", "confirmed_fact"]),
 )
 def test_stale_is_always_a_subset_of_generated(generated: set[str], changed: str) -> None:
     """PBT-03: the FR-903.2 invariant over any state and any trigger."""

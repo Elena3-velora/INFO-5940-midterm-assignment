@@ -31,9 +31,7 @@ class FakeLLMClient:
     async def structured[T: BaseModel](
         self, *, system: str, user: str, schema: type[T], effort: Effort = "medium"
     ) -> T:
-        self.calls.append(
-            {"system": system, "user": user, "schema": schema, "effort": effort}
-        )
+        self.calls.append({"system": system, "user": user, "schema": schema, "effort": effort})
         if not self._results:
             raise AssertionError(
                 f"FakeLLMClient had no result registered for a {schema.__name__} call"
@@ -43,8 +41,7 @@ class FakeLLMClient:
             raise result
         if not isinstance(result, schema):
             raise AssertionError(
-                f"FakeLLMClient was asked for {schema.__name__} "
-                f"but holds {type(result).__name__}"
+                f"FakeLLMClient was asked for {schema.__name__} but holds {type(result).__name__}"
             )
         return result
 
