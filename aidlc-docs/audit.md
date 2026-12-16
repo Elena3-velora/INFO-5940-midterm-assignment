@@ -1585,3 +1585,95 @@ units); and `tests/eval/` created empty with its marker, pairs deferred to Build
 Generation Part 1 complete, awaiting plan approval before Part 2.
 
 ---
+
+## CONSTRUCTION — NFR Design APPROVED; Code Generation COMPLETE (Unit 1, Foundation)
+**Timestamp**: 2026-12-16T18:32:14Z
+**User Input**: "Approve the Unit 1 code plan and all three recommendations: the four layout additions (record them in technical-environment.md §5), shell only for Step 12, and an empty eval directory for now.
+
+We checked the plan against the approved design. Please add these missing items to the plan and the affected design documents first, then generate the code:
+1. current_step is stored and returned by GET, but nothing updates it, so a reload always returns to step 1. Add an endpoint that saves the current step when the user moves forward or back. It must not mark anything stale.
+2. A 422 INVALID_INPUT must show the server's specific message, for example why an upload was rejected. The current client rules would replace it with the uniform LLM message.
+3. Step 9 is missing get_style_context(), and Step 12 is missing SessionEndedScreen.
+4. Add python-dotenv to the dependencies and httpx to the dev dependencies, because FastAPI's TestClient needs it.
+5. Test all four triggers of mark_dependents_stale(), including that suggestion_decision and confirmed_fact mark only the cover letter, and only results that exist are marked.
+6. Use backend/.env as the only documented way to set the key, so the README has one simple path.
+7. Correct the requirement IDs: FR-424 does not exist (empty source_ids is FR-423), and storing the answer verbatim is FR-320, not FR-321.
+
+Then run all 13 steps without stopping between them. Stop only if you hit a conflict with an approved document. Run the tests as you go, fix failures, commit and push after each major step, and report the real test results at the end, including anything that fails. Do not put any API key in the code, the documents or the chat."
+
+**AI Response**: "All seven items verified against their sources and applied before any code was written. No conflict with an approved document was found, so generation ran all 13 steps without stopping. 422 tests pass."
+
+### The seven items — all verified, all correct
+
+| # | Verification | Outcome |
+|---|---|---|
+| 1 | `current_step` found on `SessionState` (`business-logic-model.md:22`) and `SessionStateResponse` (`domain-entities.md:249`), with **no writer anywhere** | **Real gap.** New **FR-905** |
+| 2 | `frontend-components.md` listed only `STALE_RESULT` and `SESSION_BUSY` as exemptions from the uniform message | **Real gap.** New **NFR-804** |
+| 3 | `get_style_context()` in `component-methods.md:128`; `SessionEndedScreen` in `frontend-components.md:28` | Both were in the design and **omitted from my plan** |
+| 4 | FastAPI's `TestClient` requires `httpx`; `config.py` needs `python-dotenv` | Correct |
+| 5 | Four triggers specified in `business-logic-model.md` §3 | Applied — see test counts below |
+| 6 | — | Applied; README documents `backend/.env` and no alternative |
+| 7 | FR-423 is the empty-`source_ids` rule and **FR-424 does not exist**; FR-320 is verbatim storage, FR-321 is the "no" answer | **Both IDs in my plan were wrong** |
+
+**On item 1**: a field that is read and never written type-checks, passes every unit test, and fails
+only when a real user reloads. The team found it by reading the plan against the design, which is
+the only place it was visible. The "must not mark anything stale" clause is the requirement, not an
+omission: routing navigation through `mark_dependents_stale()` would invalidate every dependent
+result each time the user pressed Back, inverting FR-903.
+
+**On item 2**: as written, a user uploading a `.pages` file would have been told "We could not
+generate that. Please retry." — useless, and wrong, since retrying the same file fails identically.
+The uniform message exists to stop internal detail leaking through five failure paths
+(US-FOUNDATION-04); it was never meant to suppress a message written for the user.
+
+### Test results — measured
+
+| Suite | Result |
+|---|---|
+| Backend `uv run pytest` | **370 passed, 0 failed** |
+| Frontend `npm test` | **52 passed, 0 failed** |
+| **Total** | **422 passed, 0 failed** |
+| `ruff check` / `ruff format --check` | clean |
+| `mypy app` | clean, 31 files |
+| `tsc --noEmit` | clean |
+| Coverage: `app/services` 98%, `app/verification` 97–100%, total **98%** | Floor is 80% (NFR-502) |
+
+### Four defects found and fixed during generation
+
+1. **The number tokenizer was silently wrong.** A `(?P<prev>.?)` group meant to implement the
+   letter-before rule **consumed the first digit**: `10K` tokenized as `0K`, value 0. Twenty-four of
+   34 case-table rows failed at once. Had the team not written those three amendments during
+   Functional Design, this would have shipped as an invented order of magnitude passing verification
+   clean — the exact failure PR-1 exists to prevent. Also found: `%` is not a word character, so a
+   trailing `\b` means `40%` at end of line never matches.
+2. **Security headers were missing on the 500 path.** Starlette's `ServerErrorMiddleware` sits
+   **outside** user middleware, so a response from the `Exception` handler never passes back through
+   `SecurityHeadersMiddleware`. Every 4xx carried the headers; the 500 shipped bare — the one case
+   the NFR Design document had explicitly named. Fixed at `_envelope()`.
+3. **The LLM test stub ignored its own `timeout`**, so it could spend more than the whole 120-second
+   budget, which no real call can do. The deadline is enforced *through* that parameter. The stub
+   was wrong; the production code was already right.
+4. **`effort` was typed `str`** where the SDK declares a `Literal`, so `"higth"` would have reached
+   the API at runtime. Now a check-time error.
+
+Two further issues were test bugs: `get_type_hints` is required to resolve annotations under
+`from __future__ import annotations`, and the `print()` check must walk the AST — a substring search
+matched `log.py`'s own docstring saying `print()` is prohibited.
+
+### Secrets
+
+**No API key appears in any file, document, commit, or message.** `backend/.env` is git-ignored and
+was never created; `.env.example` carries an empty value. `Settings.__repr__` is overridden so the
+key cannot reach a log or traceback, and `log_event()` accepts no free-text parameter at all.
+
+### Standing Rule 1
+
+`requirements.md` — **impacted and updated** (FR-905, NFR-804; functional 72 → 73, non-functional
+50 → 51, groups 7 → 8; §15 revision entry). `stories.md` — **not impacted**; US-FOUNDATION-04's
+uniform-message guarantee concerns `LLM_UNAVAILABLE` (502), and NFR-804 governs 422. Story count
+remains 24.
+
+**Context**: CONSTRUCTION → NFR Design approved with corrections; Code Generation Parts 1 and 2
+complete for Unit 1. All 121 plan checkboxes marked. Next: Unit 5 (Resume Pipeline), build 2 of 6.
+
+---
