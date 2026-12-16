@@ -233,9 +233,27 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: **NFR Design for Unit 1 is COMPLETE** and awaiting approval (2-option
-completion message presented 2026-12-16T17:48:00Z). Next stage on approval: **Code Generation for
-Unit 1** (Part 1 Planning, Part 2 Generation).
+**Current resume point**: **Unit 1 (Foundation) is COMPLETE** — Functional Design, NFR
+Requirements, NFR Design and Code Generation all approved and done. Next: **build 2 of 6, Unit 5
+(Resume Pipeline, Linghui Zhou)** — Functional Design, then Code Generation. Units 5, 2, 3, 4 and 6
+run Functional Design + Code Generation only; they reuse Foundation's NFR documents.
+
+**Two requirements were added at the code-plan review** (team-approved, both from gaps the team
+found by reading the plan against the design):
+- **FR-905** — `PUT /api/sessions/{sid}/step`. `current_step` was declared on `SessionState` and
+  returned by `GET`, but **nothing ever wrote it**, so a reload on step 7 silently returned the user
+  to step 1. Marks nothing stale: navigation is not a content change.
+- **NFR-804** — a 422 `INVALID_INPUT` shows the server's own message. The uniform message belongs to
+  `LLM_UNAVAILABLE` (502); telling a user to "retry" a rejected upload is useless and wrong.
+
+Counts: **73 functional**, **51 non-functional**, 24 stories (unchanged).
+
+**Four defects were found and fixed during generation**, recorded in
+`construction/foundation/code/code-summary.md`: the number tokenizer consumed the first digit of
+every number (`10K` read as 0 — caught by the team's own 34-row case table); security headers were
+missing on the 500 path because Starlette's `ServerErrorMiddleware` sits outside user middleware;
+the LLM test stub ignored its own timeout; and `effort` was typed `str` where the SDK declares a
+`Literal`.
 
 **NFR-310 — ADDED** at the team's direction (correction 4). `requirements.md` §6.3; count
 49 → **50**. Covers serialization, 409 `SESSION_BUSY`, release on every path, reads never
