@@ -2529,3 +2529,39 @@ Reuse the Unit 3 checks and components. Ask only if something is still open. Oth
 **Context**: CONSTRUCTION — Unit 3 complete and approved. Next: Unit 4 Functional Design, by the team's own message.
 
 ---
+
+## Unit 4 (Cover Letter) — Functional Design requested; Unit 2 A6 change
+**Timestamp**: 2026-12-16T23:22:04Z
+**User Input**: "Using AI-DLC, continue from aidlc-docs/aidlc-state.md with Unit 4 (Cover Letter) Functional Design. Follow all standing rules.
+
+First, remove the unreachable 1,000-character message from rule A6 in Unit 2, as you did for E3 and C2. The two remaining verb flags in Unit 3 are accepted as they are.
+
+For Unit 4, the team has already decided:
+1. One LLM call at high effort, started by a button. It gets the final resume content, the confirmed facts, the requirement list with statuses, and an optional company name and role title. Requirements only help choose what to emphasize. They are never facts about the user. The raw job description is not sent.
+2. The model returns 3 or 4 short paragraphs, each with its source IDs, and about 250 to 350 words in total. It writes no greeting, sign-off, name or placeholder. Code adds "Dear Hiring Manager," and the closing with the user's name.
+3. Company and role are used only if the user types them, up to 100 characters each, wrapped as untrusted text. The model is told never to guess them.
+4. Code checks each paragraph for unsupported numbers, verbs and terms against its cited sources plus the typed company and role. Nonexistent source IDs are removed before the check. Unsupported claims are flagged, as in Unit 3.
+5. The user can edit each paragraph. An edit is the user's own words and clears its flags, but saving flagged text unchanged is rejected. Add one new model for the letter and keep it on the session and in SessionStateResponse.
+6. Generating needs current matches and suggestions. Regenerating replaces the letter and asks first if the user has edited it.
+7. The letter is optional. The user can continue to export without one. If a letter exists, it must be current and have no flags before Continue.
+8. Show the full letter as it will be exported, with sources and warnings per paragraph.
+
+Reuse the Unit 3 checks and components. Ask only if something is still open. Otherwise write short design documents and a Code Generation plan together, commit and push, then stop so we can approve both. In the plan, include the real step 8 screen and a real API check that runs 3 times on the weak sample resume and prints one full letter."
+**AI Response**: "Starting with the Unit 2 A6 change, then Unit 4 Functional Design and the Code Generation plan. The two Unit 3 verb flags are recorded as accepted."
+**Context**: CONSTRUCTION — Unit 4 Functional Design started.
+
+---
+
+## Unit 4 (Cover Letter) — Functional Design and Code Generation plan written; approval requested
+**Timestamp**: 2026-12-16T23:29:48Z
+**User Input**: *(same message as the entry above, 2026-12-16T23:22:04Z)*
+**AI Response**: "Unit 2 A6: the unreachable 'Please keep your answer under 1,000 characters.' message removed from jd-matching business-rules.md (no code produced it; the screen disables Save past 1,000). Unit 3's two verb flags recorded as accepted.
+
+Unit 4 Functional Design written from the team's 8 decisions, no questions raised: domain-entities.md (CoverLetter, CoverLetterParagraph, ProposedLetter, request bodies, invariants CL-1 to CL-11), business-rules.md (G1-G5, L1-L7, E1-E5, format flags, remove, continue/export), business-logic-model.md (flow, prompt, verification, staleness, findings F1-F8, design choices D-1 to D-12), frontend-components.md (step 8 screen). Code Generation plan: 12 steps (0-11), including the real step 8 screen (Steps 7-8) and a real API check running 3 times on SAMPLE_RESUME_WEAK and printing one full letter (Step 9). component-methods.md cover letter slice updated; dated notes on the Foundation documents where cover_letter_body is replaced.
+
+**Document-change impact check (standing rule 1)**: IMPACT on requirements.md — FR-702, FR-703, FR-704, FR-706 amended; FR-707 and FR-708 added (74 -> 76 active); revision history entry added. IMPACT on stories.md — US-COVER-01 AC 4-5 added, US-COVER-02 AC 1-2 and US-COVER-03 AC 1 amended. All of it follows the team's eight decisions in this message; FR-708's server-side export block is design choice D-4 and is marked for the team to confirm.
+
+Approval of both documents requested; stopping."
+**Context**: CONSTRUCTION — Unit 4 Functional Design and Code Generation Part 1 awaiting approval.
+
+---

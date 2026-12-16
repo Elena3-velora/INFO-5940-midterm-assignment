@@ -413,9 +413,15 @@ FR-505; neither the module nor `app/api/reordering.py` is created.
 ### `app/services/cover_letter.py`
 
 ```python
+# CHANGED 2026-12-16 (Unit 4 FD, F6): returns CoverLetter (paragraphs with source IDs and flags),
+# not str. Name and parameters unchanged. Requires generated and current matches AND suggestions
+# (G1-G3). Unknown source IDs are removed; each paragraph is checked by
+# verification/letter.py's check_paragraph() against its sources plus company and role_title.
+# The greeting and closing are constants on CoverLetter; the name is read from ContactInfo at
+# display and export time.
 async def draft_cover_letter(
     llm: LLMClient, session: SessionState, company: str | None, role_title: str | None
-) -> str:
+) -> CoverLetter:
     """FR-701-706. Calls services/shared.py's build_final_resume_content() (get_style_context()
     was removed with FR-601 to FR-604, 2026-12-16); never infers company/role_title if not supplied (FR-703); generic
     opening fallback if absent (FR-704).
@@ -425,6 +431,29 @@ async def draft_cover_letter(
     deterministic code in the export renderers (FR-705, FR-804). Caller must have called
     session.require_fresh("matches", "suggestions") first (Q7).
     """
+
+# NEW 2026-12-16 (Unit 4 FD). Synchronous; no model call.
+def edit_letter_paragraph(
+    session: SessionState, paragraph_id: str, text: str
+) -> CoverLetterParagraph:
+    """FR-706. E1-E5: the edit is the user's own words and clears flags; a flagged paragraph
+    saved unchanged is rejected. Marks nothing stale."""
+
+# NEW 2026-12-16 (Unit 4 FD, design choice D-5).
+def discard_cover_letter(session: SessionState) -> None:
+    """FR-708. Retires paragraph IDs; the letter is neither generated nor stale afterwards."""
+```
+
+### `app/verification/letter.py` (NEW 2026-12-16, Unit 4 FD)
+
+```python
+def find_format_flags(text: str) -> list[str]:
+    """placeholder:<text>, greeting, sign_off (FR-705, FR-707)."""
+
+def check_paragraph(text: str, source_texts: list[str], jd_terms: frozenset[str]) -> list[str]:
+    """FR-707. Unit 3's number, verb and term finders against source_texts, plus format flags.
+    No invalid_source_ids short-circuit: unknown IDs are removed by the caller, and a paragraph
+    with no sources is still checked."""
 ```
 
 ---

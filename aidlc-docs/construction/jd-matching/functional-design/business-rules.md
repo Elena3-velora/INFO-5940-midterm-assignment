@@ -164,7 +164,7 @@ feeds M3, the second is M4's final gate before a `RequirementMatch` is construct
 | A3 | `answer` must be non-empty after stripping, when the outcome is an answer | "Please type your answer, or choose No." |
 | A4 | The answer is stored **byte-identically** | — |
 | A5 | `no` and `skip` carry no answer text | — (shape error, 422) |
-| A6 | An answer is at most **1,000 characters** (SECURITY-05) | "Please keep your answer under 1,000 characters." |
+| A6 | An answer is at most **1,000 characters** (SECURITY-05), enforced by `AnswerInput.answer`'s `max_length`; the screen disables Save past 1,000 with a live count | Generic validation 422; the screen cannot send it. *(Friendly message removed 2026-12-16 after Unit 3 approval: it could never be reached, as with Unit 3's E3 and C2.)* |
 
 A4 is Foundation's `create_confirmed_fact()` contract and is restated here because it is the
 whole point of the feature: a fact edited on the way in is no longer the user's own words.

@@ -7,10 +7,9 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Current stage** (updated 2026-12-16T23:14:44Z): **Unit 3 (Suggestions & Verification)**, build 4 of 6 —
-  **COMPLETE AND APPROVED 2026-12-16T23:14:44Z** with 5 changes applied. Units 1, 5, 2 and 3 are
-  complete and approved. **Next: Unit 4 (Cover Letter) Functional Design**, to be started by its
-  own message.
+  **Current stage** (updated 2026-12-16T23:29:48Z): **Unit 4 (Cover Letter)**, build 5 of 6 — **Functional Design
+  and Code Generation plan written together, AWAITING TEAM APPROVAL of both**. Units 1, 5, 2 and 3
+  are complete and approved. Do not start Code Generation Part 2 before approval.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -29,7 +28,7 @@
   `writing_sample` prompt tag, removed from code and tests (856 backend tests after the cut).
   All writing uses one natural, clear style. Stories **24 → 23** (22 Must, 1 Should).
   Functional requirements stay at **74**: four cut, four added by Unit 3 (FR-334, FR-413, FR-424,
-  FR-444).
+  FR-444). **Unit 4 FD (2026-12-16) adds FR-707 and FR-708: 76 active.**
 - **Rule Details Directory**: `.aidlc-rule-details/`
 
 ## Standing Rules (Construction Phase)
@@ -468,7 +467,20 @@ directions. Foundation ships **three** routes.
           least one run except the E3/C2 "under 1,000 characters" message, which the design's own
           `max_length=1_000` makes unreachable — **left for the team**. 7 code-vs-design
           differences listed in the summary §4.
-- [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
+- [~] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation —
+      3 stories (US-COVER-01 to 03)
+  - [~] Functional Design — **written 2026-12-16T23:29:48Z, AWAITING APPROVAL** (submitted with the Code
+        Generation plan, at the team's request). Built from the team's 8 decisions; **no questions
+        raised**. 4 artifacts in `construction/cover-letter/functional-design/`, plan at
+        `construction/plans/cover-letter-functional-design-plan.md`. 8 findings (F1–F8), 12 design
+        choices (D-1–D-12; D-5 "Remove letter" flagged as the likeliest to strike), invariants
+        CL-1–CL-11. Requirements FR-702/703/704/706 amended, FR-707/708 added (74 → 76).
+        Carried over: Unit 2 A6 unreachable message removed; Unit 3's two verb flags accepted.
+  - [~] Code Generation
+    - [~] Part 1 (plan) — **written 2026-12-16T23:29:48Z, AWAITING APPROVAL** —
+          `construction/plans/cover-letter-code-generation-plan.md`, 12 steps (0–11): the real
+          step 8 screen (Steps 7–8) and a real API check running the letter 3 times on the weak
+          sample resume and printing one full letter (Step 9)
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
 **UNIT 1 (FOUNDATION) IS COMPLETE AND APPROVED 2026-12-16T18:58:12Z**, after a team code review
@@ -486,8 +498,11 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-16T23:14:44Z)**: Units 1, 5, 2 and 3 are complete and approved.
-Next is **Unit 4 (Cover Letter) Functional Design**, started by the team's own message.
+**Current resume point (2026-12-16T23:29:48Z)**: Units 1, 5, 2 and 3 are complete and approved. Unit 4 Functional
+Design and its Code Generation plan are written and **await the team's approval of both**; do not
+start Part 2 before it.
+
+*(Previous resume point, 2026-12-16T23:14:44Z: Unit 4 not started.)*
 
 *(Previous resume point, 2026-12-16T23:08:46Z: Unit 3 Code Generation awaiting approval.)*
 

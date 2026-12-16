@@ -223,7 +223,7 @@ class RequirementEdit(BaseModel):
 class ExportContent(BaseModel):
     contact: ContactInfo
     items: list[ResumeItem]
-    cover_letter_body: str | None = None
+    cover_letter_body: str | None = None  # REPLACED 2026-12-16 (Unit 4 FD, F1): cover_letter: CoverLetter | None
     pending_suggestion_count: int = 0
 
 class ErrorBody(BaseModel):
@@ -234,7 +234,7 @@ class ErrorEnvelope(BaseModel):
     error: ErrorBody
 ```
 
-`ExportContent.cover_letter_body` is the **body only**. The sign-off name and the contact block
+*(2026-12-16, Unit 4 FD: replaced by `ExportContent.cover_letter: CoverLetter | None`; the rule below still holds — the name and contact block are added by the renderers.)* `ExportContent.cover_letter_body` is the **body only**. The sign-off name and the contact block
 are added by the renderers, because the model that wrote the body never received them
 (NFR-106).
 
@@ -252,7 +252,7 @@ class SessionStateResponse(BaseModel):
     facts: list[ConfirmedFact]
     suggestions: list[Suggestion]
     withheld_suggestion_count: int
-    cover_letter_body: str | None
+    cover_letter_body: str | None  # REPLACED 2026-12-16 (Unit 4 FD, F1): cover_letter: CoverLetter | None
     # style: removed 2026-12-16 with FR-601 to FR-604 (writing style cut)
     stale: StaleFlags
     export_blocked: bool

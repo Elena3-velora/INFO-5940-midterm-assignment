@@ -231,11 +231,13 @@ already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and th
 | ID | Requirement | Source |
 |---|---|---|
 | FR-701 | The system shall generate a cover letter draft from **final resume content and confirmed facts** (see the defined term at the head of Section 5). This includes accepted and edited suggestions, original lines whose suggestion was rejected or is pending, and lines that never received a suggestion — so the whole resume remains available as source material, not only the parts that happened to be rewritten. No other source may be used. | vision §6, PR-1.4, change request 2026-11-22 |
-| FR-702 | **Shape**: three to four short paragraphs on one page — opening, why this role, relevant evidence, closing. | Q10 = D |
-| FR-703 | The user may supply a company name and role title. **These shall be used only if the user provides or confirms them; the assistant must not infer them from the JD.** | Q10 = D |
-| FR-704 | If not supplied, the letter shall use a generic opening such as "Dear Hiring Manager". | Q10 = D |
+| FR-702 | **Shape**: three to four short paragraphs on one page — opening, why this role, relevant evidence, closing — **about 250 to 350 words in total, from one LLM call at `high` effort started by a button. Each paragraph carries its source IDs. The model writes the paragraphs only: no greeting, sign-off, name or placeholder. A result with fewer than 3 or more than 4 paragraphs is a failed call (US-FOUNDATION-04).** The model receives the final resume content, the confirmed facts, the requirement list with statuses, and the typed company and role; **requirements only guide emphasis and are never facts about the user; the raw JD is not sent.** | Q10 = D, amended 2026-12-16 (Unit 4 FD decisions 1, 2) |
+| FR-703 | The user may supply a company name and role title. **These shall be used only if the user provides or confirms them; the assistant must not infer them from the JD.** **Each is at most 100 characters, sent wrapped as untrusted text, and left out of the prompt when not typed; the model is told never to guess them.** | Q10 = D, amended 2026-12-16 (Unit 4 FD decision 3) |
+| FR-704 | **The letter always opens "Dear Hiring Manager," and closes "Sincerely," followed by the user's name from `ContactInfo`. Both are added by deterministic code, never by the model.** (Was: a generic opening if no company or role is supplied; the generic opening is now used in every case.) | Q10 = D, amended 2026-12-16 (Unit 4 FD decision 2) |
 | FR-705 | On export, the user's name and contact details **from `ContactInfo` (FR-132)** shall appear at the top, with **no recipient address block and no placeholders**. The **sign-off shall carry the user's name, added by deterministic code**, because `ContactInfo` is never sent to the LLM (NFR-106) and the model therefore cannot write it. | Q10 = D, amended 2026-12-16 |
-| FR-706 | The draft shall be editable by the user before export. | vision §6, PR-2.4 |
+| FR-706 | The draft shall be editable by the user before export, **paragraph by paragraph. An edit is the user's own words and clears that paragraph's flags; saving a flagged paragraph's text unchanged (ignoring whitespace) shall be rejected.** | vision §6, PR-2.4, amended 2026-12-16 (Unit 4 FD decision 5) |
+| FR-707 | **Each paragraph shall be verified deterministically.** Code removes cited IDs that name no resume item or confirmed fact, then flags unsupported numbers (FR-421), verb inflation (FR-422) and unsupported terms (FR-424) against the paragraph's cited sources **plus the typed company and role**. Requirements are never sources. A greeting, sign-off or bracketed placeholder written by the model is flagged too (FR-705). | Unit 4 FD decision 4, 2026-12-16 |
+| FR-708 | **The cover letter is optional.** Generating requires current matches and suggestions. Regenerating replaces the letter and retires its paragraph IDs; the screen asks first if the user has edited it. The user may continue to export without a letter; **if a letter exists, it must be current and have no flags** before Continue, and the server blocks export on the same condition (NFR-210). | Unit 4 FD decisions 6, 7, 2026-12-16 |
 
 ### 5.8 Export (FR-8xx)
 
@@ -608,12 +610,12 @@ Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxe
 the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
 feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (**74 active requirements** — 73 originally
+**Counts**: 9 functional requirement groups (**76 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2, plus FR-905 from the Foundation
 code-plan review, plus FR-134 from Resume Pipeline Functional Design, less the 4 cut with writing
 style (FR-601 to FR-604), plus 4 added by Unit 3 Functional Design: FR-334, FR-413, FR-424,
-FR-444), **8** non-functional groups
+FR-444, plus 2 added by Unit 4 Functional Design: FR-707, FR-708 — **76 active**), **8** non-functional groups
 (**51 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
 Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
 Foundation NFR Design, plus NFR-804 from the Foundation code-plan review), 2 cross-cutting
@@ -628,6 +630,23 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 (ninth change of the day) — Unit 4 (Cover Letter) Functional Design
+
+From the team's eight decisions.
+
+| Area | Change |
+|---|---|
+| §5.7 FR-702 | One `high`-effort call; 3–4 paragraphs with source IDs, about 250–350 words; no greeting, sign-off, name or placeholder from the model; what the model receives |
+| §5.7 FR-703 | 100-character cap; untrusted wrapping; not sent when not typed |
+| §5.7 FR-704 | Greeting "Dear Hiring Manager," and closing "Sincerely," plus name, always, added by code |
+| §5.7 FR-706 | Per-paragraph edits clear flags; an unchanged flagged paragraph is rejected |
+| §5.7 FR-707 (new) | Per-paragraph verification against cited sources plus company and role |
+| §5.7 FR-708 (new) | Optional letter; generation needs current matches and suggestions; continue and export gate |
+
+Active functional count **74 → 76**. Also on this day, Unit 2 rule A6's unreachable "Please keep
+your answer under 1,000 characters." message was removed from the Unit 2 design (no requirement
+named it).
 
 ### 2026-12-16 (eighth change of the day) — Writing style cut, and Unit 3 Functional Design
 

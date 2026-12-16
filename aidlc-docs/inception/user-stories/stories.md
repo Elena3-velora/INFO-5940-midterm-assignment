@@ -493,6 +493,12 @@ confirmed facts, **so that** I get a useful starting draft without anything made
 3. Given the draft is generated, When it is produced, Then it avoids empty phrases and
    repeated JD-keyword stuffing and preserves my real seniority level and tone (PR-2.1–PR-2.3);
    this is checked manually during the truthfulness evaluation set (NFR-505).
+4. *(Added 2026-12-16, Unit 4 FD)* Given a paragraph states a number, a higher verb level or a
+   tool that none of its cited sources (or my typed company and role) supports, When the draft is
+   shown, Then that paragraph shows a warning naming it, and I cannot continue with the letter
+   until I edit it or regenerate (FR-707, FR-708).
+5. *(Added 2026-12-16, Unit 4 FD)* Given I do not want a letter, When I reach the cover letter
+   step, Then I can continue to export without one (FR-708).
 
 ---
 
@@ -506,10 +512,11 @@ details I actually gave it.
 - **Covers**: FR-703, FR-704
 
 **Acceptance Criteria**
-1. Given I provide or confirm a company name and role title, When the letter is drafted, Then
-   those details are used; if I don't, Then the assistant does not infer them from the JD.
-2. Given no company name or role title was supplied, When the letter opens, Then it uses a
-   generic opening such as "Dear Hiring Manager."
+1. Given I provide or confirm a company name and role title (up to 100 characters each), When
+   the letter is drafted, Then those details are used; if I don't, Then the assistant does not
+   infer them from the JD.
+2. Given the letter is drafted, When it opens, Then it uses the generic opening "Dear Hiring
+   Manager," whether or not I supplied a company or role (FR-704 as amended 2026-12-16).
 
 ---
 
@@ -522,7 +529,9 @@ business letter, **so that** it looks professional and consistent with my resume
 - **Covers**: FR-705, FR-706
 
 **Acceptance Criteria**
-1. Given the draft, When I review it, Then I can edit it before export.
+1. Given the draft, When I review it, Then I can edit it before export, paragraph by paragraph;
+   an edit clears that paragraph's warnings, and saving a flagged paragraph unchanged is refused
+   (FR-706 as amended 2026-12-16).
 2. Given the draft is ready for export, When it is rendered, Then my name and contact details
    from the resume appear at the top, with no recipient address block and no placeholders.
 

@@ -30,7 +30,7 @@ class SessionState:
     facts: list[ConfirmedFact] = field(default_factory=list)
     suggestions: list[Suggestion] = field(default_factory=list)
     withheld_suggestion_count: int = 0
-    cover_letter_body: str | None = None
+    cover_letter_body: str | None = None  # REPLACED 2026-12-16 (Unit 4 FD, F1): cover_letter: CoverLetter | None
     # style, writing_sample: removed 2026-12-16 with FR-601 to FR-604 (writing style cut)
 
     _generated: set[str] = field(default_factory=set)   # "matches" | "suggestions" | "cover_letter"
