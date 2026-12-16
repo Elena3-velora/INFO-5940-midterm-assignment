@@ -84,13 +84,20 @@ export const STEP_GATES: Record<number, (session: SessionStateResponse) => boole
   // Unit 2, steps 3-6.
   3: (session) => (session.jd_text ?? '').length > 0,
   4: (session) => session.requirements.length > 0,
-  // The ONLY gate in the product that reads a stale flag, and deliberately so:
-  // a stale match list no longer describes the current requirements, and
-  // advancing on it would carry a wrong checklist into suggestions.
+  // Reads a stale flag deliberately: a stale match list no longer describes the
+  // current requirements, and advancing on it would carry a wrong checklist into
+  // suggestions. (It was the only such gate until Unit 3 added step 7.)
   5: (session) => session.matches.length > 0 && !session.stale.matches,
   // Step 6 never gates. FR-311 and FR-312 give the user an explicit right to
   // continue with questions unanswered, so a gate here would contradict them.
   6: () => true,
+
+  // Unit 3, step 7 (FR-444, decision 9, D-2). Pending suggestions never block --
+  // they export with their original text (FR-412, FR-808). Out-of-date
+  // suggestions do, for step 5's reason: the cover letter would refuse them.
+  // `suggestions_generated`, not `suggestions.length`: a generation that
+  // suggested nothing is a real result and may continue.
+  7: (session) => session.suggestions_generated && !session.stale.suggestions,
 }
 
 export function canAdvance(state: AppState): boolean {

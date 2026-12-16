@@ -115,8 +115,8 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
   })
 
   // P-RPF-11: a unit that has not added its row behaves exactly as before.
-  // Steps 3-6 gained gates with Unit 2; 7 and 8 belong to Units 3, 4 and 6.
-  it.each([7, 8])('never blocks ungated step %i', (step) => {
+  // Steps 3-6 gained gates with Unit 2 and step 7 with Unit 3; 8 is Unit 4's.
+  it.each([8])('never blocks ungated step %i', (step) => {
     expect(canAdvance(at(step, { resume_items: [] }))).toBe(true)
   })
 
@@ -128,7 +128,37 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
     // Foundation 1-2, Unit 2 3-6. The assertion is the table's CONTENTS, so a
     // guard smuggled into a step body instead of a row here is still visible as
     // a missing key.
-    expect(Object.keys(STEP_GATES)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(Object.keys(STEP_GATES)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+  })
+
+  // --- Unit 3's gate (test 10, FR-444) --------------------------------------
+
+  it('blocks step 7 before suggestions have been generated', () => {
+    expect(canAdvance(at(7, { suggestions_generated: false }))).toBe(false)
+  })
+
+  it('allows step 7 after generation, with suggestions still pending', () => {
+    const pending = {
+      id: 'sug1',
+      original_id: 'exp1.b1',
+      original_text: 'a',
+      proposed_text: 'b',
+      source_ids: ['exp1.b1'],
+      rationale: 'r',
+      group: 'jd' as const,
+      status: 'pending' as const,
+      flags: [],
+    }
+    expect(canAdvance(at(7, { suggestions_generated: true, suggestions: [pending] }))).toBe(true)
+  })
+
+  it('allows step 7 after a generation that suggested nothing', () => {
+    expect(canAdvance(at(7, { suggestions_generated: true, suggestions: [] }))).toBe(true)
+  })
+
+  it('blocks step 7 when suggestions are out of date', () => {
+    const stale = { matches: false, suggestions: true, cover_letter: false }
+    expect(canAdvance(at(7, { suggestions_generated: true, stale }))).toBe(false)
   })
 
   // --- Unit 2's four gates ------------------------------------------------

@@ -78,8 +78,8 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: US-SUGGEST-01 to 05 (UI), FR-334, FR-430, FR-431, NFR-507
 
 ## Step 9 — Wire into the wizard
-- [ ] `WizardShell` renders step 7; title; `STEP_GATES[7]`; reducer comment updated
-- [ ] RTL test 10 (gate)
+- [x] `WizardShell` renders step 7; title; `STEP_GATES[7]`; reducer comment updated
+- [x] RTL test 10 (gate)
 *Covers*: FR-444, FR-902
 
 ## Step 10 — Real API check, 3 runs (`backend/tests/eval/test_suggestions_smoke.py`)

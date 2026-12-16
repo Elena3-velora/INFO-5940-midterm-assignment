@@ -6,6 +6,7 @@ import type {
   RequirementEdit,
   ResumeItemEdit,
   SessionStateResponse,
+  SuggestionDecision,
 } from '../api/types'
 import { TOTAL_STEPS, canAdvance, currentStep, initialState, isBusy, reducer } from '../state/reducer'
 import { ErrorBanner } from './ErrorBanner'
@@ -20,6 +21,7 @@ import { ResumeUpload } from './ResumeUpload'
 import { SessionEndedScreen } from './SessionEndedScreen'
 import { StaleBanner } from './StaleBanner'
 import { StepFrame } from './StepFrame'
+import { SuggestionsReview } from './SuggestionsReview'
 import styles from './WizardShell.module.css'
 
 /** sessionStorage holds the session ID and nothing else (V-6). */
@@ -33,6 +35,7 @@ const STEP_TITLES: Record<number, string> = {
   4: 'Check the requirements',
   5: 'See how you match',
   6: 'Fill in the gaps',
+  7: 'Review suggested rewrites',
 }
 
 interface Attempt {
@@ -232,6 +235,29 @@ export function WizardShell() {
     [sessionId, onMutate],
   )
 
+  // --- Unit 3, step 7 ---------------------------------------------------------
+
+  const generateSuggestions = useCallback(() => {
+    if (!sessionId) return
+    void onMutate(() => api.generateSuggestions(sessionId), { generating: true })
+  }, [sessionId, onMutate])
+
+  const decideSuggestion = useCallback(
+    (suggestionId: string, body: SuggestionDecision) => {
+      if (!sessionId) return
+      void onMutate(() => api.decideSuggestion(sessionId, suggestionId, body))
+    },
+    [sessionId, onMutate],
+  )
+
+  const confirmSuggestion = useCallback(
+    (suggestionId: string, answer: string) => {
+      if (!sessionId) return
+      void onMutate(() => api.createFact(sessionId, suggestionId, answer))
+    },
+    [sessionId, onMutate],
+  )
+
   if (state.status === 'session-ended') {
     return <SessionEndedScreen onStartOver={() => window.location.reload()} />
   }
@@ -303,8 +329,17 @@ export function WizardShell() {
             session={state.session}
           />
         )}
-        {/* Steps 7-9 are owned by their own units; Foundation ships the frame. */}
-        {step > 6 && <p>This step is provided by its own unit.</p>}
+        {step === 7 && state.session && (
+          <SuggestionsReview
+            busy={busy}
+            session={state.session}
+            onGenerate={generateSuggestions}
+            onDecide={decideSuggestion}
+            onConfirm={confirmSuggestion}
+          />
+        )}
+        {/* Steps 8-9 are owned by their own units; Foundation ships the frame. */}
+        {step > 7 && <p>This step is provided by its own unit.</p>}
       </StepFrame>
     </main>
   )

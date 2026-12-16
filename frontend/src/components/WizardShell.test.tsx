@@ -495,10 +495,34 @@ describe('the Continue gate (team addition 3)', () => {
 
   // P-RPF-11: Units 2-6 are unaffected until they add their own row.
   it('never blocks a step that has no gate entry', async () => {
-    // Step 7 onwards: Units 3, 4 and 6 have not added their rows yet, so those
-    // steps must behave exactly as they did before any gate existed.
-    await mountAt({ current_step: 7, resume_items: [] })
-    await waitFor(() => expect(screen.getByText(/Step 7 of 9/)).toBeInTheDocument())
+    // Step 8 onwards: Units 4 and 6 have not added their rows yet, so those
+    // steps must behave exactly as they did before any gate existed. (This used
+    // step 7 until Unit 3 added its gate.)
+    await mountAt({ current_step: 8, resume_items: [] })
+    await waitFor(() => expect(screen.getByText(/Step 8 of 9/)).toBeInTheDocument())
     expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+  })
+})
+
+describe('step 7 (Unit 3)', () => {
+  it('renders the real suggestions screen and generates from its button', async () => {
+    const fetchMock = stubFetch((url) =>
+      url === '/api/sessions' ? { session_id: 'abc' } : session({ current_step: 7 }),
+    )
+    await mountPastPrivacy()
+
+    const button = await screen.findByRole('button', { name: 'Generate suggestions' })
+    expect(screen.queryByText('This step is provided by its own unit.')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/suggestions'))).toBe(false)
+
+    await userEvent.click(button)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.filter(
+          ([url, init]) =>
+            url === '/api/sessions/abc/suggestions' && (init as RequestInit).method === 'POST',
+        ),
+      ).toHaveLength(1),
+    )
   })
 })
