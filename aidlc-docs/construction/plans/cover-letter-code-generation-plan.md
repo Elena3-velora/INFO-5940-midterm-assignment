@@ -51,9 +51,9 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] Properties: CL-1, CL-2, CL-3, CL-5, CL-6 (a failed call leaves the old letter equal)
 
 ## Step 4 — `edit_letter_paragraph` and `discard_cover_letter` (E1–E5, remove)
-- [ ] Tests for E1 to E5 with exact messages; unflagged same-text save allowed; remove with and
+- [x] Tests for E1 to E5 with exact messages; unflagged same-text save allowed; remove with and
       without a letter; remove while out of date
-- [ ] Properties: CL-4, CL-7 (edit changes only its paragraph, stale flags unchanged)
+- [x] Properties: CL-4, CL-7 (edit changes only its paragraph, stale flags unchanged)
 
 ## Step 5 — Routes (`app/api/cover_letter.py`, registered in `main.py`)
 - [ ] `POST /cover-letter`, `PATCH /cover-letter/paragraphs/{paragraph_id}`, `DELETE /cover-letter`

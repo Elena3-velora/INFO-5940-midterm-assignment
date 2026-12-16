@@ -467,3 +467,13 @@ def build_final_resume_content(session: SessionState) -> list[ResumeItem]:
         text = latest.get(item.id) if item.kind != "heading" else None
         final.append(item if text is None else item.model_copy(update={"text": text}))
     return final
+
+
+def same_text(a: str, b: str) -> bool:
+    """Equal after collapsing whitespace and case-folding.
+
+    Used by Unit 3's S3 and E4 and by Unit 4's E4, so a case-only or
+    spacing-only change is never a "change" anywhere. Moved here from
+    services/suggestions.py on 2026-12-16 so no slice imports another.
+    """
+    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()

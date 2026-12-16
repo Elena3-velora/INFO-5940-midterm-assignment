@@ -25,7 +25,10 @@ from app.models import (
 )
 from app.models.api import MAX_EDIT_CHARS
 from app.models.suggestions import MAX_RATIONALE_CHARS
-from app.services.shared import create_confirmed_fact
+
+# same_text moved to services.shared 2026-12-16 (Unit 4 Step 4) so the cover
+# letter can reuse it without importing this slice; still importable from here.
+from app.services.shared import create_confirmed_fact, same_text
 from app.store import SessionState
 from app.verification import INVALID_SOURCE_IDS, extract_jd_terms, verify_suggestion
 
@@ -48,15 +51,6 @@ MAX_ANSWER_CHARS: Final = 1_000  # A6
 MAX_QUESTION_CHARS: Final = 500
 
 Decision = Literal["accept", "reject", "edit"]
-
-
-def same_text(a: str, b: str) -> bool:
-    """Equal after collapsing whitespace and case-folding.
-
-    Used by S3 and by rule E4, so a case-only or spacing-only change is never a
-    "change" in either place.
-    """
-    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
 
 
 def build_known(items: Sequence[ResumeItem], facts: Sequence[ConfirmedFact]) -> dict[str, str]:

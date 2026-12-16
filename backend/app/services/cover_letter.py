@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Final
 
-from app.errors import LLMError, StaleResultError
+from app.errors import InvalidInputError, LLMError, StaleResultError
 from app.llm.client import SupportsStructured
 from app.llm.prompts.cover_letter import LETTER_SYSTEM, letter_prompt
 from app.log import LogEvent, log_event
@@ -32,13 +32,18 @@ from app.models.cover_letter import (
     MIN_PARAGRAPHS,
     PARAGRAPH_PREFIX,
 )
-from app.services.shared import build_final_resume_content
+from app.services.shared import build_final_resume_content, same_text
 from app.store import SessionState
 from app.verification import check_paragraph, extract_jd_terms
 
 # business-rules.md section 1, shown as written (NFR-804).
 MSG_NO_MATCHES: Final = "Please check your requirements first."
 MSG_NO_SUGGESTIONS: Final = "Please review the suggestions first."
+# Section 4.
+MSG_PARAGRAPH_GONE: Final = "That paragraph no longer exists. Please reload."
+MSG_LETTER_STALE: Final = "Your letter is out of date. Please regenerate it first."
+MSG_PARAGRAPH_EMPTY: Final = "Please type your version of this paragraph."
+MSG_FLAGGED_UNCHANGED: Final = "Please change the flagged part, or regenerate the letter."
 
 
 def _clean_optional(value: str | None) -> str | None:
@@ -166,3 +171,57 @@ async def draft_cover_letter(
         },
     )
     return letter
+
+
+def edit_letter_paragraph(
+    session: SessionState, paragraph_id: str, text: str
+) -> CoverLetterParagraph:
+    """FR-706, E1 to E5. The user's words are confirmed by authorship.
+
+    Every check runs before anything changes, so a refused edit changes nothing.
+    Marks nothing stale (CL-7): nothing is built from the letter.
+    """
+    letter = session.cover_letter
+    ids = [p.id for p in letter.paragraphs] if letter is not None else []
+    if letter is None or paragraph_id not in ids:  # E1
+        raise InvalidInputError(MSG_PARAGRAPH_GONE)
+    index = ids.index(paragraph_id)
+    if session.is_stale("cover_letter"):  # E2 (D-6)
+        raise StaleResultError(MSG_LETTER_STALE)
+    typed = text.strip()
+    if not typed:  # E3; the 1,000 cap is the body model's
+        raise InvalidInputError(MSG_PARAGRAPH_EMPTY)
+    current = letter.paragraphs[index]
+    if current.flags and same_text(typed, current.text):  # E4
+        raise InvalidInputError(MSG_FLAGGED_UNCHANGED)
+
+    updated = current.model_copy(update={"text": typed, "flags": [], "edited": True})  # E5
+    paragraphs = list(letter.paragraphs)
+    paragraphs[index] = updated
+    session.cover_letter = letter.model_copy(update={"paragraphs": paragraphs})
+    log_event(
+        LogEvent.cover_letter_paragraph_edited,
+        session_id=session.session_id,
+        item_id=paragraph_id,
+        counts={"cleared_flags": len(current.flags)},
+    )
+    return updated
+
+
+def discard_cover_letter(session: SessionState) -> None:
+    """FR-708, D-5: "Remove letter". Allowed even when out of date.
+
+    Retires every paragraph ID; afterwards the letter is neither generated nor
+    stale, so it blocks nothing. Removing when there is no letter changes nothing.
+    """
+    letter = session.cover_letter
+    if letter is None:
+        return
+    session.retire_ids(*(p.id for p in letter.paragraphs))
+    session.cover_letter = None
+    session.discard_generated("cover_letter")
+    log_event(
+        LogEvent.cover_letter_discarded,
+        session_id=session.session_id,
+        count=len(letter.paragraphs),
+    )
