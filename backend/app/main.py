@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import facts, requirements, resume, sessions, suggestions
+from app.api import cover_letter, facts, requirements, resume, sessions, suggestions
 from app.config import ALLOWED_ORIGINS
 from app.errors import InvalidInputError, StorywellError
 from app.middleware import SECURITY_HEADERS, SecurityHeadersMiddleware
@@ -42,6 +42,7 @@ app.include_router(resume.router)
 app.include_router(requirements.router)
 app.include_router(facts.router)
 app.include_router(suggestions.router)
+app.include_router(cover_letter.router)
 
 
 def _envelope(code: str, message: str, status: int) -> JSONResponse:

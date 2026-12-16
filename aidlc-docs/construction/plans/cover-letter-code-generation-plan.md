@@ -56,9 +56,9 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] Properties: CL-4, CL-7 (edit changes only its paragraph, stale flags unchanged)
 
 ## Step 5 — Routes (`app/api/cover_letter.py`, registered in `main.py`)
-- [ ] `POST /cover-letter`, `PATCH /cover-letter/paragraphs/{paragraph_id}`, `DELETE /cover-letter`
+- [x] `POST /cover-letter`, `PATCH /cover-letter/paragraphs/{paragraph_id}`, `DELETE /cover-letter`
       under `/api/sessions/{sid}`, all holding the session lock and returning the session
-- [ ] API tests asserting messages, not only statuses; 502 keeps the old letter; over-long company
+- [x] API tests asserting messages, not only statuses; 502 keeps the old letter; over-long company
       and paragraph are 422; round trip: every returned paragraph ID can be edited back
 *Covers*: FR-702 to FR-708 end to end
 
