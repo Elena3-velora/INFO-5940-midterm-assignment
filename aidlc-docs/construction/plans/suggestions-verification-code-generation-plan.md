@@ -98,12 +98,12 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
       check; the 8–10 pair review stays with Build and Test
 
 ## Step 11 — Walkthrough through the running backend and Vite proxy
-- [ ] Scripted HTTP against a live server: generate, accept a clean suggestion, try to accept a
+- [x] Scripted HTTP against a live server: generate, accept a clean suggestion, try to accept a
       flagged one (422), save it unchanged (422), confirm with "yes" (flag stays), confirm with a
       real detail, edit, change a decision, regenerate (old ID → 422), and check the continue
       gate fields. Each check asserts the response message, not only the status (Unit 2 defect
       3.7)
-- [ ] Honest limit: no browser driver is installed, so the screen is covered by RTL tests, not
+- [x] Honest limit: no browser driver is installed, so the screen is covered by RTL tests, not
       clicked
 
 ## Step 12 — Documentation and summary
