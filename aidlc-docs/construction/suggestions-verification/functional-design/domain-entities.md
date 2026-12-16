@@ -92,7 +92,8 @@ def verify_suggestion(
 Keyword-only and **required**. With a default of `frozenset()`, a caller that forgot it would
 pass every suggestion through without the term check, and no test of that caller would notice.
 Existing Foundation tests pass `jd_terms=frozenset()`. The new functions live in
-`app/verification/terms.py` and are re-exported from `app.verification`.
+`app/verification/terms.py` with the fixed `COMMON_TOOLS` list (correction 2) and are
+re-exported from `app.verification`.
 
 ---
 

@@ -68,8 +68,15 @@ Output schema `ProposedRewrites` (see `domain-entities.md`): for each rewrite, `
 | S3 | Not `same_text(proposed, original)` | Dropped — nothing to suggest |
 | S4 | First candidate for its bullet | Later ones dropped (D-4) |
 | S5 | Add the bullet's own ID to `source_ids` if missing; de-duplicate, keep order | — |
+| S5b | **Source scope** (correction 1): remove every *live* source outside the bullet's scope | Removed silently; the claim it supported is then flagged at S6 |
 | S6 | `flags = verify_suggestion(proposed, source_ids, known, jd_terms=...)` | — |
 | S7 | `invalid_source_ids` in flags | Dropped, **counted** in `withheld_count` (FR-430) |
+
+**Scope** (correction 1, approval 2026-12-16): a bullet with an `entry_id` may cite only items of
+**its own entry** (its heading and sibling bullets) and **confirmed facts**. An entry-less item,
+such as a skills line, may cite any live item. Otherwise a number or role from one job could
+support a claim about another. IDs that do not exist are **not** removed at S5b, so S7 still
+withholds and counts them (FR-430). Confirm (§4) always adds a fact, which is always in scope.
 
 `same_text(a, b)`: equal after collapsing whitespace and case-folding. S3 and decision rule E3
 use the same helper, so a case-only change is never a "change" in either place.
@@ -151,12 +158,24 @@ is never a term, which keeps *"Strong communication skills"* from making `Strong
 lowercase test removes headline words such as `Qualifications` when the body also says
 *qualifications*.
 
-### 5.2 `find_unsupported_terms(proposed, sources, jd_terms) -> list[str]`
+### 5.2 The common-tools list (correction 2, approval 2026-12-16)
+
+`COMMON_TOOLS`, a fixed list of 79 tool names in `terms.py` (listed in `business-rules.md` §4.1),
+is matched **case-insensitively** as whole tokens, **whether or not the JD mentions the tool**.
+This closes the two gaps of §5.1: a name only at the start of a line or list item (`- Docker`),
+and a lowercase name (`pandas`). Words with a common everyday meaning (Go, R, C, Excel, React,
+...) are left out on purpose; they keep the exact-case JD rule of §5.1.
+
+### 5.3 `find_unsupported_terms(proposed, sources, jd_terms) -> list[str]`
 
 A term is flagged `unsupported_term:<term>` when it appears in `proposed` as an **exact-case**
 token and in **no** source as a **case-insensitive** token. Strict on the trigger, lenient on
 support: a source saying `aws` supports `AWS`, but a proposal saying "go live" never triggers the
-term `Go`. One flag per term, in order of first appearance.
+term `Go`.
+
+A `COMMON_TOOLS` name is flagged when it appears in `proposed` as a token in **any case**
+and in no source in any case. The flag uses the list's spelling (`unsupported_term:pandas`).
+One flag per term (case-insensitive), in order of first appearance.
 
 `verify_suggestion` appends these flags after the number and verb flags. The
 `invalid_source_ids` short-circuit is unchanged.
@@ -190,6 +209,8 @@ term `Go`. One flag per term, in order of first appearance.
 | SI-10 Regenerate retires every old ID; no new ID equals a retired one; all statuses `pending` | P-SG-10 |
 | SI-11 Decide and confirm mark only `cover_letter`, and only if generated | P-SG-11 |
 | SI-12 A term copied from a cited source is never flagged; adding a source never adds a flag | P-SG-12 |
+| SI-13 Every source of a suggestion whose bullet has an entry is an item of that entry or a fact | P-SG-13 |
+| SI-14 A `COMMON_TOOLS` name in the proposal, in any case, with no cited source containing it, is always flagged | P-SG-14 |
 
 Plus PBT-02 round-trips for `ProposedRewrites`, `SuggestionDecision` and the extended
 `Suggestion`.

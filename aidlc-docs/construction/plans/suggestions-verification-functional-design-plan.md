@@ -86,5 +86,17 @@
 ## Step 7 — Approval
 
 - [x] Present completion message and stop
-- [ ] Record the team's response in `audit.md`
-- [ ] Mark the stage complete in `aidlc-state.md`
+- [x] Record the team's response in `audit.md` — **APPROVED 2026-12-16T22:36:43Z**, F1–F6 and
+      D-1–D-9 accepted, with 3 corrections
+- [x] Mark the stage complete in `aidlc-state.md`
+
+## Step 8 — The team's 3 corrections (applied)
+
+- [x] **1** Source scope: an in-entry bullet cites only its own entry and facts; other live
+      sources removed at S5b; entry-less items cite anything; nonexistent IDs still withheld
+      (FR-413, SI-13)
+- [x] **2** `COMMON_TOOLS`, 79 names matched case-insensitively regardless of the JD; everyday
+      words left out (FR-424, SI-14, `business-rules.md` §4.1)
+- [x] **3** Confirm-form hint "Include the tool, number or role itself."
+- [x] Four required tests added: number from another job, "- Docker", lowercase "pandas",
+      Kubernetes absent from the JD

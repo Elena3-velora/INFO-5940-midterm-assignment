@@ -2440,3 +2440,31 @@ Ask only if something is still open. Otherwise write short design documents, com
 **Context**: CONSTRUCTION — Unit 3 Functional Design complete, awaiting approval. Security Baseline: compliant (see completion message). PBT Partial: SI-1 to SI-12 with P-SG-1 to P-SG-12; PBT-02 round-trips named. Resiliency Baseline: skipped (opted out, rules file never loaded).
 
 ---
+
+## Unit 3 (Suggestions & Verification) — Functional Design APPROVED with 3 corrections
+**Timestamp**: 2026-12-16T22:36:43Z
+**User Input**: "Approve the Unit 3 Functional Design, including F1 to F6 and D-1 to D-9, with these corrections:
+
+1. Limit which sources a rewrite may use. A bullet inside an entry may cite only items from its own entry and confirmed facts. Otherwise a number or role from one job could support a claim about another. Code removes any other live source before verification, so an unsupported claim is then flagged. An entry-less item, such as a skills line, may cite any live item. Nonexistent IDs are still withheld and counted.
+2. Add a short fixed list of about 80 common tool names, such as Python, Docker, Kubernetes, Tableau, pandas, Spark and Java. Match them without regard to case. If a proposal contains one and no cited source does, flag it as unsupported_term, whether or not the job description mentions it. This closes two gaps: names at the start of a line or list item, and lowercase names. Leave out words with a common everyday meaning, such as Go, R, C and Excel, which keep the existing exact-case rule.
+3. In the confirm form, add this hint: "Include the tool, number or role itself." A plain "yes" cannot clear a flag.
+
+Add a test for each: a number taken from another job, "- Docker" at the start of a line, lowercase "pandas", and "Kubernetes" that the job description never mentions.
+
+Update the documents, log the approval, commit and push. Then write a short Code Generation plan and stop for our approval. Include the real step 7 screen and a real API check that runs generation 3 times on the sample resume and job description. Report the time, the number of suggestions, withheld items and flags each time, and show every original line next to its rewrite for one run, so we can judge the quality ourselves."
+**AI Response**: "Functional Design recorded as APPROVED, including F1-F6 and D-1-D-9. Applying the 3 corrections to the design documents and requirements, then writing the Code Generation plan."
+**Context**: CONSTRUCTION — Unit 3 Functional Design approved. Next: apply corrections, then Code Generation Part 1 (plan).
+
+---
+
+## Unit 3 (Suggestions & Verification) — Corrections applied; Code Generation plan, approval requested
+**Timestamp**: 2026-12-16T22:39:13Z
+**User Input**: *(same message as the approval entry above)*
+**AI Response**: "All 3 corrections applied. (1) Source scope: new pipeline step S5b removes every live source outside an in-entry bullet's own entry and the confirmed facts; entry-less items may cite any live item; nonexistent IDs are still withheld and counted. Invariant SI-13. (2) COMMON_TOOLS: 79 tool names matched case-insensitively whether or not the JD mentions them, listed in business-rules.md §4.1, with the everyday words left out listed too (Go, R, C, Excel, React, Flask, Swift, Rust, Ruby, Spring, Snowflake, Oracle, Selenium, Postman, Julia, Hive). Invariant SI-14. (3) Confirm-form hint 'Include the tool, number or role itself.' The four requested tests are required tests 13 to 16 and T-i to T-k. Documents updated: business-logic-model.md, business-rules.md, domain-entities.md, frontend-components.md, requirements.md FR-413 and FR-424, stories.md US-SUGGEST-02 AC 5 to 6 and US-SUGGEST-05 AC 5.
+
+**Document-change impact check (standing rule 1)**: IMPACT on requirements.md (FR-413, FR-424) and stories.md (US-SUGGEST-02, US-SUGGEST-05). All of it is the team's own corrections in this message, so no separate prompt was needed.
+
+**Code Generation Part 1**: plan written at aidlc-docs/construction/plans/suggestions-verification-code-generation-plan.md. 13 steps (0 to 12), including the real step 7 screen (Steps 8 to 9) and the real API check (Step 10: 3 generation runs on SAMPLE_RESUME and SAMPLE_JD, reporting time, suggestions, withheld items and flags per run, with every original line next to its rewrite for run 1). Approval requested; stopping."
+**Context**: CONSTRUCTION — Unit 3 Code Generation Part 1 awaiting approval.
+
+---

@@ -73,8 +73,8 @@ resume."* (FR-430). No withheld text is shown.
 `{decision: "edit", text}`. A 422 (E3, E4) shows the server's message inline and keeps the
 draft (NFR-804). Cancel discards the draft.
 
-**ConfirmFactForm** — label *"Tell us in your own words what makes this true."*, `maxLength`
-1,000. Confirm posts to `/facts` with `{suggestion_id, answer}`. On success the card shows the
+**ConfirmFactForm** — label *"Tell us in your own words what makes this true."*, hint
+**"Include the tool, number or role itself."** (correction 3), `maxLength` 1,000. Confirm posts to `/facts` with `{suggestion_id, answer}`. On success the card shows the
 re-checked flags; if none remain, Accept becomes enabled (FR-432).
 
 ---
@@ -115,7 +115,7 @@ in `reducer.ts` calling step 5 "the only gate that reads a stale flag" is update
 5. Each flag form renders its badge text.
 6. FactNote appears exactly when a source is a fact ID.
 7. Edit sends `{decision: "edit", text}`; a 422 shows the server message and keeps the draft.
-8. Confirm sends `{suggestion_id, answer}` to `/facts`.
+8. Confirm sends `{suggestion_id, answer}` to `/facts`, and the form shows the hint text.
 9. Withheld notice and empty result render only in their cases.
 10. Gate 7: false before generation, true after generation with pending suggestions, false when
     stale.

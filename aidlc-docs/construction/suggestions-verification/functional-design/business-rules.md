@@ -18,6 +18,10 @@ Only what is new to this unit. Messages are shown to the user as written (NFR-80
 question contains the proposed text itself (§3), so including the question would let a
 suggestion support its own claim.
 
+**Source scope** (correction 1): an in-entry bullet keeps only sources from its own entry and
+confirmed facts; other live sources are removed before verification (S5b). Entry-less items
+may cite any live item. Nonexistent IDs are still withheld and counted.
+
 **An evidence bullet may get no suggestion** (FR-410 as amended). No placeholder appears; the
 bullet keeps its original text (FR-412).
 
@@ -54,6 +58,9 @@ stale (D-7); any other marks only the cover letter (FR-903.1).
 | C1 | The suggestion must have flags (FR-330: "on a flagged suggestion") | 422 "This suggestion has no warning to confirm." |
 | C2 | `answer` stripped, 1–1,000 characters (A6) | 422 "Please tell us what makes this true." / "Please keep your answer under 1,000 characters." |
 
+The form carries the hint **"Include the tool, number or role itself."** (correction 3): a plain
+"yes" contains no number, term or verb, so it cannot clear a flag — by design, not by a rule.
+
 The question is written by code: `Is this true? <proposed_text>`, cut to 500 characters. The
 answer is stored byte-identically. Status is unchanged; flags are replaced by the re-check, so
 some may remain. The user may confirm again (each fact is one more source), edit, or reject.
@@ -74,17 +81,34 @@ Algorithm in `business-logic-model.md` §5. Rules a test must pin:
 | T-f | JD: "CI/CD pipelines" | `CI`, `CD` are terms |
 | T-g | Term `Go` from the JD; proposal says "go live" | Not flagged (exact-case trigger) |
 | T-h | Proposal identical to a cited source | No `unsupported_term` flag |
-| T-i | JD: "We use pandas" (lowercase only) | Not a term — known limitation |
+| T-i | JD: "We use pandas" (lowercase only); proposal adds "pandas" | Flagged via `COMMON_TOOLS` |
+| T-j | JD line "- Docker"; proposal adds "Docker" | Flagged via `COMMON_TOOLS` |
+| T-k | JD never mentions Kubernetes; proposal adds it | Flagged `unsupported_term:Kubernetes` |
+| T-l | Proposal: "go live"; JD has no "Go" mid-sentence | Not flagged — Go is not in the list |
 
 **Known limitations**, each with a test pinning current behaviour:
-- A name written only in lowercase (`pandas`, `scikit-learn`) is never a term.
-- A name that appears only at a sentence or line start in the JD (`- Python, SQL`) misses T4;
-  `SQL` is still caught by T1.
+- A lowercase or line-start name that is **not** in `COMMON_TOOLS` and not in T1–T3 form is
+  missed (for example `- Snowflake`, which is left out because it is an everyday word).
 - A hyphenated token is one term: `Spark-based` does not match `Spark`.
 - The check guards suggestions only. Unit 4 may reuse `extract_jd_terms()` for the cover letter;
   NFR-504's cover-letter half is Unit 4's.
 
 ---
+
+### 4.1 `COMMON_TOOLS` (79 names, matched case-insensitively)
+
+Python, Java, JavaScript, TypeScript, Scala, Kotlin, PHP, Perl, MATLAB, SAS, SPSS, Stata,
+Haskell, Bash, PowerShell, SQL, MySQL, PostgreSQL, SQLite, MongoDB, Redis, Cassandra, DynamoDB,
+Elasticsearch, BigQuery, Redshift, Databricks, Hadoop, Spark, PySpark, Kafka, Airflow, dbt,
+pandas, NumPy, SciPy, scikit-learn, TensorFlow, PyTorch, Keras, XGBoost, Matplotlib, Seaborn,
+Plotly, Jupyter, Tableau, Looker, Alteryx, Docker, Kubernetes, Terraform, Ansible, Jenkins, Git,
+GitHub, GitLab, Bitbucket, Jira, Confluence, AWS, Azure, GCP, Linux, Unix, Angular, Vue,
+Node.js, Django, FastAPI, Figma, Salesforce, SAP, LangChain, OpenCV, NLTK, spaCy, GraphQL, HTML,
+CSS.
+
+**Left out on purpose** (everyday meaning; exact-case JD rule only): Go, R, C, Excel, React,
+Flask, Swift, Rust, Ruby, Spring, Snowflake, Oracle, Selenium, Postman, Julia, Hive. `Spark` is in
+the list at the team's request; only the bare word matches, so "sparked" is never flagged.
 
 ## 5. Step gate and continue (FR-444)
 
@@ -112,5 +136,11 @@ suggestions never block (FR-808); they export with their original text (FR-412).
 10. **Regenerate resets decisions and retires IDs**; a PATCH to an old ID returns 422.
 11. **A failed generation keeps the old suggestions and decisions.**
 12. **T-a to T-i** above.
-13. **A fact's question is not a source**: a confirm-created fact whose answer does not support
+13. **A number taken from another job is flagged**: a bullet in entry A cites entry B's bullet
+    holding "40%"; the source is removed at S5b and the proposal is flagged
+    `unsupported_number:40%`. A skills line citing the same bullet keeps it.
+14. **"- Docker" at the start of a JD line**: a proposal adding Docker is flagged.
+15. **Lowercase "pandas"** in a proposal with no source mentioning it is flagged.
+16. **"Kubernetes" that the JD never mentions** is flagged.
+17. **A fact's question is not a source**: a confirm-created fact whose answer does not support
     the claim leaves the flag in place.

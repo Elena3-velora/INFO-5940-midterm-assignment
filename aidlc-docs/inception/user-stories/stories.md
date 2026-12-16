@@ -349,7 +349,11 @@ never see an invented number or an exaggerated verb presented as a clean suggest
 5. Given a proposed suggestion names a tool or skill from the JD or requirements (for example
    "AWS") that none of its sources mention, When it is verified, Then it is flagged
    `unsupported_term`; an ordinary word capitalised only because it starts a sentence is never
-   flagged. *(Added 2026-12-16, FR-424)*
+   flagged. A common tool name (for example "pandas" or "Kubernetes") is flagged in any case
+   even if the JD never mentions it. *(Added 2026-12-16, FR-424)*
+6. Given a bullet from one job, When its rewrite cites a line from another job, Then that source
+   is removed before checking, so a number or role borrowed from the other job is flagged.
+   *(Added 2026-12-16, FR-413)*
 
 ---
 
@@ -432,7 +436,9 @@ own.
 4. Given a flagged suggestion is cleared of all flags by this re-verification, When
    re-verification completes, Then it becomes an ordinary suggestion, acceptable without
    further editing.
-5. Given any suggestion that cites one of my confirmed answers, When I view it, Then it shows
+5. Given the confirm form, When I type my detail, Then I see the hint "Include the tool, number
+   or role itself.", and a plain "yes" does not clear the warning. *(Added 2026-12-16)*
+6. Given any suggestion that cites one of my confirmed answers, When I view it, Then it shows
    "Uses your answer. Check that it belongs here." *(Added 2026-12-16, FR-334)*
 
 ---
