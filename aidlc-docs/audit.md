@@ -2066,3 +2066,17 @@ approves.
 2. **A defect my own property missed, and the lesson from it.** A line that is nothing but a bullet mark (`"• "`, `"1. "`) assembled to empty text, which fails `ResumeItem`'s RI-5 validator at commit — a 500 on a real resume containing a stray bullet line. 300 Hypothesis examples did not find it, because free text generates that exact shape essentially never; I found it by checking the boundary directly after the properties passed. `strip_bullet_mark` now returns the line unchanged where stripping would empty it, the strategy draws bullet marks explicitly, and there is a parametrised regression test. **A property is only as good as the inputs it actually reaches** — this is the same shape as the Unit 1 phone bug, where every test asserted a substring and so none could fail. Worth carrying into Units 2 and 3.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 5 complete
+**Timestamp**: 2026-12-16T19:48:48Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 5 (`parse_resume()` and the fallback) complete. The parse prompt is in `app/llm/prompts/resume.py`; `parse_resume` makes exactly one LLM call at `effort='medium'` and falls back per §3 without a second call. 14 new tests. **577 backend tests pass** (+14 since Step 4), ruff and mypy clean."
+**Context**: Step 5 of 14. Three notes:
+
+1. **Signature change from the plan**: `parse_resume` returns `(items, grouping_failed)` rather than just items. §3's review-screen notice is a second output of the same decision and the route must store it on the session; returning only items would force the route to re-derive "did the fallback fire" from the items' shape.
+
+2. **NFR-106 is asserted end to end, not assumed.** `test_no_contact_field_reaches_the_prompt` runs a resume with a real contact header through `extract_contact_block()` and then checks that none of the extracted values appears in `fake.calls()[0].user`. The ordering is the enforcement mechanism (deterministic steps 1–3 precede the LLM call), and this test proves the ordering actually holds rather than trusting the pipeline diagram.
+
+3. **One test expectation of mine was wrong**, and the code was right: the fallback test asserted raw lines, but §2.1 text assembly applies on that path too, so a leading `"• "` is stripped. Keeping it would print the mark twice on export, FR-803 supplying its own.
+
+---

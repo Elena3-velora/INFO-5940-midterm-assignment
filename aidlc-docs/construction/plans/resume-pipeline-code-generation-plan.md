@@ -209,24 +209,40 @@ as good as the inputs it actually reaches* — worth remembering for Units 2 and
 
 ### Step 5 — `parse_resume()` and the fallback
 
-- [ ] `backend/app/llm/prompts/resume.py` *(modify)* — the numbered-lines parse prompt, built
-      with `wrap_untrusted("resume", …)`
-- [ ] `backend/app/services/resume.py` *(modify)* — `parse_resume(session, text, *, llm)`,
-      `fallback_items(session, text)`
+- [x] `backend/app/llm/prompts/resume.py` *(modify)* — `PARSE_SYSTEM`, `parse_prompt(text)`,
+      `numbered_lines(text)`, `number_lines(lines)`, built with `wrap_untrusted("resume", …)`
+- [x] `backend/app/services/resume.py` *(modify)* — `parse_resume(session, text, *, llm)`,
+      `_fallback_items(session, lines)`
 
-**Tests** — `backend/tests/unit/test_parse_resume.py` (all with `FakeLLMClient`)
-- [ ] A clean grouping produces headings and bullets with the right entry IDs
-- [ ] `effort="medium"` is used (NFR-306) — asserted via `fake.calls()`
-- [ ] **Exactly one LLM call** per parse (NFR-405) — `fake.call_count == 1`
-- [ ] **No retry on `LLMError`** — the fallback fires instead (Q2 = A)
-- [ ] Fallback: every non-empty line becomes its own `other` item, in document order (P-RP-5)
-- [ ] Fallback fires on empty `items`, and when C1–C3 drop every item
-- [ ] Missed lines alone are **not** a failure — they become `other` items and
+**Tests** — `backend/tests/unit/test_parse_resume.py` — 14 tests, all with `FakeLLMClient`
+- [x] A clean grouping produces headings and bullets with the right entry IDs
+- [x] `effort="medium"` is used (NFR-306) — asserted via `fake.calls()`
+- [x] **Exactly one LLM call** per parse (NFR-405) — `len(fake.calls()) == 1`
+- [x] **No retry on `LLMError`** — the fallback fires instead (Q2 = A)
+- [x] Fallback: every non-empty line becomes its own `other` item, in document order (P-RP-5)
+- [x] Fallback fires on empty `items`, and when C1–C3 drop every item
+- [x] Missed lines alone are **not** a failure — they become `other` items and
       `grouping_failed` stays `False`
-- [ ] **NFR-106: no contact field reaches the prompt** — a resume with a contact block runs
+- [x] **NFR-106: no contact field reaches the prompt** — a resume with a contact block runs
       through `extract_contact_block()` first and `fake.calls()[0].user` contains none of the
       extracted values (P-RP-7)
-- [ ] The prompt wraps the resume in the `resume` tag and escapes `& < >`
+- [x] The prompt wraps the resume in the `resume` tag and escapes `& < >`, and the text's own
+      `</resume>` is neutralised so it cannot break out
+- [x] The prompt numbers the *same* list the checks then run against
+- [x] Empty text makes no LLM call at all
+
+**`parse_resume` returns `(items, grouping_failed)`.** The plan named only the item list, but §3's
+notice is a second output of the same decision and the caller must store it on the session; a
+service that returned only items would force the route to re-derive "did the fallback fire" from
+the items' shape, which is exactly the kind of inference that goes stale.
+
+**Numbering happens in `numbered_lines`, which both the prompt and the checks consume.** Blank
+lines are dropped *before* numbering, so line 7 means the seventh line of content — asking a model
+to skip gaps in a numbering it was handed is an error waiting to happen.
+
+**One test expectation corrected (mine, not the code's).** The fallback test asserted raw lines;
+the code correctly applies §2.1 text assembly on that path too, so `"• Cleaned…"` becomes
+`"Cleaned…"`. Keeping the mark would print it twice on export, FR-803 supplying its own.
 
 *Covers*: FR-120, business-logic-model.md §2–§3, NFR-106, NFR-306, NFR-405.
 

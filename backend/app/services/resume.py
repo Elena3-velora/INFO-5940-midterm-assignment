@@ -15,8 +15,19 @@ from __future__ import annotations
 import io
 import re
 
-from app.errors import InvalidInputError
+from app.errors import InvalidInputError, LLMError
+from app.llm.client import SupportsStructured
+from app.llm.prompts.resume import PARSE_SYSTEM, numbered_lines, parse_prompt
 from app.log import LogEvent, log_event
+from app.models.parsing import ParsedGrouping
+from app.models.resume import ResumeItem
+from app.services.grouping import (
+    AssembledItem,
+    apply_checks,
+    assemble_text,
+    build_entries,
+)
+from app.store import SessionState
 
 #: FR-112. Bytes, not megabytes, so the comparison needs no conversion.
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -147,3 +158,66 @@ def _extract_docx(content: bytes) -> str:
 def normalise_newlines(text: str) -> str:
     """Collapse Windows and old-Mac line endings so line numbering is stable."""
     return re.sub(r"\r\n?", "\n", text)
+
+
+async def parse_resume(
+    session: SessionState, text: str, *, llm: SupportsStructured
+) -> tuple[list[ResumeItem], bool]:
+    """Group the resume's lines into entries (FR-120). ONE LLM call.
+
+    Returns (items, grouping_failed). `grouping_failed` drives the review
+    screen's extra notice (§3); it is NOT an error, and the caller commits the
+    items either way -- the user is never stuck on the upload screen.
+
+    Runs on the text REMAINING after extract_contact_block() (FR-132), so no
+    contact detail can reach the prompt (NFR-106, P-RP-7). That ordering, not a
+    filter, is the enforcement mechanism.
+
+    No application-level retry on failure (Q2 = A, team's decision 2026-12-16):
+    `structured()` already retries transient failures once (NFR-307), so a retry
+    here would be a second LLM call for one flow, against NFR-405.
+    """
+    lines = numbered_lines(text)
+    if not lines:
+        return [], False
+
+    try:
+        grouping = await llm.structured(
+            system=PARSE_SYSTEM,
+            user=parse_prompt(text),
+            schema=ParsedGrouping,
+            effort="medium",  # NFR-306: extraction, not rewriting.
+        )
+    except LLMError:
+        return _fallback_items(session, lines), True
+
+    checked = apply_checks(grouping, lines)
+    if checked.from_model == 0:
+        # §3: "no items at all, or every item dropped by C1-C3". Lines the model
+        # merely MISSED are not this case -- C5 turned those into `other` items
+        # and the user sees them, which is a usable parse.
+        return _fallback_items(session, lines), True
+
+    log_event(
+        LogEvent.resume_parsed,
+        session_id=session.session_id,
+        count=len(checked.items),
+    )
+    return build_entries(checked.items, ids=session), False
+
+
+def _fallback_items(session: SessionState, lines: list[str]) -> list[ResumeItem]:
+    """P-RP-5: one item per non-empty line, all `other`, in document order.
+
+    Every item is entry-less, the fallback having produced no headings at all --
+    which §2.2's "a bullet with no heading above it" rule already covers, so this
+    needs no special case in build_entries.
+    """
+    log_event(LogEvent.grouping_fallback, session_id=session.session_id, count=len(lines))
+    return build_entries(
+        [
+            AssembledItem(text=assemble_text([line]), section="other", kind="bullet")
+            for line in lines
+        ],
+        ids=session,
+    )
