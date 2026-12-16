@@ -327,6 +327,15 @@ Recorded consequences:
    already flags `40.5` against a source of `40`.
 6. **One test per case named above** is required, per the team's instruction.
 
+**AMENDED 2026-12-16 (same day), after the team found a gap in the approved rule.** The recorded
+answer above stands as given; this note records what was added. `10K users` tokenized as the
+value **10**, so a source reading `10 teams` supported it — an invented order of magnitude
+passing verification clean. The amendment: **K, M and B multiply the value** (`10K` = 10,000,
+`$5M` = 5,000,000); **any other letter run immediately after the digits becomes the unit**, which
+covers the team's `3x` and generalizes to `5MB`; and **a letter immediately before the digits
+suppresses the token**, so `B2B` is not read as 2,000,000,000. Eight further required tests. Full
+rule in `business-rules.md` §2, "The 10K gap".
+
 ---
 
 ### Business Logic — Staleness

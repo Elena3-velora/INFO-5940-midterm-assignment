@@ -308,10 +308,13 @@ VERB_LEVEL = {
 def find_unsupported_numbers(proposed: str, sources: list[str]) -> list[str]:
     """Numbers in the proposed text that appear in none of the source texts.
 
-    SUPERSEDED 2026-12-16 (Foundation Functional Design Q5 = D). The substring test below
-    lets "5" be "supported" by a source containing "15%", and the NUMBER pattern cannot see
-    "percent", "$", or word numbers. The binding rule is FR-421; the implemented algorithm
-    compares complete numeric tokens by value AND unit and is specified in
+    SUPERSEDED 2026-12-16 (Foundation Functional Design Q5 = D, amended the same day). The
+    substring test below lets "5" be "supported" by a source containing "15%", and the NUMBER
+    pattern cannot see "percent", "$", word numbers, the magnitude suffixes K/M/B, or unit
+    suffixes such as the "x" in "3x". In particular it reads "10K users" as the value 10, so a
+    source saying "10 teams" would support it. The binding rule is FR-421; the implemented
+    algorithm resolves K/M/B as multipliers and compares complete numeric tokens by value AND
+    unit. It is specified in
     aidlc-docs/construction/foundation/functional-design/business-rules.md. This example is
     retained only to show the shape of the function.
     """

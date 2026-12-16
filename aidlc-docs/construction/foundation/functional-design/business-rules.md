@@ -52,22 +52,61 @@ with **the same value and the same unit**. Anything else is flagged.
 
 ### Algorithm
 
+**Amended 2026-12-16** to handle magnitude suffixes and multiplier units — see "The 10K gap"
+below.
+
 ```
-1. TOKENIZE both sides into (value, unit, surface) triples:
-     pattern:  (\$)? \s? (\d[\d,]*(\.\d+)?) \s* (%|percent|percentage|dollars?|usd)?
+1. FIND each numeric core, scanning both sides:
+     optional "$", optional single space, then digits with "," and an optional ".fraction"
+     SKIP any core immediately preceded by a letter  (B2B, H1B, v2 are not numbers)
      plus word numbers one..ten, matched as whole words.
-2. NORMALIZE each token:
-     value = float(digits with commas removed)      # 1,200 -> 1200.0
+
+2. READ the SUFFIX: a run of letters immediately after the digits, with NO space.
+
+3. CLASSIFY the suffix:
+     exactly k | m | b (case-insensitive)  -> MULTIPLIER
+         value *= 1_000 | 1_000_000 | 1_000_000_000
+         unit still comes from "$" or a unit word
+     any other non-empty run               -> that run, lowercased, IS the unit  (x, mb, gb)
+     empty                                 -> look for a unit WORD, space allowed:
+                                              %, percent, percentage, dollar, dollars, usd
+
+4. NORMALIZE:
+     value = float(digits, commas removed) x any multiplier     # 1,200 -> 1200.0; 10K -> 10000.0
      unit  = "percent"   if % / percent / percentage
              "currency"  if $ / dollar / dollars / usd
+             <suffix>    if step 3 produced one                 # "x", "mb", ...
              "bare"      otherwise
      word numbers one..ten -> their digit value, unit "bare"
-3. For each proposed token, flag it unless some source token has
+
+5. For each proposed token, flag it unless some source token has
      the SAME value AND the SAME unit.
-4. Emit "unsupported_number:<surface>" using the surface form as written in the proposal.
+
+6. Emit "unsupported_number:<surface>" using the surface form as written in the proposal.
 ```
 
-### The six cases the team named, each a required test
+### The 10K gap (amendment, 2026-12-16)
+
+The rule as first approved tokenized `10K users` as the value **10**, so a source reading
+`10 teams` — also bare 10 — **supported it**. An invented order of magnitude passed verification
+clean. `10K`, `$5M` and `3x` are ordinary resume-bullet numbers, so this was not a corner case.
+
+The fix has three parts, and each closes a different hole:
+
+| Part | Closes |
+|---|---|
+| **K, M, B multiply the value** | `10K` is 10,000, not 10, so `10 teams` no longer supports it. It also means `10K` **is** supported by `10,000` and `1.2K` by `1,200` — the symmetry works in both directions. |
+| **Any other adjacent letter run becomes the unit** | `3x` is `(3, "x")`, distinct from bare `3`. The team named `x`; stating it as "any adjacent run" also covers `5MB`, `2TB` and the rest of the family in one rule rather than enumerating units forever. |
+| **A letter immediately before the digits suppresses the token** | `B2B` would otherwise read as 2,000,000,000, and `H1B` as 1,000,000,000. Neither is a metric. |
+
+Part 3 is the one that was not asked for. Without it, part 1 creates a new false positive while
+fixing a false negative: adding `B2B` to a bullet would emit
+`unsupported_number:2B`. Flagged here rather than left to be discovered in testing.
+
+### Every named case, each a required test
+
+The first six were named by the team on answering Question 5; the rest on 2026-12-16 with the
+amendment.
 
 | Proposed | Source | Result | Why |
 |---|---|---|---|
@@ -77,6 +116,14 @@ with **the same value and the same unit**. Anything else is flagged.
 | `5` | `15%` | **FLAGGED** | Tokenizing yields `(15.0, percent)`; there is no `5` token |
 | `three` | `3` | **supported** | Word numbers one to ten normalize to digits |
 | `40.5` | `about 40` | **FLAGGED** | `40.5 != 40.0` |
+| `10K` | `10,000` | **supported** | Both `(10000.0, bare)` — the multiplier resolves |
+| `10K` | `10 teams` | **FLAGGED** | `(10000.0, bare)` vs `(10.0, bare)` — **the reported gap** |
+| `$5M` | `$5,000,000` | **supported** | Both `(5000000.0, currency)` |
+| `$5M` | `5,000,000` | **FLAGGED** | Currency vs bare — the existing unit rule, unchanged |
+| `3x` | `3` | **FLAGGED** | `(3.0, "x")` vs `(3.0, bare)` — `x` is its own unit |
+| `3x` | `3x faster` | **supported** | Both `(3.0, "x")` |
+| `5MB` | `5 teams` | **FLAGGED** | `(5.0, "mb")` vs `(5.0, bare)` — generalized suffix rule |
+| `B2B` | *(anything)* | **no token** | A letter precedes the digits, so no number is read |
 
 ### Two things this rule deliberately does not do
 
@@ -309,6 +356,11 @@ Rules:
 | P-NUM-5 | No substring effect: for any digits `d`, a source containing `1d%` never supports bare `d` |
 | P-NUM-6 | Word numbers one to ten are interchangeable with their digits, both directions |
 | P-NUM-7 | The function is pure — same inputs, same output, no ordering dependence |
+| P-NUM-8 | For any value `v` and suffix `K`/`M`/`B`, the token value is exactly `v x 10^3` / `10^6` / `10^9` |
+| P-NUM-9 | For any non-zero `v`, a source containing bare `v` never supports a proposal of `vK`, `vM` or `vB` (**the reported gap, stated as a property**) |
+| P-NUM-10 | For any `v`, `v` and `vx` never support each other — equal value, different unit |
+| P-NUM-11 | For any digits preceded immediately by a letter, no token is produced (`B2B`, `H1B`, `v2`) |
+| P-NUM-12 | Multiplier parsing is case-insensitive: `10k` and `10K` are the same token |
 
 ### Verb inflation — **PBT-03 enforced**
 
@@ -333,6 +385,17 @@ instruction ("Add a test for each case"), the seventh by their verb-map instruct
 6. `40.5` **not** supported by `about 40`
 7. `helped` → `founded` is flagged (`test_flags_helped_to_founded`, added to
    `technical-environment.md` §9)
+
+Added with the 2026-12-16 magnitude-suffix amendment, one per case as the team instructed:
+
+8. `10K` supported by `10,000`
+9. `10K` **not** supported by `10 teams` — the reported gap
+10. `$5M` supported by `$5,000,000`
+11. `$5M` **not** supported by `5,000,000` — currency unit preserved through the multiplier
+12. `3x` **not** supported by `3`
+13. `3x` supported by `3x faster`
+14. `5MB` **not** supported by `5 teams` — the generalized suffix rule
+15. `B2B` produces no numeric token
 
 ### Source resolution
 

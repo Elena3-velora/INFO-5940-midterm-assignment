@@ -1007,3 +1007,77 @@ extension, and `nfr-requirements.md` §2 records that so a later reader cannot m
 **No blocking findings.**
 
 ---
+
+## Defect Fix — Magnitude Suffixes in the Approved Number Rule (Unit 1 — Foundation)
+**Timestamp**: 2026-12-16T17:24:01Z *(read from `date -u` per Standing Rule 3)*
+**User Input**: "We found a gap in the approved number rule in business-rules.md. \"10K users\" would tokenize as 10, so a source saying \"10 teams\" would support it. Please update the design: K, M and B multiply the value, so 10K equals 10,000 and $5M equals $5,000,000. Treat \"x\", as in 3x, as its own unit. Add a test for each case, and check whether any other document needs the same change."
+**AI Response**: "Gap confirmed. Updated `business-rules.md` §2 and §9 with the multiplier and
+suffix-unit rules, 8 new required tests and 5 new properties. Swept every document carrying the
+rule: 2 needed substantive edits, 2 needed accuracy or traceability notes, 4 needed none. Added
+one rule the team did not ask for and flagged it."
+**Context**: CONSTRUCTION → defect fix against an **approved** Functional Design artifact
+(approved 2026-12-16T17:07:53Z). NFR Requirements remains at its approval gate; this fix does not
+touch it.
+
+### The defect
+
+`verify_suggestion`'s number check tokenized `10K users` as the value **10**, so a source
+reading `10 teams` — also bare 10 — **supported it**. An invented order of magnitude passed
+verification clean and reached the user as an unflagged suggestion. That is a **PR-1 failure**,
+not a cosmetic bug: the whole point of `verify_suggestion` is that a passing result means
+something.
+
+`10K`, `M` and `3x` are ordinary resume-bullet numbers, so this would have been hit in
+normal use, not only in a corner case.
+
+### The fix — three parts
+
+| Part | Asked for | Closes |
+|---|---|---|
+| **K, M, B multiply the value** (`10K` = 10,000, `$5M` = 5,000,000) | Yes | The reported gap. Also gives the reverse symmetry: `10K` **is** supported by `10,000`, and `1.2K` by `1,200` |
+| **Any other letter run immediately after the digits becomes the unit** | `x` was asked for; the generalization was not | `3x` differs from bare `3`. Stating it as "any adjacent run" also covers `5MB`, `2TB` and the rest of the family in one rule instead of enumerating units indefinitely |
+| **A letter immediately before the digits suppresses the token** | **No — added** | Without it, part 1 creates a NEW false positive while fixing a false negative: `B2B` would read as 2,000,000,000 and `H1B` as 1,000,000,000. Adding `B2B` to a bullet would emit `unsupported_number:2B` |
+
+The third part is flagged in `business-rules.md` §2 as not having been requested, so the team
+can reject it. It is two characters of lookbehind and reversible.
+
+### Document sweep — the team's explicit ask
+
+| Document | Verdict | Action |
+|---|---|---|
+| `construction/foundation/functional-design/business-rules.md` | **Needed the change** | §2 algorithm rewritten; "The 10K gap" subsection added; case table extended from 6 rows to 14; §9 gained properties P-NUM-8 to P-NUM-12 and required tests 8 to 15 |
+| `technical-environment.md` §9 | **Needed an accuracy edit** | Its `NUMBER` regex is already marked SUPERSEDED, but the note listed only "percent, $, word numbers" as what the regex cannot see. K/M/B and the `10K users` example added, so the note does not understate the gap |
+| `construction/plans/foundation-functional-design-plan.md` | **Needed an amendment note** | The Q5 answer is a historical Q&A record; **the recorded answer was not rewritten**. A dated note beneath it records the gap and the fix, pointing at `business-rules.md` |
+| `requirements.md` §15 | **Needed a traceability line only** | §15's "What was NOT changed" note explains why FR-421 was untouched; extended so the amendment is traceable from the requirements document |
+| `requirements.md` FR-421 | **No change** | "Flag numbers in the proposed text that appear in no source" is the requirement; multipliers are how "appear in" is computed. Same reasoning that kept FR-421 unchanged when Q5 was first answered |
+| `requirements.md` §8.2 (PBT-03) | **No change** | Its stated invariant — "a number copied from a source is never flagged" — remains true and is unaffected by multiplier parsing |
+| `stories.md` US-SUGGEST-02 AC2, US-SUGGEST-03 | **No change** | "a number not present in any of its sources ... flagged `unsupported_number`" is still exactly what happens. The flag vocabulary list is unchanged |
+| `component-methods.md`, `components.md` | **No change** | `find_unsupported_numbers(proposed, sources) -> list[str]` is unchanged — this is an algorithm change behind a stable signature, so **no unit's interface moves** |
+| `inception/plans/story-generation-plan.md` | **No change** | Historical planning record; mentions the flag name only |
+
+### Standing Rule 1 assessment
+
+**No impact on `requirements.md` requirement text or on `stories.md`.** FR-421 and
+US-SUGGEST-02 describe *what* must be flagged; this changes *how* "appears in no source" is
+computed. The only `requirements.md` edit is one traceability sentence inside §15's revision
+history, which is a record rather than a requirement. No prompt was required, and none is issued.
+
+### Note on amending an approved artifact
+
+`business-rules.md` was approved at 2026-12-16T17:07:53Z. This edit changes approved content, so
+it is recorded here as a defect fix with the team's verbatim instruction, and the amendment is
+dated inline in the artifact itself rather than applied silently.
+
+### Extension compliance
+
+| Rule | Status | Rationale |
+|---|---|---|
+| PBT-03 Invariant properties | **Compliant** | 5 new universally-quantified properties; P-NUM-9 states the reported gap itself as an invariant, so a regression fails rather than passes quietly |
+| PBT-02 Structure | **Compliant** | Properties quantify over generated values and suffixes, not fixed examples; the 8 new example tests sit alongside, not instead |
+| SECURITY-11 Secure design | **Compliant** | Verification stays isolated in `app/verification/` (NFR-603); the fix is internal to `find_unsupported_numbers` |
+| SECURITY-05 Input validation | **N/A to this change** | No request-handling path touched |
+| Resiliency Baseline | **Skipped** | Opted out at Requirements Analysis; rules file never loaded |
+
+**No blocking findings.**
+
+---

@@ -635,7 +635,10 @@ and `...-clarification-questions.md`. The team approved every edit listed here.
 - **FR-421 is unchanged.** Foundation Functional Design Q5 answered how "appear in no source"
   is implemented — complete numeric tokens compared by value and unit, never by substring. That
   is an implementation of FR-421, not a change to it. It is recorded in the unit's
-  `business-rules.md`. The same answer **supersedes `technical-environment.md` §9's reference
+  `business-rules.md`. **Amended later the same day** when the team found that `10K users`
+  tokenized as 10, letting a source saying "10 teams" support it: K, M and B now multiply the
+  value, and a letter run immediately after the digits is the unit (so `3x` differs from `3`).
+  Still an implementation detail of FR-421, so FR-421's text remains as approved. The same answer **supersedes `technical-environment.md` §9's reference
   `find_unsupported_numbers`**, whose substring test would let `5` be supported by `15%`; §9 is
   labelled "Example Code Patterns" and FR-421 is the binding requirement.
 - **FR-430 is unchanged.** It already required the withheld count; only
