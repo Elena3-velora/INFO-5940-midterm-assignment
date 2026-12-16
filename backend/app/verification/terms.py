@@ -110,9 +110,7 @@ def extract_jd_terms(jd_text: str, requirements: list[str]) -> frozenset[str]:
     lowercase_words = {tok for tok, _ in tokens if tok == tok.lower()}
     terms: set[str] = set()
     for token, at_start in tokens:
-        if _shape_term(token):
-            terms.add(token)
-        elif (
+        if _shape_term(token) or (
             _is_capitalised(token)
             and not at_start
             and token not in _ORDINARY_CAPITALS
