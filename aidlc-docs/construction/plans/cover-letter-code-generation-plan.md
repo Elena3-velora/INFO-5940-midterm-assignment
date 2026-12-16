@@ -39,9 +39,9 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       a claim present only in requirement text is flagged (CL-9)
 
 ## Step 2 — `app/llm/prompts/cover_letter.py`
-- [ ] System prompt (business-logic-model.md §2.2) and `letter_prompt(final_items, matches, facts,
+- [x] System prompt (business-logic-model.md §2.2) and `letter_prompt(final_items, matches, facts,
       company, role_title)`
-- [ ] Tests: no contact, no raw JD, no evidence IDs; `company`/`role_title` tags absent when not
+- [x] Tests: no contact, no raw JD, no evidence IDs; `company`/`role_title` tags absent when not
       typed and present (escaped) when typed; injected closing tags cannot break out (CL-8)
 
 ## Step 3 — `draft_cover_letter` (G1–G5, L1–L7, commit)
