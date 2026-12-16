@@ -83,18 +83,18 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-444, FR-902
 
 ## Step 10 — Real API check, 3 runs (`backend/tests/eval/test_suggestions_smoke.py`)
-- [ ] Opt-in (`pytest -m eval -s -k suggestions`); uses `SAMPLE_RESUME` and `SAMPLE_JD`. The
+- [x] Opt-in (`pytest -m eval -s -k suggestions`); uses `SAMPLE_RESUME` and `SAMPLE_JD`. The
       resume is parsed and matched **once**; generation runs **3 times** on the same session
       state, so only generation varies. One fixed made-up confirmed fact is added first, so
       FR-334 can show up
-- [ ] Per run, report: **time**, **number of suggestions** (jd / wording), **withheld count**,
+- [x] Per run, report: **time**, **number of suggestions** (jd / wording), **withheld count**,
       **every flag**
-- [ ] For run 1, print **every bullet: original next to its rewrite** (or "no suggestion"), with
+- [x] For run 1, print **every bullet: original next to its rewrite** (or "no suggestion"), with
       group, sources and reason, so the team can judge quality
-- [ ] Assertions: at least one suggestion; SI-1 to SI-5 and SI-13 hold on real output; time
+- [x] Assertions: at least one suggestion; SI-1 to SI-5 and SI-13 hold on real output; time
       within NFR-404's 120 s. The "at least one suggestion" line is mutation-checked against the
       live API, so a 401 or empty result cannot pass
-- [ ] Results recorded in the code summary. **Not NFR-505**: one pair, three runs, is a smoke
+- [x] Results recorded in the code summary. **Not NFR-505**: one pair, three runs, is a smoke
       check; the 8–10 pair review stays with Build and Test
 
 ## Step 11 — Walkthrough through the running backend and Vite proxy
