@@ -194,7 +194,9 @@ chose not to review every suggestion.
 caller  ->  prompts/<slice>.py builds system + user strings
         ->  wrap_untrusted() wraps each untrusted block in its own XML tag  (NFR-206)
         ->  LLMClient.structured(system=, user=, schema=, effort=)
-        ->  anthropic AsyncAnthropic.messages.parse(...)                     (the only import)
+        ->  anthropic AsyncAnthropic.beta.messages.parse(...)                (the only import)
+              with betas=["server-side-fallback-2026-07-01"], fallbacks="default"
+              a refusal is re-run server-side on a fallback model  (NFR-309)
         ->  stop_reason in ("refusal", "max_tokens") or parsed_output None?
               yes -> raise LLMError  -> 502 + the uniform NFR-303 message
               no  -> return parsed_output

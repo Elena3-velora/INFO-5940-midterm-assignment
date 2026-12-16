@@ -1291,3 +1291,69 @@ issued.
 **No blocking findings.**
 
 ---
+
+## CONSTRUCTION — NFR Requirements APPROVAL (Unit 1, Foundation; binding on all six units)
+**Timestamp**: 2026-12-16T17:39:37Z
+**User Input**: "Approve & Continue for NFR Requirements, with these decisions: 1. Adopt NFR-309 (option A). A student should not be locked out because of a legitimate security or bioscience background, and retrying the same model would not help. In the Python SDK, fallbacks and betas exist on client.beta.messages.parse but not on client.messages.parse, so use the beta method and update NFR-302 and technical-environment.md to match. The fallback must stay inside the 120-second deadline. If it also refuses, show the normal NFR-303 error. 2. Add all nine new NFRs to requirements.md section 6, so requirements match what we build. Then continue to NFR Design. Most patterns are already decided, so please ask only about choices that are still open."
+
+**AI Response**: "Verified the team's SDK claim against primary sources before acting on it — both halves confirmed. Then applied both decisions and marked the stage approved."
+
+**Verification performed before any edit** (the claim was load-bearing: it decides whether an approved NFR must change):
+
+| Claim | Source checked | Result |
+|---|---|---|
+| `betas` and `fallbacks` exist on `client.beta.messages.parse` | `anthropic-sdk-python` `src/anthropic/resources/beta/messages/messages.py` | **Confirmed.** Accepts `betas`, `fallbacks`, `output_format`, `output_config`, `max_tokens`, `timeout` |
+| `betas` and `fallbacks` do **not** exist on `client.messages.parse` | `src/anthropic/resources/messages/messages.py` | **Confirmed.** Neither appears in its parameter list |
+
+The team was right on both counts, so NFR-302 and `technical-environment.md` genuinely did need
+amending — NFR-309 cannot be implemented through the method NFR-302 previously mandated.
+
+**Decision 1 — NFR-309 adopted.** Moved from "PENDING TEAM CONFIRMATION" into §2 as a binding
+requirement, with the team's reason quoted. Three boundaries recorded, all from the team's
+message: the fallback spends the same NFR-404 120-second budget and does not extend it; a
+fallback that also refuses raises `LLMError` for NFR-303's uniform message, with no second
+fallback and no retry; and the change is confined to `app/llm/client.py` (NFR-301), so no unit's
+code changes.
+
+**Consequent amendment — NFR-302.** Now mandates `client.beta.messages.parse(..., output_format=)`
+instead of `client.messages.parse(...)`. Everything else about NFR-302 stands: Pydantic-validated
+output, no regex extraction, no `json.loads` on free text. The deprecated `output_format` on
+`messages.create()` was never used and is still not used — the move is stable `parse` → beta
+`parse`, not `parse` → `create`.
+
+**Decision 2 — all nine new NFRs added to `requirements.md` §6**, per "so requirements match what
+we build":
+
+| Section | Added |
+|---|---|
+| §6.3 Reliability | NFR-307, NFR-308, NFR-309 (+ NFR-302 amended, NFR-306 note on the `medium` default) |
+| §6.4 Performance | NFR-404, NFR-405, NFR-406 |
+| **§6.8 (new section)** Usability and Accessibility | NFR-801, NFR-802, NFR-803 |
+
+§14 count updated **40 → 49 non-functional**, groups 7 → 8, with a note that §6.3 to §6.8 are
+binding on all six units because of the 2026-12-16 NFR consolidation. §15 gained a full revision
+entry recording both decisions and the verification result.
+
+**Documents changed in this interaction**:
+- `inception/requirements/requirements.md` — §6.3, §6.4, new §6.8, §14, §15
+- `construction/foundation/nfr-requirements/nfr-requirements.md` — §1 table, NFR-309 into §2,
+  §6 rewritten as the adopted decision with the verified parameter table, §7 NFR-302/NFR-403 rows,
+  §8 gained P-NFR-11 and P-NFR-12 plus required tests 8 to 10 (now 10 example tests)
+- `construction/foundation/nfr-requirements/tech-stack-decisions.md` — refusal fallback row
+  Pending → **Adopted**; structured-output row → beta method; verified-claims table 4 rows → 6
+- `technical-environment.md` — §3 output-format row, §7 anti-pattern row, §9 reference client
+  (beta `parse`, `betas`, `fallbacks`, `max_retries=0`, `MAX_TOKENS` constant, effort note), plus
+  an explicit "illustrative, not the contract" pointer to `nfr-requirements.md`
+- `construction/foundation/functional-design/business-logic-model.md` — LLM call-flow sketch
+  updated to the beta method and the server-side fallback step
+- `aidlc-state.md` — NFR Requirements marked APPROVED; resume point moved to NFR Design
+
+**Standing Rule 1 check (requirements/stories impact)**: `requirements.md` — impacted and updated
+as above, on the team's explicit instruction. `stories.md` — **not impacted**; all nine NFRs are
+cross-cutting quality attributes with no acceptance-criteria text in any story. Story count
+remains 24.
+
+**Context**: CONSTRUCTION → NFR Requirements approval gate closed. Stage complete. Proceeding to
+NFR Design for Unit 1, executed once for all six units, per the 2026-12-16 workflow amendment.
+
+---

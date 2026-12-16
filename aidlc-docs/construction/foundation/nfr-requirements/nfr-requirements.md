@@ -18,9 +18,12 @@
 | Source | Count | Status |
 |---|---|---|
 | `requirements.md` §6 (NFR-101 to 702) | **40** | **Inherited unchanged.** Approved at Requirements Analysis; re-validated against the Foundation functional design, no conflicts found. |
-| New in this stage | **9** | NFR-307, NFR-308, NFR-404, NFR-405, NFR-406, NFR-801, NFR-802, NFR-803, and NFR-309 *(pending confirmation — §6)* |
+| New in this stage | **9** | NFR-307, NFR-308, **NFR-309**, NFR-404, NFR-405, NFR-406, NFR-801, NFR-802, NFR-803 |
+| Inherited and amended | **1** | NFR-302 — the beta `parse` method, required by NFR-309 (§6) |
 
-Nothing inherited is amended. The nine new requirements fill gaps that `requirements.md` §6.4
+**Approved 2026-12-16.** All nine are now recorded in `requirements.md` §6 — the team's
+direction was that "requirements match what we build". One inherited requirement, NFR-302, is
+amended; see §6. The nine new requirements fill gaps that `requirements.md` §6.4
 left open — it contained exactly three performance requirements and no timeout, retry, or
 concurrency policy — plus accessibility, which appeared in no approved document.
 
@@ -35,6 +38,7 @@ concurrency policy — plus accessibility, which appeared in no approved documen
 |---|---|---|
 | **NFR-307** | `LLMClient.structured()` shall retry **at most once** on a transient failure, after a 2-second delay. Transient means HTTP 429, HTTP 5xx, or a connection error. **`refusal` and `max_tokens` shall never be retried** — they are deterministic outcomes of the request, so a retry would fail identically while doubling cost and latency. **Timeouts shall never be retried.** A retry shall be attempted **only if enough of the NFR-404 deadline remains** for it to complete. The retry is invisible to callers; no unit's code changes. | Q3 = A + team conditions |
 | **NFR-308** | The `AsyncAnthropic` client shall be constructed with **`max_retries=0`**. The SDK's own default is **2**, and SDK retries would stack multiplicatively with NFR-307's retry. | Team condition, verified |
+| **NFR-309** | A `stop_reason: "refusal"` shall **fall back to another model** rather than failing. Requests shall send `betas=["server-side-fallback-2026-07-01"]` with `fallbacks="default"`, so the refused request is re-run server-side by refusal category inside the same call. The fallback shall complete **inside the NFR-404 120-second deadline** — it consumes the same budget and does not extend it. **If the fallback also refuses, NFR-303's uniform error message applies unchanged**, with no further attempt. | Approval gate decision, 2026-12-16 (§6) |
 
 ### NFR-307.1 — The timeout-exclusion rule, stated precisely
 
@@ -126,8 +130,8 @@ output together, and would truncate the letter mid-sentence — surfacing as
 `stop_reason == "max_tokens"`, which NFR-303 classes as an error. The user would see "could not
 generate, please retry" on a call that was working correctly.
 
-16,000 is also the documented safe default for **non-streaming** requests, which is what
-`client.messages.parse()` is. Larger values are the point at which streaming becomes necessary
+16,000 is also the documented safe default for **non-streaming** requests, which is what the
+`parse()` methods are. Larger values are the point at which streaming becomes necessary
 to avoid HTTP timeouts.
 
 **Consequence worth stating:** the plan's rationale for per-call limits was that a flat 16,000
@@ -206,38 +210,75 @@ leaves the process as a file, and it is the last unit built, so the constraint i
 
 ---
 
-## 6. NFR-309 — refusal handling (**PENDING TEAM CONFIRMATION**)
+## 6. NFR-309 — refusal handling (**ADOPTED 2026-12-16**)
 
-**Raised by this stage's verification, not by any question in the plan.** It is unsettled by
-every approved document and is therefore reported rather than decided.
+**Raised by this stage's verification, not by any question in the plan.** It was unsettled by
+every approved document, so it was reported rather than decided — and **the team adopted
+option A at the approval gate**:
+
+> "A student should not be locked out because of a legitimate security or bioscience background,
+> and retrying the same model would not help."
+
+### The problem
 
 `claude-opus-5-5` can decline a request through its safety classifiers: HTTP 200, with
 `stop_reason: "refusal"` and a `stop_details.category` such as `cyber`, `bio`,
 `reasoning_extraction`, `frontier_llm`, or `general_harms`. NFR-303 already handles this as an
 error, and NFR-307 correctly does **not** retry it — a retry would refuse identically.
 
-**Why this matters for Storywell specifically.** The input is a student's own resume and a job
-description. A resume describing a biosecurity lab internship, penetration-testing coursework,
-or security research can plausibly land in `bio` or `cyber`. For that student the current design
-is a **dead end**: every attempt returns the same uniform "could not generate, please retry"
-message, and retrying never works. They cannot use the product at all, and nothing tells them
-why.
+The input is a student's own resume and a job description. A resume describing a biosecurity lab
+internship, penetration-testing coursework, or security research can plausibly land in `bio` or
+`cyber`. For that student the pre-adoption design was a **dead end**: every attempt returned the
+same uniform "could not generate, please retry" message, and retrying never worked. The failure
+was total and silent — not degraded service, no service.
 
-**Recommendation: adopt NFR-309 — server-side refusal fallback.** Send
-`betas=["server-side-fallback-2026-07-01"]` with `fallbacks="default"`, which routes a refused
-request to another model by refusal category rather than failing. The `"default"` form needs no
-maintained model list. If the fallback also refuses, NFR-303's path applies unchanged.
+### What is adopted
 
-| Option | Consequence |
-|---|---|
-| **A — adopt NFR-309** *(recommended)* | A student with a security or biosciences resume can use the product. One beta flag and one parameter, in `app/llm/client.py` only. No unit's code changes. |
-| **B — decline** | `refusal` stays a terminal failure. Acceptable only if the team judges the affected resumes rare enough to ignore — but the failure is total and silent for those users, not degraded. |
+Send `betas=["server-side-fallback-2026-07-01"]` with `fallbacks="default"`. A refused request is
+routed server-side to another model chosen by refusal category, inside the same API call. The
+`"default"` form needs no maintained model list, so there is nothing to keep current.
+
+Three boundaries the team set, all binding:
+
+1. **Inside the deadline.** The fallback spends the same NFR-404 120-second budget. It does not
+   get its own allowance and does not extend the total.
+2. **One fallback, then stop.** If the fallback also refuses, `LLMError` is raised and NFR-303's
+   uniform message is shown. There is no second fallback and no retry — NFR-307 still excludes
+   `refusal`.
+3. **Confined to one file.** The change lives entirely in `app/llm/client.py` (NFR-301). No
+   unit's code changes, and no call site is aware of it.
 
 This is **not** the same mechanism as NFR-402's `LLM_MODEL` switch, which is a manual config
-change for budget reasons. A refusal fallback is per-request and automatic.
+change made for budget reasons. A refusal fallback is per-request and automatic.
 
-**Decide this at this stage's approval gate.** If adopted, NFR-309 joins §2. If declined, the
-decision and its reason are recorded here so the behaviour is deliberate rather than accidental.
+### Consequence: NFR-302 is amended
+
+Adopting NFR-309 forces a change to an inherited requirement. **Verified against the SDK source:**
+
+| Method | `output_format` | `betas` | `fallbacks` |
+|---|---|---|---|
+| `client.messages.parse` | yes | **no** | **no** |
+| `client.beta.messages.parse` | yes | **yes** | **yes** |
+
+Checked in `src/anthropic/resources/messages/messages.py` and
+`src/anthropic/resources/beta/messages/messages.py`. The non-beta method's parameter list is
+`max_tokens`, `messages`, `model`, `cache_control`, `container`, `diagnostics`, `inference_geo`,
+`metadata`, `output_config`, `output_format`, `service_tier`, `speed`, `stop_sequences`,
+`system`, `thinking`, `tool_choice`, `tools`, `user_profile_id`, `workspace_id`, plus the
+`extra_*` escape hatches and `timeout` — **no `betas`, no `fallbacks`**. The team identified this
+correctly.
+
+So NFR-309 cannot be implemented through the method NFR-302 mandated. **NFR-302 is amended to
+require `client.beta.messages.parse(..., output_format=<PydanticModel>)`.** Everything else about
+NFR-302 is unchanged: output is still parsed into a Pydantic model, and free-text parsing, regex
+extraction and `json.loads` on free text all remain prohibited.
+
+Documents updated for this: `requirements.md` §6.3 (NFR-302 row), `technical-environment.md` §3
+and §9, and `tech-stack-decisions.md`.
+
+**What did not change.** `output_format` on `messages.create()` is still the deprecated form, and
+is still not used anywhere. The move is from the stable `parse` to the beta `parse` — not from
+`parse` to `create`.
 
 ---
 
@@ -248,12 +289,12 @@ Checked against the Foundation functional design. **No conflicts.** The ones wor
 | NFR | Finding |
 |---|---|
 | NFR-301 | Holds. `app/llm/client.py` is the only module importing `anthropic`; NFR-308's `max_retries=0` and NFR-404's deadline are both set there. |
-| NFR-302 | Holds. `client.messages.parse(..., output_format=<PydanticModel>)` is the current documented shape — **verified**, not the deprecated `output_format` on `messages.create()`. `technical-environment.md` §9 is correct as written. |
+| NFR-302 | **Amended** (§6). Adopting NFR-309 requires `client.beta.messages.parse`, because `betas` and `fallbacks` do not exist on `client.messages.parse` — verified against the SDK source. Schema-validated parsing is unchanged; the deprecated `output_format` on `messages.create()` remains unused. `technical-environment.md` §3 and §9 were updated. |
 | NFR-303 | Holds and is now fully specified: `refusal`, `max_tokens`, timeout and exhausted-retry all raise `LLMError` → 502 → one uniform message. |
 | NFR-304 | Holds. Every new path fails closed: deadline exceeded, retry budget exhausted, and refusal all raise rather than return partial data. |
 | NFR-306 | Holds, and is now stated per call for all six units (Constraint 1). |
 | NFR-401 | Holds, with margin that is no longer hypothetical: worst case per call is 120s; 6 to 8 calls is 12 to 16 minutes **if every call hits its ceiling**. Typical calls complete far below it. The team's own plan — timing every flow against the real API before Build and Test, then lowering effort or switching `LLM_MODEL` — is the measurement this estimate needs, and is recorded as the mitigation. |
-| NFR-403 | Holds. The only external call remains the Anthropic API; a server-side fallback under NFR-309 would not add a second external endpoint. |
+| NFR-403 | Holds. The only external call remains the Anthropic API. NFR-309's fallback is routed **server-side**, inside the same request, so it adds no second external endpoint — this is why it survives NFR-403 where a client-side fallback to another vendor would not. |
 | NFR-502 | Holds. `app/llm/client.py` sits outside the 80% floor's named directories (`app/services`, `app/verification`), so NFR-307's retry branches need tests for their own sake — named as properties in §8. |
 
 ---
@@ -263,7 +304,7 @@ Checked against the Foundation functional design. **No conflicts.** The ones wor
 | ID | Property |
 |---|---|
 | P-NFR-1 | For any sequence of transient failures, `structured()` makes **at most two** attempts (NFR-307) |
-| P-NFR-2 | For any `refusal` or `max_tokens` outcome, exactly **one** attempt is made — never a retry |
+| P-NFR-2 | For any `refusal` or `max_tokens` outcome, exactly **one** attempt is made — never a client-side retry. The NFR-309 fallback is server-side and is not an attempt by this client |
 | P-NFR-3 | For any timeout, exactly **one** attempt is made (NFR-307.1 — the subclass trap) |
 | P-NFR-4 | For any failure sequence, total elapsed time never exceeds 120 seconds (NFR-404) |
 | P-NFR-5 | A retry is attempted only when the remaining deadline exceeds the expected attempt duration |
@@ -272,6 +313,8 @@ Checked against the Foundation functional design. **No conflicts.** The ones wor
 | P-NFR-8 | Every call passes `max_tokens` equal to the single named constant (NFR-406) |
 | P-NFR-9 | Every call sets `output_config.effort` explicitly, per Constraint 1's table |
 | P-NFR-10 | No export path opens a file handle outside `BytesIO` (Constraint 3) |
+| P-NFR-11 | Every call passes `betas=["server-side-fallback-2026-07-01"]` and `fallbacks="default"` (NFR-309) |
+| P-NFR-12 | A refusal surviving the fallback raises `LLMError`, with no second fallback and no retry (NFR-309 boundary 2) |
 
 P-NFR-3 is the one that would otherwise be missed. It is also the cheapest to get wrong: a
 predicate written as "retry on connection errors" passes code review, passes every test that does
@@ -288,3 +331,10 @@ production.
    `APIConnectionError` clause
 6. A 429 arriving with under 3 seconds of deadline left is **not** retried
 7. The client is constructed with `max_retries=0`
+8. Every request carries `betas=["server-side-fallback-2026-07-01"]` and `fallbacks="default"`
+   (NFR-309) — asserted on the call arguments, not on a live response
+9. A response that still carries `stop_reason == "refusal"` after the fallback raises `LLMError`
+   with NFR-303's uniform message — one attempt, no second fallback
+10. The call is made through `client.beta.messages.parse`, not `client.messages.parse` (NFR-302
+    as amended) — the non-beta method would raise `TypeError` on `betas`, so this test also
+    guards against a future "simplification" back to it

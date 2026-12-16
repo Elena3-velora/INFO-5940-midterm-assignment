@@ -90,14 +90,14 @@ is most likely to reach for mid-build:
 | Provider | Anthropic Claude API (hosted) | **Fixed** — tech-env §3 |
 | Primary model | **`claude-opus-5-5`** | **Fixed** — NFR-402 |
 | Budget fallback | `claude-sonnet-5-5` via the `LLM_MODEL` config value | **Fixed** — NFR-402 |
-| Structured output | `client.messages.parse(..., output_format=<PydanticModel>)` | **Verified** — §4 |
+| Structured output | **`client.beta.messages.parse(..., output_format=<PydanticModel>)`** | **Verified** — §4, amended by the refusal-fallback row below |
 | Effort | Per call: `medium` extraction/matching, `high` rewriting/cover letters | **Fixed** — NFR-306; table in `nfr-requirements.md` Constraint 1 |
 | `max_tokens` | **16,000, one named constant, every call** | **Decided here** — NFR-406 |
 | Per-call deadline | **120 seconds total, including retry** | **Decided here** — NFR-404 |
 | SDK retries | **`max_retries=0`** | **Decided here** — NFR-308 |
 | Application retry | **One, on transient errors only** | **Decided here** — NFR-307 |
-| Refusal fallback | Server-side `fallbacks="default"` | **Pending** — NFR-309 |
-| Streaming | **Not used.** `messages.parse()` is non-streaming; 16,000 `max_tokens` is the documented safe ceiling for non-streaming requests | **Decided here** |
+| Refusal fallback | Server-side `fallbacks="default"` with `betas=["server-side-fallback-2026-07-01"]`, on the **beta** `parse` method | **Adopted** — NFR-309, 2026-12-16 |
+| Streaming | **Not used.** `parse()` is non-streaming; 16,000 `max_tokens` is the documented safe ceiling for non-streaming requests | **Decided here** |
 
 ### Why effort must be set explicitly, not left to default
 
@@ -120,7 +120,9 @@ assumed, because a wrong one changes the design.
 | 1 | The SDK's `max_retries` defaults to **2**, and it retries **timeouts** as well as transient errors | Anthropic SDK client-config reference | **Confirmed.** Wall clock can reach `timeout × (max_retries + 1)` — the basis for NFR-308 |
 | 2 | `APITimeoutError` is a **subclass of** `APIConnectionError` | `anthropic-sdk-python`, `src/anthropic/_exceptions.py` | **Confirmed.** Chain: `APITimeoutError → APIConnectionError → APIError → AnthropicError`. A "retry on connection errors" predicate catches timeouts unless the subclass is excluded first — the basis for NFR-307.1 |
 | 3 | On `claude-opus-5-5` thinking is **always on** and **counts toward `max_tokens`** | Claude Opus 5.5 model documentation and migration guide | **Confirmed.** `{type: "disabled"}` and `budget_tokens` both return 400 at every effort level; thinking tokens count toward `max_tokens` even though their text is not returned under the default `display: "omitted"` — the basis for NFR-406 |
-| 4 | `client.messages.parse(..., output_format=Model)` is the current shape, not a deprecated one | Anthropic Python SDK structured-output reference | **Confirmed.** The deprecation applies to `output_format` on `messages.create()`, which this project does not use. `technical-environment.md` §9 is correct as written and needs no change |
+| 4 | `client.messages.parse(..., output_format=Model)` is the current shape, not a deprecated one | Anthropic Python SDK structured-output reference | **Confirmed.** The deprecation applies to `output_format` on `messages.create()`, which this project does not use |
+| 5 | `betas` and `fallbacks` exist on `client.beta.messages.parse` | `src/anthropic/resources/beta/messages/messages.py` | **Confirmed.** It accepts `betas`, `fallbacks`, `output_format`, `output_config`, `max_tokens` and `timeout` |
+| 6 | `betas` and `fallbacks` do **not** exist on `client.messages.parse` | `src/anthropic/resources/messages/messages.py` | **Confirmed.** Neither appears in its parameter list. The team raised this; it is why NFR-302 was amended to the beta method and why `technical-environment.md` §3 and §9 changed |
 
 Claim 4 was checked because the overview documentation describes `output_format` as deprecated,
 which could have been read as invalidating tech-env §9's reference code and NFR-302. It does not:
@@ -141,7 +143,7 @@ reason — recorded so a later reader does not read the absence as an oversight.
 
 | Feature | Not used because |
 |---|---|
-| Streaming | `client.messages.parse()` is non-streaming and NFR-302 mandates it. 16,000 `max_tokens` sits inside the safe non-streaming range. |
+| Streaming | The `parse()` methods are non-streaming and NFR-302 mandates one of them. 16,000 `max_tokens` sits inside the safe non-streaming range. |
 | Prompt caching | Each session sends a different resume and JD, so there is no stable prefix to cache across calls. Within one session, calls differ by system prompt and schema. |
 | Message Batches | Interactive flow; NFR-401 is a latency target, and batches trade latency for cost. |
 | Fast mode | Doubles the per-token price for throughput this product does not need; NFR-401's budget is already met. |

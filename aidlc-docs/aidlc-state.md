@@ -201,11 +201,13 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 #### Unit 1: Foundation (owner: Linghui Zhou) — build 1 of 6; NFR stages run here, once
 - [x] Functional Design — **COMPLETE AND APPROVED 2026-12-16T17:07:53Z** (4 artifacts,
       49 testable properties; 11 design questions + 3 clarifications answered)
-- [x] NFR Requirements — **COMPLETE 2026-12-16**, awaiting approval (executed once for all six
+- [x] NFR Requirements — **COMPLETE AND APPROVED 2026-12-16T17:39:19Z** (executed once for all six
       units; 9 new NFRs, all three Cross-Unit NFR Constraints stated, 40 inherited NFRs
-      re-validated, 4 SDK/model claims verified against primary sources)
-- [ ] NFR Design — **EXECUTE ONCE** (covers all six units; patterns stated as a binding
-      contract inherited by Units 2 to 6)
+      re-validated, 6 SDK/model claims verified against primary sources). At the gate the team
+      **adopted NFR-309** (server-side refusal fallback) and directed that all nine new NFRs be
+      added to `requirements.md` §6.
+- [ ] NFR Design — **IN PROGRESS, EXECUTE ONCE** (covers all six units; patterns stated as a
+      binding contract inherited by Units 2 to 6)
 - [ ] Infrastructure Design — **SKIP** (no cloud/infra; local-only per
       technical-environment.md)
 - [ ] Code Generation — EXECUTE (Part 1 Planning, Part 2 Generation)
@@ -227,10 +229,9 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: **NFR Requirements for Unit 1 is COMPLETE** and awaiting approval
-(2-option completion message presented 2026-12-16). Next stage on approval: **NFR Design for
-Unit 1 — also executed once, covering all six units**. Functional Design for Unit 1 was
-**APPROVED 2026-12-16T17:07:53Z**.
+**Current resume point**: **NFR Design for Unit 1** — executed once, covering all six units.
+NFR Requirements was **APPROVED 2026-12-16T17:39:19Z**; Functional Design was **APPROVED
+2026-12-16T17:07:53Z**.
 
 - `construction/plans/foundation-nfr-requirements-plan.md` — Steps A to I complete. Six of the
   rule file's eight NFR categories were already settled by approved documents and were recorded
@@ -241,12 +242,22 @@ Unit 1 — also executed once, covering all six units**. Functional Design for U
 - `frontend-components.md` updated: client request timeout **90s → 150s** (NFR-404), approved by
   the team in their Q1 answer.
 
-**Open decision at the NFR Requirements approval gate**: **NFR-309 — server-side refusal
-fallback.** `claude-opus-5-5` can decline via safety classifiers (`bio`, `cyber`, and others);
-NFR-303 makes that a terminal failure and NFR-307 correctly never retries it, so a student whose
-resume describes biosecurity or security work currently cannot use the product at all and is
-told only "could not generate, please retry". Recommended: adopt. Unsettled by every approved
-document — see `nfr-requirements.md` §6.
+**NFR-309 — ADOPTED at the approval gate**, with the team's reason: "A student should not be
+locked out because of a legitimate security or bioscience background, and retrying the same model
+would not help." Requests carry `betas=["server-side-fallback-2026-07-01"]` and
+`fallbacks="default"`; the fallback runs **inside** the NFR-404 120-second deadline, and a
+fallback that also refuses falls through to NFR-303's uniform message.
+
+**Consequence — NFR-302 amended.** `betas` and `fallbacks` exist on
+`client.beta.messages.parse` and **not** on `client.messages.parse` (team-identified, verified
+against the SDK source), so NFR-302 now mandates the **beta** `parse` method. Updated for this:
+`requirements.md` §6.3, `technical-environment.md` §3 and §9, `tech-stack-decisions.md`,
+`nfr-requirements.md` §6/§7, and the LLM call-flow sketch in `business-logic-model.md`.
+
+**`requirements.md` §6 now carries all nine new NFRs** per the team's direction that
+"requirements match what we build": NFR-307, 308, 309 in §6.3; NFR-404, 405, 406 in §6.4; and a
+**new §6.8 (Usability and Accessibility)** for NFR-801, 802, 803. The non-functional count is
+**40 → 49**; §14 and §15 updated.
 
 - `construction/plans/foundation-functional-design-plan.md` — Steps A to L complete. All 11 live
   questions answered; Question 2 was **reinstated** by the team after being withdrawn, because
@@ -309,5 +320,6 @@ These depart from `technical-environment.md` Section 5 as specified:
    at nine steps. See `requirements.md` §7.4 and FR-132/FR-133.
 
 Both changes are now **applied** to `requirements.md` (§7.3, §7.4, §15). Active requirement
-counts: **72 functional** (68 + FR-132, FR-133, FR-903.1, FR-903.2) and **40 non-functional**
-(39 + NFR-106). Story count unchanged at 24.
+counts: **72 functional** (68 + FR-132, FR-133, FR-903.1, FR-903.2) and **49 non-functional**
+(39 + NFR-106 + the 9 added by NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802,
+803). Story count unchanged at 24.

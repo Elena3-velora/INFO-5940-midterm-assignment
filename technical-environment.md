@@ -44,7 +44,7 @@ Storywell is a local web app that helps students and new graduates in the North 
 | Provider | Anthropic Claude API (hosted) |
 | Primary model | `claude-opus-5-5` |
 | Fallback model if budget is tight | `claude-sonnet-5-5` (change one config value, `LLM_MODEL`) |
-| Output format | Structured outputs via `client.messages.parse(..., output_format=<PydanticModel>)` |
+| Output format | Structured outputs via **`client.beta.messages.parse(..., output_format=<PydanticModel>)`** *(amended 2026-12-16: the beta method is required because NFR-309's `betas` and `fallbacks` parameters do not exist on `client.messages.parse`)* |
 | Effort | Set explicitly per call (`output_config={"effort": ...}`): `medium` for extraction and matching, `high` for rewriting and cover letters |
 
 Rules for LLM use:
@@ -180,7 +180,7 @@ Testing rules:
 | Editing the original PDF/DOCX layout (`PyMuPDF` write APIs, `pdfrw`) | Restoring the original layout is out of scope | Export confirmed text with a fixed template (`python-docx`, `fpdf2`) |
 | LangChain, LlamaIndex, other agent frameworks | Hide prompts and make source tracing harder to verify | Anthropic SDK + our own pipeline in `services/` |
 | OpenAI SDK or OpenAI-compatible shims in product code | One provider for the MVP. This applies only to the product's runtime code; teammates may still use any coding agent (for example, OpenAI Codex) to write code | `anthropic` SDK in `llm/client.py` only |
-| Parsing LLM output with regex or `json.loads` on free text | Fragile; bypasses validation | `client.messages.parse` with a Pydantic `output_format` |
+| Parsing LLM output with regex or `json.loads` on free text | Fragile; bypasses validation | `client.beta.messages.parse` with a Pydantic `output_format` |
 | `eval()`, `exec()`, `pickle` | Security risk | Pydantic models; plain dicts in memory |
 | `requests` | Blocks the async event loop | `httpx` (only where an HTTP client is needed, e.g. tests) |
 | Flask, Django, Streamlit | One web stack | FastAPI + React |
@@ -261,25 +261,40 @@ class LLMError(Exception):
     pass
 
 
+MAX_TOKENS = 16000  # NFR-406: one named constant, every call
+
+
 class LLMClient:
     def __init__(self) -> None:
-        self._client = anthropic.AsyncAnthropic()  # reads ANTHROPIC_API_KEY
+        # NFR-308: max_retries=0. The SDK default is 2 and it retries timeouts,
+        # which would stack with the single retry owned by structured().
+        self._client = anthropic.AsyncAnthropic(max_retries=0)  # reads ANTHROPIC_API_KEY
 
     async def structured[T: BaseModel](
         self, *, system: str, user: str, schema: type[T], effort: str = "medium"
     ) -> T:
-        response = await self._client.messages.parse(
+        # NFR-302 as amended: the BETA parse method. `betas` and `fallbacks` do not
+        # exist on client.messages.parse — switching back to it raises TypeError.
+        response = await self._client.beta.messages.parse(
             model=settings.llm_model,            # "claude-opus-5-5"
-            max_tokens=16000,
+            max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": user}],
             output_format=schema,
-            output_config={"effort": effort},
+            output_config={"effort": effort},    # NFR-306: default is "medium" on opus-5-5,
+                                                 # so "high" must be passed explicitly
+            betas=["server-side-fallback-2026-07-01"],  # NFR-309: refusal fallback
+            fallbacks="default",
         )
         if response.stop_reason in ("refusal", "max_tokens") or response.parsed_output is None:
             raise LLMError(f"LLM call failed: stop_reason={response.stop_reason}")
         return response.parsed_output
 ```
+
+**This sketch is illustrative, not the contract.** The retry rule (NFR-307), the 120-second total
+deadline (NFR-404) and the timeout-exclusion ordering (NFR-307.1) are omitted here for
+readability and are specified in
+`aidlc-docs/construction/foundation/nfr-requirements/nfr-requirements.md`, which governs.
 
 ### Function (deterministic verification)
 

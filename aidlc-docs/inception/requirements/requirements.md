@@ -286,11 +286,14 @@ allowance that "order can change" remains true in principle and may return post-
 | ID | Requirement | Source |
 |---|---|---|
 | NFR-301 | All LLM calls shall go through `backend/app/llm/client.py`. **No other module may import `anthropic`.** | tech-env §3 |
-| NFR-302 | Every LLM output shall be parsed into a Pydantic model via `client.messages.parse(..., output_format=...)`. Free-text parsing, regex extraction, and `json.loads` on free text are prohibited. | tech-env §3, §7 |
+| NFR-302 | Every LLM output shall be parsed into a Pydantic model via **`client.beta.messages.parse(..., output_format=...)`**. Free-text parsing, regex extraction, and `json.loads` on free text are prohibited. **Amended 2026-12-16**: the beta method is required because NFR-309's `betas` and `fallbacks` parameters exist on `client.beta.messages.parse` and **not** on `client.messages.parse` — verified against the SDK source. | tech-env §3, §7; amended 2026-12-16 |
 | NFR-303 | `stop_reason` shall be checked before use. `refusal` and `max_tokens` are errors surfaced as "could not generate, please retry" — **nothing partial is shown**. | tech-env §3 |
 | NFR-304 | All external calls shall have explicit error handling, and error paths shall **fail closed**. | SECURITY-15 |
 | NFR-305 | A global error handler shall be configured at the application entry point. | SECURITY-15 |
-| NFR-306 | Effort shall be set per call: `medium` for extraction and matching, `high` for rewriting and cover letters. | tech-env §3 |
+| NFR-306 | Effort shall be set per call: `medium` for extraction and matching, `high` for rewriting and cover letters. **The default effort on `claude-opus-5-5` is `medium`**, so every `high` call shall set it explicitly. | tech-env §3; note added 2026-12-16 |
+| NFR-307 | `LLMClient.structured()` shall retry **at most once** on a transient failure (HTTP 429, HTTP 5xx, connection error) after a 2-second delay. **`refusal`, `max_tokens` and timeouts shall never be retried.** A retry shall be attempted only if enough of the NFR-404 deadline remains. | Foundation NFR Q3 = A, 2026-12-16 |
+| NFR-308 | The `AsyncAnthropic` client shall be constructed with **`max_retries=0`**. The SDK's own default is 2 and it retries timeouts, which would stack multiplicatively with NFR-307. | Foundation NFR Q3 = A, 2026-12-16 |
+| NFR-309 | **A policy refusal shall fall back to another model rather than failing.** Requests shall send `betas=["server-side-fallback-2026-07-01"]` with `fallbacks="default"`, so a `stop_reason: "refusal"` is re-run on a fallback model inside the same call. The fallback shall complete **inside the NFR-404 deadline**. If the fallback also refuses, NFR-303's uniform message applies unchanged. | Foundation NFR Requirements approval, 2026-12-16 |
 
 ### 6.4 Performance and Cost (NFR-4xx)
 
@@ -299,6 +302,9 @@ allowance that "order can change" remains true in principle and may return post-
 | NFR-401 | A user shall be able to go from upload to export in **about 10 minutes**. | vision §4 |
 | NFR-402 | The primary model shall be `claude-opus-5-5`, switchable to `claude-sonnet-5-5` by changing one config value (`LLM_MODEL`). | tech-env §3, vision §8 |
 | NFR-403 | The only external network call shall be to the Anthropic API. | tech-env §4 |
+| NFR-404 | `LLMClient.structured()` shall enforce a **single total deadline of 120 seconds**, covering the first attempt, the retry delay, any NFR-307 retry, and any NFR-309 fallback. The frontend request lock shall time out at **150 seconds**, so the server always fails first. | Foundation NFR Q1 = D, 2026-12-16 |
+| NFR-405 | Each multi-item flow shall make **exactly one LLM call covering all items** — requirement matching, suggestion generation, and follow-up question generation. **No unit may fan out per item without amending this requirement.** | Foundation NFR Q2 = B, 2026-12-16 |
+| NFR-406 | `max_tokens` shall be **16,000 for every call**, defined as a single named constant. On `claude-opus-5-5` thinking is always on and **counts toward `max_tokens`**, so a smaller per-call ceiling would truncate a high-effort response. | Foundation NFR Q4 = B, 2026-12-16 |
 
 ### 6.5 Testability and Quality Gates (NFR-5xx)
 
@@ -329,6 +335,18 @@ allowance that "order can change" remains true in principle and may return post-
 |---|---|
 | NFR-701 | The following are prohibited in product runtime code, per `technical-environment.md` Section 7: OCR libraries; scraping/browser automation; databases and ORMs; auth libraries; original-layout editing APIs; LangChain, LlamaIndex, and other agent frameworks; the OpenAI SDK and OpenAI-compatible shims; regex or `json.loads` parsing of free-text LLM output; `eval()`/`exec()`/`pickle`; `requests`; Flask, Django, Streamlit; Redux, MobX, Zustand; large UI kits; pip, poetry, pipenv; black, flake8, isort; writing uploads or resume text to disk; `print()` for diagnostics; cloud deployment. |
 | NFR-702 | The prohibition on the OpenAI SDK applies to **product runtime code only**. Teammates may use any coding agent, including OpenAI Codex, to write code. |
+
+### 6.8 Usability and Accessibility (NFR-8xx)
+
+Added 2026-12-16 during Foundation NFR Requirements. Accessibility appeared in no earlier
+approved document. *(`NFR-8xx` and `FR-8xx` are different series; the prefix disambiguates, as
+it already does for `NFR-7xx` and `FR-7xx`.)*
+
+| ID | Requirement | Source |
+|---|---|---|
+| NFR-801 | Every interactive control shall be reachable and operable by keyboard alone, in a logical tab order — including back navigation, every step body, and the retry control. | Foundation NFR Q5 = B, 2026-12-16 |
+| NFR-802 | Every form field shall have a programmatically associated label — the contact panel (FR-133), the resume paste box, the JD box, the requirement list editor, and the suggestion edit fields. | Foundation NFR Q5 = B, 2026-12-16 |
+| NFR-803 | The staleness banner and the error banner shall carry `role="alert"`, so a screen reader announces a staleness or failure message that appears without a page change. | Foundation NFR Q5 = B, 2026-12-16 |
 
 ---
 
@@ -576,12 +594,53 @@ feature it served is gone.)*
 **Counts**: 9 functional requirement groups (**72 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2), 7 non-functional groups
-(**40 requirements** — 39 plus NFR-106), 2 cross-cutting product rules (11 clauses),
-5 assumptions (2 since resolved).
+(**49 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
+Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803), 2 cross-cutting
+product rules (11 clauses), 5 assumptions (2 since resolved).
+
+The non-functional count grew from 7 groups to **8** with the addition of §6.8 (Usability and
+Accessibility). Note that §6.3 to §6.8 are now **binding on all six units**, not on Foundation
+alone: the 2026-12-16 workflow amendment runs NFR Requirements and NFR Design once, so the
+contract in `construction/foundation/nfr-requirements/` applies to every unit and this section
+is its single inventory.
 
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 (third change of the day) — Foundation NFR Requirements (team-approved)
+
+The team approved NFR Requirements for Unit 1 and directed that **all nine new NFRs be added to
+§6 "so requirements match what we build"**. Because the NFR stages were consolidated into one
+pass, these are binding on all six units.
+
+| Area | Change |
+|---|---|
+| §6.3 NFR-302 | Amended: `client.beta.messages.parse`, not `client.messages.parse` |
+| §6.3 NFR-306 | Note added: effort defaults to `medium` on `claude-opus-5-5`, so `high` must be explicit |
+| §6.3 NFR-307 (new) | At most one retry, transient failures only; never `refusal`, `max_tokens` or timeouts |
+| §6.3 NFR-308 (new) | `max_retries=0` on the SDK client |
+| §6.3 NFR-309 (new) | Server-side refusal fallback, inside the NFR-404 deadline |
+| §6.4 NFR-404 (new) | 120-second total deadline; 150-second client lock |
+| §6.4 NFR-405 (new) | One LLM call per multi-item flow; no per-item fan-out |
+| §6.4 NFR-406 (new) | `max_tokens` 16,000 for every call, one named constant |
+| §6.8 (new section) | Usability and Accessibility — NFR-801, NFR-802, NFR-803 |
+| §14 | Non-functional count 40 → **49**; groups 7 → **8** |
+
+**Why NFR-309 was adopted**, in the team's words:
+
+> "A student should not be locked out because of a legitimate security or bioscience background,
+> and retrying the same model would not help."
+
+`claude-opus-5-5` can decline a request through its safety classifiers (`bio`, `cyber` and
+others). Under NFR-303 alone a refusal is terminal, and NFR-307 correctly never retries it — so
+a resume describing biosecurity lab work or penetration-testing coursework made the product
+unusable for that student, with no explanation beyond the generic retry message.
+
+**Why NFR-302 changed.** The team identified, and verification confirmed against the SDK source,
+that `betas` and `fallbacks` are parameters of **`client.beta.messages.parse`** and are **absent
+from `client.messages.parse`**. Adopting NFR-309 therefore requires the beta method, so
+`technical-environment.md` §3 and §9 were updated to match.
 
 ### 2026-12-16 (later the same day) — Foundation Functional Design amendments (team-approved)
 
