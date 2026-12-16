@@ -4,11 +4,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionStateResponse } from '../api/types'
 import { WizardShell } from './WizardShell'
 
+/**
+ * A session with a resume already loaded.
+ *
+ * `resume_items` is non-empty by default because Continue is now gated on it
+ * (team addition 3): a fixture with no resume cannot click past step 1, and
+ * these tests use Continue as the vehicle for testing step persistence, error
+ * display and retry -- not as the subject. The gate itself is tested
+ * explicitly in the "Continue gate" block below, with an empty session.
+ */
 const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse => ({
   session_id: 'abc',
   current_step: 1,
   contact: { name: '', email: null, phone: null, location: null, links: [] },
-  resume_items: [],
+  resume_items: [
+    { id: 'exp1.h', entry_id: 'exp1', kind: 'heading', section: 'experience', text: 'Acme' },
+  ],
   jd_text: null,
   requirements: [],
   matches: [],
@@ -360,5 +371,145 @@ describe('staleness', () => {
     )
     await mountPastPrivacy()
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2))
+  })
+})
+
+describe('step bodies (Unit 5)', () => {
+  it('renders the real upload screen on step 1, not a placeholder', async () => {
+    stubFetch((url) =>
+      url === '/api/sessions' ? { session_id: 'abc' } : session({ resume_items: [] }),
+    )
+    await mountPastPrivacy()
+
+    await waitFor(() => expect(screen.getByLabelText('Upload a file')).toBeInTheDocument())
+    expect(screen.getByLabelText('Paste your resume text')).toBeInTheDocument()
+    expect(screen.queryByText('This step is provided by its own unit.')).not.toBeInTheDocument()
+  })
+
+  it('renders the real review screen on step 2', async () => {
+    stubFetch((url) =>
+      url === '/api/sessions' ? { session_id: 'abc' } : session({ current_step: 2 }),
+    )
+    await mountPastPrivacy()
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Please check that every line is correct and in the right place.'),
+      ).toBeInTheDocument(),
+    )
+    expect(screen.getByText('Your contact details')).toBeInTheDocument()
+    expect(screen.queryByText('This step is provided by its own unit.')).not.toBeInTheDocument()
+  })
+
+  it('sends the pasted text as FormData and advances once it succeeds', async () => {
+    let submitted = false
+    const fetchMock = stubFetch((url, init) => {
+      if (url === '/api/sessions') return { session_id: 'abc' }
+      if (url.endsWith('/resume')) {
+        submitted = true
+        return session({ current_step: 1 })
+      }
+      if (init?.method === 'PUT') return session({ current_step: 2 })
+      return session({ resume_items: submitted ? session().resume_items : [] })
+    })
+    await mountPastPrivacy()
+    await waitFor(() => expect(screen.getByLabelText('Paste your resume text')).toBeInTheDocument())
+
+    await userEvent.type(screen.getByLabelText('Paste your resume text'), 'Alex Chen')
+    await userEvent.click(screen.getByRole('button', { name: 'Use this text' }))
+
+    const posts = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/resume'))
+    expect(posts).toHaveLength(1)
+    expect(posts[0][1]?.body).toBeInstanceOf(FormData)
+    // The browser sets Content-Type for multipart, so the client must not.
+    expect((posts[0][1]?.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+  })
+
+  it('still records an upload failure for Retry to replay', async () => {
+    // Unit 1's lastAttempt contract, now exercised by a Unit 5 operation.
+    let attempts = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/sessions') return { ok: true, status: 200, json: async () => ({ session_id: 'abc' }) }
+        if (url.endsWith('/resume')) {
+          attempts += 1
+          if (attempts === 1) {
+            return {
+              ok: false,
+              status: 422,
+              json: async () => ({
+                error: { code: 'INVALID_INPUT', message: 'That file is over 5 MB.' },
+              }),
+            }
+          }
+          return { ok: true, status: 200, json: async () => session() }
+        }
+        return { ok: true, status: 200, json: async () => session({ resume_items: [] }) }
+      }),
+    )
+    await mountPastPrivacy()
+    await waitFor(() => expect(screen.getByLabelText('Paste your resume text')).toBeInTheDocument())
+
+    await userEvent.type(screen.getByLabelText('Paste your resume text'), 'Alex Chen')
+    await userEvent.click(screen.getByRole('button', { name: 'Use this text' }))
+
+    // NFR-804: the server's own message, not the uniform one.
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('That file is over 5 MB.')
+
+    await userEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+
+    // Retry re-ran the SUBMISSION, not the step save.
+    await waitFor(() => expect(attempts).toBe(2))
+  })
+})
+
+describe('the Continue gate (team addition 3)', () => {
+  const mountAt = async (over: Partial<SessionStateResponse>) => {
+    stubFetch((url) => (url === '/api/sessions' ? { session_id: 'abc' } : session(over)))
+    await mountPastPrivacy()
+  }
+
+  // P-RPF-9
+  it('disables Continue on step 1 until a resume is submitted', async () => {
+    await mountAt({ current_step: 1, resume_items: [] })
+    await waitFor(() => expect(screen.getByLabelText('Upload a file')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled()
+  })
+
+  it('enables Continue on step 1 once a resume exists', async () => {
+    await mountAt({ current_step: 1 })
+    await waitFor(() => expect(screen.getByLabelText('Upload a file')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+  })
+
+  // P-RPF-10
+  it('disables Continue on step 2 when there are no items', async () => {
+    await mountAt({ current_step: 2, resume_items: [] })
+    await waitFor(() => expect(screen.getByText('Your contact details')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled()
+  })
+
+  it('enables Continue on step 2 after an FR-120 fallback', async () => {
+    // The fallback always produces at least one item, and the user must still
+    // check them -- so a fallback parse correctly lets them continue.
+    await mountAt({
+      current_step: 2,
+      grouping_failed: true,
+      resume_items: [
+        { id: 'oth1', entry_id: null, kind: 'bullet', section: 'other', text: 'A line' },
+      ],
+      entries: [],
+    })
+    await waitFor(() => expect(screen.getByText('Your contact details')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+  })
+
+  // P-RPF-11: Units 2-6 are unaffected until they add their own row.
+  it('never blocks a step that has no gate entry', async () => {
+    await mountAt({ current_step: 5, resume_items: [] })
+    await waitFor(() => expect(screen.getByText(/Step 5 of 9/)).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
   })
 })

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { SessionStateResponse } from '../api/types'
-import { type AppState, currentStep, initialState, isBusy, reducer } from './reducer'
+import {
+  type AppState,
+  STEP_GATES,
+  TOTAL_STEPS,
+  canAdvance,
+  currentStep,
+  initialState,
+  isBusy,
+  reducer,
+} from './reducer'
 
 const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse => ({
   session_id: 'abc',
@@ -82,5 +91,52 @@ describe('reducer', () => {
       session: session({ current_step: 6 }),
     })
     expect(currentStep(loaded)).toBe(6)
+  })
+})
+
+describe('canAdvance (the Continue gate, team addition 3)', () => {
+  const at = (step: number, over: Partial<SessionStateResponse> = {}): AppState => ({
+    ...initialState,
+    sessionId: 'abc',
+    session: session({ current_step: step, ...over }),
+  })
+
+  const WITH_RESUME: Partial<SessionStateResponse> = {
+    resume_items: [
+      { id: 'exp1.h', entry_id: 'exp1', kind: 'heading', section: 'experience', text: 'Acme' },
+    ],
+  }
+
+  it('blocks step 1 with no resume', () => {
+    expect(canAdvance(at(1, { resume_items: [] }))).toBe(false)
+  })
+
+  it('allows step 1 with a resume', () => {
+    expect(canAdvance(at(1, WITH_RESUME))).toBe(true)
+  })
+
+  it('blocks step 2 with no items', () => {
+    expect(canAdvance(at(2, { resume_items: [] }))).toBe(false)
+  })
+
+  it('allows step 2 with items', () => {
+    expect(canAdvance(at(2, WITH_RESUME))).toBe(true)
+  })
+
+  it('blocks every gated step before the session has loaded', () => {
+    expect(canAdvance({ ...initialState, sessionId: 'abc', session: null })).toBe(false)
+  })
+
+  // P-RPF-11: a unit that has not added its row behaves exactly as before.
+  it.each([3, 4, 5, 6, 7, 8])('never blocks ungated step %i', (step) => {
+    expect(canAdvance(at(step, { resume_items: [] }))).toBe(true)
+  })
+
+  it('blocks the last step, which has nowhere to advance to', () => {
+    expect(canAdvance(at(TOTAL_STEPS, WITH_RESUME))).toBe(false)
+  })
+
+  it('keeps every gate in one table, so Units 2-6 add a row rather than a guard', () => {
+    expect(Object.keys(STEP_GATES)).toEqual(['1', '2'])
   })
 })

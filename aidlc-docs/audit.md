@@ -2146,3 +2146,15 @@ approves.
 Accessibility note: `ItemRow`'s labels are visually hidden but carry the item's own text ("Move Cleaned 12 datasets to"), so a screen reader hears *which* line each control belongs to rather than twenty identical "Move to" menus.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 12 complete
+**Timestamp**: 2026-12-16T20:07:36Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 12 (wiring and the Continue gate) complete. `WizardShell` now renders the real step 1 and step 2 bodies; `STEP_GATES` and `canAdvance` live in `reducer.ts`. 22 new tests. **127 frontend tests pass**, tsc and eslint clean."
+**Context**: Step 12 of 14. Addition 3 of the plan approval is implemented as one table in `reducer.ts` rather than a guard per step body, so Units 2–6 add a row instead of scattering the rule; `test_step_gates_has_exactly_the_two_expected_keys` fails if a unit adds a guard elsewhere. Each predicate reads the server's state and nothing else (P-FE-9) — the browser never decides whether a resume exists, it asks.
+
+**Six existing Foundation tests needed their fixture changed, not their assertions.** They used Continue as the *vehicle* for testing step persistence, error display and retry; with no resume in the fixture the new gate correctly refused to let them past step 1. The fixture now carries a resume by default, and the gate is tested explicitly with an empty session. This is the right resolution — the tests were not wrong about Foundation, they were silent about a precondition that did not exist when they were written.
+
+The placeholder text remains for steps 3–9 only. Removing it there would leave those steps blank; two tests assert it is absent on steps 1 and 2.
+
+---

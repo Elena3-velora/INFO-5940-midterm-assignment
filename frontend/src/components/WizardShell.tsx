@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { SessionEndedError, api, messageFor } from '../api/client'
-import type { SessionStateResponse } from '../api/types'
-import { TOTAL_STEPS, currentStep, initialState, isBusy, reducer } from '../state/reducer'
+import type { ContactUpdate, ResumeItemEdit, SessionStateResponse } from '../api/types'
+import { TOTAL_STEPS, canAdvance, currentStep, initialState, isBusy, reducer } from '../state/reducer'
 import { ErrorBanner } from './ErrorBanner'
+import { ParsedResumeReview } from './ParsedResumeReview'
 import { PrivacyNotice } from './PrivacyNotice'
 import { ProgressIndicator } from './ProgressIndicator'
+import { ResumeUpload } from './ResumeUpload'
 import { SessionEndedScreen } from './SessionEndedScreen'
 import { StaleBanner } from './StaleBanner'
 import { StepFrame } from './StepFrame'
@@ -12,6 +14,12 @@ import styles from './WizardShell.module.css'
 
 /** sessionStorage holds the session ID and nothing else (V-6). */
 const SID_KEY = 'storywell.sid'
+
+/** Titles for the steps that have a real screen. Each unit adds its own. */
+const STEP_TITLES: Record<number, string> = {
+  1: 'Add your resume',
+  2: 'Check how we read it',
+}
 
 interface Attempt {
   operation: () => Promise<SessionStateResponse>
@@ -134,6 +142,40 @@ export function WizardShell() {
     [sessionId, onMutate],
   )
 
+  // Unit 5 (FR-110 to FR-134). Each hands onMutate an operation and nothing
+  // else, so the lock, the timeout and the error vocabulary stay in one place.
+  const uploadResume = useCallback(
+    (file: File) => {
+      if (!sessionId) return
+      void onMutate(() => api.uploadResume(sessionId, file))
+    },
+    [sessionId, onMutate],
+  )
+
+  const pasteResume = useCallback(
+    (text: string) => {
+      if (!sessionId) return
+      void onMutate(() => api.pasteResume(sessionId, text))
+    },
+    [sessionId, onMutate],
+  )
+
+  const editItems = useCallback(
+    (edit: ResumeItemEdit) => {
+      if (!sessionId) return
+      void onMutate(() => api.patchItems(sessionId, [edit]))
+    },
+    [sessionId, onMutate],
+  )
+
+  const saveContact = useCallback(
+    (update: ContactUpdate) => {
+      if (!sessionId) return
+      void onMutate(() => api.patchContact(sessionId, update))
+    },
+    [sessionId, onMutate],
+  )
+
   if (state.status === 'session-ended') {
     return <SessionEndedScreen onStartOver={() => window.location.reload()} />
   }
@@ -157,15 +199,33 @@ export function WizardShell() {
         />
       )}
       <StepFrame
-        title={`Step ${step}`}
+        title={STEP_TITLES[step] ?? `Step ${step}`}
         busy={busy}
         canGoBack={step > 1}
-        canGoNext={step < TOTAL_STEPS}
+        // The gate lives in reducer.ts, not here: one table for the whole
+        // product rather than a guard per step body (team addition 3).
+        canGoNext={canAdvance(state)}
         onBack={() => goToStep(step - 1)}
         onNext={() => goToStep(step + 1)}
       >
-        {/* Step bodies are owned by their units; Foundation ships the frame. */}
-        <p>This step is provided by its own unit.</p>
+        {step === 1 && (
+          <ResumeUpload
+            busy={busy}
+            onUpload={uploadResume}
+            onPaste={pasteResume}
+            session={state.session}
+          />
+        )}
+        {step === 2 && state.session && (
+          <ParsedResumeReview
+            session={state.session}
+            busy={busy}
+            onEdit={editItems}
+            onSaveContact={saveContact}
+          />
+        )}
+        {/* Steps 3-9 are owned by their own units; Foundation ships the frame. */}
+        {step > 2 && <p>This step is provided by its own unit.</p>}
       </StepFrame>
     </main>
   )

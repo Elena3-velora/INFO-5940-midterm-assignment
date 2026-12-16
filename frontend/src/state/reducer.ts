@@ -60,4 +60,34 @@ export function reducer(state: AppState, action: Action): AppState {
 export const isBusy = (status: Status): boolean =>
   status === 'loading' || status === 'generating'
 
+/**
+ * What each step requires before Continue is offered (team addition 3,
+ * 2026-12-16).
+ *
+ * One table rather than a guard inside each step body, so Units 2-6 add a row
+ * here instead of scattering the rule across six components -- and so a reader
+ * can see every gate in the product at once.
+ *
+ * Each predicate reads the SERVER'S state and nothing else (P-FE-9). The
+ * browser never decides whether a resume exists; it asks.
+ *
+ * A step with no entry is never blocked, so a unit that has not yet added its
+ * row behaves exactly as before.
+ */
+export const STEP_GATES: Record<number, (session: SessionStateResponse) => boolean> = {
+  // Steps 1 and 2 share a condition: a resume exists. The FR-120 fallback
+  // always produces at least one item, so a fallback parse -- which the user
+  // must still check -- correctly lets them continue.
+  1: (session) => session.resume_items.length > 0,
+  2: (session) => session.resume_items.length > 0,
+}
+
+export function canAdvance(state: AppState): boolean {
+  const step = currentStep(state)
+  if (step >= TOTAL_STEPS) return false
+  const gate = STEP_GATES[step]
+  if (!gate) return true
+  return state.session !== null && gate(state.session)
+}
+
 export const currentStep = (state: AppState): number => state.session?.current_step ?? 1

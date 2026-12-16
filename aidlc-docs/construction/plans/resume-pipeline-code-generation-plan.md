@@ -486,24 +486,34 @@ button.
 
 ### Step 12 — Wire into the wizard, and the Continue gate
 
-- [ ] `frontend/src/components/WizardShell.tsx` *(modify)* — replace the
-      "This step is provided by its own unit" placeholder with the real step 1 and step 2
-      bodies, routed by `currentStep`
-- [ ] `frontend/src/state/reducer.ts` *(modify)* — **team addition 3**: `STEP_GATES` and
+- [x] `frontend/src/components/WizardShell.tsx` *(modify)* — the real step 1 and step 2 bodies,
+      routed by `currentStep`, plus `uploadResume`, `pasteResume`, `editItems`, `saveContact`
+      (each hands `onMutate` an operation and nothing else) and `STEP_TITLES`
+- [x] `frontend/src/state/reducer.ts` *(modify)* — **team addition 3**: `STEP_GATES` and
       `canAdvance(state)`, in **one place** so Units 2-6 add a row rather than scattering guards.
       Step 1 and step 2 both gate on `resume_items` being non-empty — the server's state is the
       only authority on whether a resume exists (P-FE-9), and the FR-120 fallback always produces
       at least one item, so a fallback parse correctly lets the user continue
 
-**Tests** — `frontend/src/components/WizardShell.test.tsx` *(modify)*
-- [ ] Step 1 renders `ResumeUpload`; step 2 renders `ParsedResumeReview`
-- [ ] A successful upload advances to step 2 and persists it (FR-905)
-- [ ] The retry contract still holds for an upload failure (Unit 1's `lastAttempt`)
-- [ ] No placeholder text remains anywhere in the shell
-- [ ] **P-RPF-9: Continue disabled on step 1 until a resume is submitted**
-- [ ] **P-RPF-10: Continue disabled on step 2 until there is at least one item**
-- [ ] **P-RPF-11: a step with no gate entry is never blocked** — so Units 2-6 are unaffected
-      until they add their own row
+**Tests** — `WizardShell.test.tsx` (+9, 25 in the file) and `reducer.test.ts` (+13)
+- [x] Step 1 renders `ResumeUpload`; step 2 renders `ParsedResumeReview`
+- [x] Pasting sends `FormData` with **no** `Content-Type`, asserted through the whole shell
+- [x] The retry contract still holds for an upload failure (Unit 1's `lastAttempt`) — a 422 shows
+      the server's own message, and Retry re-runs *the submission*, not the step save
+- [x] No placeholder text on steps 1 and 2. It remains for steps 3–9, which belong to their own
+      units — removing it there would leave those steps blank.
+- [x] **P-RPF-9: Continue disabled on step 1 until a resume is submitted**
+- [x] **P-RPF-10: Continue disabled on step 2 until there is at least one item**
+- [x] **P-RPF-11: a step with no gate entry is never blocked** — asserted for every ungated step
+      3–8, so Units 2-6 are unaffected until they add their own row
+- [x] `canAdvance` blocks any gated step before the session has loaded, and blocks step 9, which
+      has nowhere to advance to
+- [x] `STEP_GATES` has exactly the two expected keys — a unit adding a guard elsewhere breaks this
+
+**Six existing Foundation tests needed their fixture changed**, not their assertions: they used
+Continue as the *vehicle* for testing step persistence, error display and retry, and with no
+resume in the fixture the gate correctly refused to let them past step 1. The fixture now carries
+a resume by default; the gate itself is tested explicitly, with an empty session.
 
 ---
 
