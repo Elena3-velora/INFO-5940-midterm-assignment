@@ -234,9 +234,27 @@ match_requirements(...) succeeds:
     session.retire_ids({q.id for q in session.questions})
     session.questions = []                  # cleared
     session.matches   = new_matches         # replaced
-    session.clear_stale("matches")
+    session.clear_stale("matches")          # this result is now fresh
+    session.mark_dependents_stale(changed="matches")   # addition, 2026-12-16T21:10:10Z
     # session.facts is NOT touched
 ```
+
+**A successful re-run marks suggestions and the cover letter stale** (team addition). They were
+generated from the *previous* matches: a suggestion exists because a requirement was a gap, and
+a cover letter was written against a particular set of found and missing requirements. New
+matches make both of them descriptions of a state that no longer holds.
+
+`changed="matches"` is a **new `ChangeKind`** whose targets are exactly
+`{suggestions, cover_letter}` — deliberately **not** `matches` itself, which this very operation
+just refreshed. Marking all three would leave the run marking its own output stale.
+
+**Only results that exist are marked.** `mark_dependents_stale` intersects its targets with
+`_generated` (FR-903.2), so a user who has never generated suggestions is never blocked by them.
+This is the existing mechanism, not a new one; the addition supplies the target set.
+
+The order is load-bearing: `clear_stale("matches")` first, then the marking. Reversing it would
+work only by accident, since `matches` is absent from the target set — stating the order keeps
+it correct if that set is ever widened.
 
 **Questions are cleared on a successful re-run, not kept.** They were generated against the
 previous match statuses; a requirement that was `not_found` and is now `found` would otherwise
@@ -264,7 +282,7 @@ All six return `SessionStateResponse`, so the shell stores one shape and a reloa
 |---|---|---|---|
 | POST | `/api/sessions/{sid}/jd` | `api/requirements.py` | FR-201, FR-210 — accept the JD and extract (flow 1) |
 | PATCH | `/api/sessions/{sid}/requirements` | `api/requirements.py` | FR-211 — add, edit, delete |
-| POST | `/api/sessions/{sid}/requirements/match` | `api/requirements.py` | FR-220–224 — run matching (flow 2) |
+| POST | `/api/sessions/{sid}/requirements/match` | `api/requirements.py` | FR-220–224 — run matching (flow 2). Clears `matches`, marks `suggestions` + `cover_letter` |
 | POST | `/api/sessions/{sid}/questions` | `api/requirements.py` | FR-301 — generate questions (flow 3) |
 | POST | `/api/sessions/{sid}/questions/{qid}/answer` | `api/requirements.py` | FR-320–321 — answer, "no", or skip |
 | POST | `/api/sessions/{sid}/facts` | `api/facts.py` | FR-330 — shared with Unit 3, uses Foundation's service unchanged |
@@ -384,6 +402,7 @@ non-existent IDs is a model to re-prompt.
 | **MI-10** | every gap has exactly one question, defaulted if the model gave none (Q5) |
 | **MI-11** | a requirement with a confirmed fact of the same text is never asked again (correction 2) |
 | **MI-12** | `requirements` holds no duplicate text (correction 5) |
+| **MI-13** | a successful re-run marks `suggestions` and `cover_letter` stale, and only if they exist (team addition) |
 
 ### Properties (PBT Partial — PBT-02, 03, 07, 08, 09)
 
@@ -409,3 +428,4 @@ where the bug was.
 | P-JD-14 | a match status is never changed by recording an answer (decision 5) |
 | P-JD-15 | `set_jd` and a successful re-run clear matches and questions but never `facts` (decision 6, correction 2) |
 | P-JD-16 | a batch of requirement edits resolves every index against the pre-batch list (correction 4) |
+| P-JD-17 | MI-13 — never marks a result that was never generated, and never re-marks `matches` |

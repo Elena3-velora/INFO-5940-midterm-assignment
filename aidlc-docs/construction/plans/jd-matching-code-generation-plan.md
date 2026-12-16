@@ -31,7 +31,7 @@ Foundation contract looks wrong during generation, stop and report it — do not
 |---|---|---|---|
 | POST | `/api/sessions/{sid}/jd` | `api/requirements.py` | marks `requirements` changed |
 | PATCH | `/api/sessions/{sid}/requirements` | `api/requirements.py` | marks `requirements` changed |
-| POST | `/api/sessions/{sid}/requirements/match` | `api/requirements.py` | clears `matches` on success |
+| POST | `/api/sessions/{sid}/requirements/match` | `api/requirements.py` | clears `matches`, marks `suggestions` + `cover_letter` (team addition) |
 | POST | `/api/sessions/{sid}/questions` | `api/requirements.py` | none |
 | POST | `/api/sessions/{sid}/questions/{qid}/answer` | `api/requirements.py` | `confirmed_fact` on a real answer |
 | POST | `/api/sessions/{sid}/facts` | `api/facts.py` | `confirmed_fact` |
@@ -86,7 +86,7 @@ the placeholder.
 ### Step 1 — Models for this unit
 
 - [ ] `app/models/matching.py`: `QuestionState` literal
-- [ ] `app/models/parsing.py` *(or a new `app/models/jd.py` — decide at generation, one file)*:
+- [ ] **`app/models/jd.py`** *(new file, the team's instruction)*:
       `ProposedRequirements`, `ProposedMatch`, `ProposedMatches`, `ProposedQuestion`,
       `ProposedQuestions`
 - [ ] **No requirement text field in any Proposed\* model** — a number only. Assert by test that
@@ -146,11 +146,17 @@ the placeholder.
 - [ ] `app/llm/prompts/matching.py`: `MATCH_SYSTEM`, `match_prompt()` wrapping `resume`,
       `job_description`, `requirements` and `confirmed_facts` (§6.1)
 - [ ] `run_matching(session, *, llm)` — §4.1: on **success** retire and clear questions, replace
-      matches, `clear_stale("matches")`; on failure leave both untouched
+      matches, `clear_stale("matches")`, then `mark_dependents_stale(changed="matches")`
+      (team addition); on failure leave everything untouched
+- [ ] **Foundation change (team-approved addition)**: `ChangeKind` gains `"matches"`, with
+      `_MATCH_TARGETS = {"suggestions", "cover_letter"}` — deliberately not `matches` itself
 - [ ] `known_ids` computed from the live session: item IDs ∪ fact IDs
 - [ ] Tests: a 502 leaves a previous good run intact; a success clears questions and retires
       their IDs; headings are accepted as evidence; a fact ID is accepted as evidence
-- [ ] **P-JD-15** extended to the re-run path (facts never touched)
+- [ ] **P-JD-15** extended to the re-run path (facts never touched); **P-JD-17** (MI-13: marks
+      only results that exist, and never re-marks `matches`)
+- [ ] Tests: a re-run with suggestions generated marks them stale; a re-run with **nothing**
+      generated marks nothing; a re-run never leaves `matches` stale
 - [ ] Gates, commit, push
 
 ### Step 6 — The question checks Q1–Q5 and `generate_follow_up_questions()` (FR-301, FR-310)
@@ -319,7 +325,7 @@ the placeholder.
 | `record_answer()` is **sync**, not `async` as `component-methods.md` declares | nothing in it awaits; Foundation took the same deviation for `create_confirmed_fact()` |
 | `generate_follow_up_questions()` takes **gaps**, not `matches` | correction 3's no-call rule needs the gap list computed before the call is considered |
 | Four routes beyond the two in `components.md` | the endpoint sketch has no JD, edit or question routes; the Foundation precedent permits refinement |
-| `Proposed*` models may live in a new `app/models/jd.py` | `parsing.py` is Unit 5's file; `unit-of-work.md` forbids two owners editing one file |
+| `Proposed*` models live in a **new `app/models/jd.py`** | `parsing.py` is Unit 5's file; `unit-of-work.md` forbids two owners editing one file. **Confirmed by the team** |
 
 ---
 
