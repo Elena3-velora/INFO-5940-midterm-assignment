@@ -71,10 +71,10 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 - [x] Client tests: exact request each function sends
 
 ## Step 8 — The real step 7 screen
-- [ ] `SuggestionsReview`, `GenerateBar`, `WithheldNotice`, `EmptyResult`, `SuggestionGroup`,
+- [x] `SuggestionsReview`, `GenerateBar`, `WithheldNotice`, `EmptyResult`, `SuggestionGroup`,
       `SuggestionCard`, `FlagBadge`, `FactNote`, `EditForm`, `ConfirmFactForm` (with the hint),
       CSS modules
-- [ ] RTL required tests 1–9 from `frontend-components.md` §5
+- [x] RTL required tests 1–9 from `frontend-components.md` §5
 *Covers*: US-SUGGEST-01 to 05 (UI), FR-334, FR-430, FR-431, NFR-507
 
 ## Step 9 — Wire into the wizard
