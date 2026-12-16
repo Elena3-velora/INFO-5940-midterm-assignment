@@ -25,6 +25,10 @@ UntrustedTag = Literal[
     # itself. A confirmed fact is the user's own words, verbatim, by design.
     "requirements",
     "confirmed_facts",
+    # Added 2026-12-16 for Unit 4 (F3, decision 3): typed by the user, so
+    # untrusted, and capped at 100 characters each.
+    "company",
+    "role_title",
 ]
 
 #: FR-113 size caps, enforced server-side. The browser may also check; the
@@ -36,6 +40,8 @@ SIZE_LIMITS: Final[dict[str, int]] = {
     "requirements": 8_000,
     # Answers are capped at 1,000 each (A6); this bounds the whole block.
     "confirmed_facts": 25_000,
+    "company": 100,
+    "role_title": 100,
 }
 
 _LIMIT_MESSAGE: Final[dict[str, str]] = {
@@ -50,6 +56,10 @@ _LIMIT_MESSAGE: Final[dict[str, str]] = {
         "You have confirmed too much detail to send. "
         "Please shorten it to 25,000 characters or fewer."
     ),
+    # Unreachable through the API (the request model caps both at 100); kept so
+    # every tag has a message and validate_size() never raises KeyError.
+    "company": "Please keep the company name to 100 characters or fewer.",
+    "role_title": "Please keep the role title to 100 characters or fewer.",
 }
 
 

@@ -19,14 +19,14 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 ---
 
 ## Step 0 — Models and contract changes (F1, F3, F4, F7, D-4, D-7, D-10)
-- [ ] `models/cover_letter.py`: `CoverLetterParagraph`, `CoverLetter` (computed `greeting`,
+- [x] `models/cover_letter.py`: `CoverLetterParagraph`, `CoverLetter` (computed `greeting`,
       `closing`), `ProposedParagraph`, `ProposedLetter`, constants; exported from `app.models`
-- [ ] `models/api.py`: `CoverLetterRequest`, `ParagraphEdit`; `SessionStateResponse.cover_letter`
+- [x] `models/api.py`: `CoverLetterRequest`, `ParagraphEdit`; `SessionStateResponse.cover_letter`
       replaces `cover_letter_body`; adds `final_resume_items`
-- [ ] `store.py`: `cover_letter` field; `discard_generated()`; flagged-letter export reason;
+- [x] `store.py`: `cover_letter` field; `discard_generated()`; flagged-letter export reason;
       `to_response()` fills both new fields. `models/export.py`: `ExportContent.cover_letter`
-- [ ] `llm/prompts/__init__.py`: `company`, `role_title` tags (100 each); `log.py`: 3 events
-- [ ] Existing tests touched by `cover_letter_body` updated; PBT round trips for the new models;
+- [x] `llm/prompts/__init__.py`: `company`, `role_title` tags (100 each); `log.py`: 3 events
+- [x] Existing tests touched by `cover_letter_body` updated; PBT round trips for the new models;
       contract read set
 *Covers*: FR-706 (data), FR-708 (export reason), decision 5
 

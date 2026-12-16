@@ -2,16 +2,24 @@
 
 from app.models.api import (
     AnswerInput,
+    CoverLetterRequest,
     CreateSessionResponse,
     ErrorBody,
     ErrorEnvelope,
     JDInput,
+    ParagraphEdit,
     RequirementEdit,
     ResumeItemEdit,
     SessionStateResponse,
     SetStepRequest,
     StaleFlags,
     SuggestionDecision,
+)
+from app.models.cover_letter import (
+    CoverLetter,
+    CoverLetterParagraph,
+    ProposedLetter,
+    ProposedParagraph,
 )
 from app.models.export import ExportContent
 from app.models.jd import (
@@ -49,6 +57,12 @@ from app.models.suggestions import (
 
 __all__ = [
     "AnswerInput",
+    "CoverLetter",
+    "CoverLetterParagraph",
+    "CoverLetterRequest",
+    "ParagraphEdit",
+    "ProposedLetter",
+    "ProposedParagraph",
     "ConfirmedFact",
     "ContactInfo",
     "ResumeUpload",

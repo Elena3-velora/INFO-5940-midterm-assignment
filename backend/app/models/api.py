@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.models.cover_letter import MAX_PARAGRAPH_CHARS, CoverLetter
 from app.models.matching import ConfirmedFact, FollowUpQuestion, RequirementMatch
 from app.models.resume import ContactInfo, EntryRef, ResumeItem, Section
 from app.models.suggestions import Suggestion
@@ -40,7 +41,11 @@ class SessionStateResponse(BaseModel):
     questions: list[FollowUpQuestion] = Field(default_factory=list)
     suggestions: list[Suggestion] = Field(default_factory=list)
     withheld_suggestion_count: int = 0
-    cover_letter_body: str | None = None
+    #: Replaced `cover_letter_body: str` 2026-12-16 (Unit 4 F1, decision 5).
+    cover_letter: CoverLetter | None = None
+    #: build_final_resume_content(), so the step 8 screen shows a cited line's
+    #: FINAL text, not its original (Unit 4 F5, D-7).
+    final_resume_items: list[ResumeItem] = Field(default_factory=list)
     stale: StaleFlags = Field(default_factory=StaleFlags)
     export_blocked: bool = False
     export_block_reasons: list[str] = Field(default_factory=list)
@@ -182,3 +187,21 @@ class SuggestionDecision(BaseModel):
 
     decision: Literal["accept", "reject", "edit"]
     text: str | None = Field(default=None, max_length=MAX_EDIT_CHARS)
+
+
+#: Unit 4 decision 3. The boxes stop at 100 too; there is no friendly "too
+#: long" message because it could never be reached (Unit 3 approval, change 4).
+MAX_COMPANY_CHARS = 100
+
+
+class CoverLetterRequest(BaseModel):
+    """POST /api/sessions/{sid}/cover-letter (FR-703). Blank means not typed (G5)."""
+
+    company: str | None = Field(default=None, max_length=MAX_COMPANY_CHARS)
+    role_title: str | None = Field(default=None, max_length=MAX_COMPANY_CHARS)
+
+
+class ParagraphEdit(BaseModel):
+    """PATCH /api/sessions/{sid}/cover-letter/paragraphs/{id} (FR-706)."""
+
+    text: str = Field(max_length=MAX_PARAGRAPH_CHARS)

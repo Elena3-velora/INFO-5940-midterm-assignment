@@ -57,6 +57,11 @@ class LogEvent(StrEnum):
     suggestion_decided = "suggestion_decided"
     suggestion_confirmed = "suggestion_confirmed"
 
+    # Unit 4 - Cover Letter, added 2026-12-16 (F7).
+    cover_letter_generated = "cover_letter_generated"
+    cover_letter_paragraph_edited = "cover_letter_paragraph_edited"
+    cover_letter_discarded = "cover_letter_discarded"
+
 
 def log_event(
     event: LogEvent,

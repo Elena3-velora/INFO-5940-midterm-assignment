@@ -35,7 +35,7 @@ READ_BY_A_SCREEN = {
     "questions",
     "suggestions",
     "withheld_suggestion_count",
-    "cover_letter_body",
+    "cover_letter",
     "grouping_failed",
 }
 

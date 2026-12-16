@@ -22,6 +22,7 @@ from app.log import LogEvent, log_event
 from app.models import (
     ConfirmedFact,
     ContactInfo,
+    CoverLetter,
     EntryRef,
     FollowUpQuestion,
     RequirementMatch,
@@ -37,6 +38,9 @@ ChangeKind = Literal["resume", "requirements", "suggestion_decision", "confirmed
 #: Changes that invalidate only the cover letter (FR-903.1).
 _LETTER_ONLY: frozenset[ChangeKind] = frozenset({"suggestion_decision", "confirmed_fact"})
 _ALL_FLAGS: frozenset[str] = frozenset({"matches", "suggestions", "cover_letter"})
+
+#: Unit 4 D-4, shown to the user at the export step.
+LETTER_FLAGGED_REASON = "Your cover letter has warnings to resolve."
 
 MIN_STEP = 1
 MAX_STEP = 9  # FR-902: nine steps
@@ -63,7 +67,8 @@ class SessionState:
     questions: list[FollowUpQuestion] = field(default_factory=list)
     suggestions: list[Suggestion] = field(default_factory=list)
     withheld_suggestion_count: int = 0
-    cover_letter_body: str | None = None
+    #: Replaced `cover_letter_body: str` 2026-12-16 (Unit 4 F1, decision 5).
+    cover_letter: CoverLetter | None = None
     #: The FR-120 fallback produced the current items (Unit 5). Stored rather
     #: than derived: an all-`other` item list is also what a genuinely
     #: unstructured resume parses to, so deriving this would warn a user whose
@@ -161,6 +166,16 @@ class SessionState:
     def is_stale(self, flag: StaleFlag) -> bool:
         return flag in self._stale
 
+    def discard_generated(self, flag: StaleFlag) -> None:
+        """The result no longer exists: neither generated nor stale (Unit 4 F4).
+
+        Used only by "Remove letter" (D-5). A removed letter must not block
+        export as stale, and must not be marked stale by a later change, which
+        FR-903.2 guarantees once the flag is no longer in `_generated`.
+        """
+        self._generated.discard(flag)
+        self._stale.discard(flag)
+
     def is_generated(self, flag: StaleFlag) -> bool:
         return flag in self._generated
 
@@ -172,6 +187,10 @@ class SessionState:
         for flag in ("matches", "suggestions", "cover_letter"):
             if flag in self._stale:
                 reasons.append(f"{flag.replace('_', ' ').capitalize()} is out of date.")
+        # Unit 4 D-4 (FR-708): a flagged letter blocks export on the server, the
+        # same rule as the step 8 Continue gate (NFR-210).
+        if self.cover_letter is not None and any(p.flags for p in self.cover_letter.paragraphs):
+            reasons.append(LETTER_FLAGGED_REASON)
         if not self.contact.has_name:
             reasons.append("Your name is required before export.")
         return reasons
@@ -207,6 +226,9 @@ class SessionState:
         ]
 
     def to_response(self) -> SessionStateResponse:
+        # Local import: services.shared imports this module for its types.
+        from app.services.shared import build_final_resume_content
+
         return SessionStateResponse(
             session_id=self.session_id,
             current_step=self.current_step,
@@ -219,7 +241,8 @@ class SessionState:
             questions=list(self.questions),
             suggestions=list(self.suggestions),
             withheld_suggestion_count=self.withheld_suggestion_count,
-            cover_letter_body=self.cover_letter_body,
+            cover_letter=self.cover_letter,
+            final_resume_items=build_final_resume_content(self),
             stale=self.stale_flags,
             export_blocked=self.export_blocked,
             export_block_reasons=self.export_block_reasons(),
