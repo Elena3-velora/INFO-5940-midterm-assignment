@@ -791,3 +791,51 @@ verbatim. Timestamps are never estimated, never advanced to simulate elapsed tim
 carried over from a previous entry. Recorded as **Standing Rule 3** in `aidlc-state.md`.
 
 ---
+
+## Functional Design (Unit 1 — Foundation): APPROVED
+**Timestamp**: 2026-12-16T17:07:53Z *(read from `date -u` per Standing Rule 3)*
+**User Input**: "We reviewed the functional design and approve it. We confirm excluding \"found\" from the verb map, because \"Found and fixed\" means \"find\" far more often than \"found a company\". Please log this approval in audit.md, commit and push, then continue to NFR Requirements.
+For all remaining stages, only ask about decisions that our approved documents do not already settle, and give a recommendation with each question. Keep all required artifacts and approval gates."
+**AI Response**: "Approval logged. Functional Design marked complete for Unit 1 in
+`aidlc-state.md`. The `found` exclusion is confirmed and its 'please confirm' marker removed
+from `business-rules.md` §3. Standing Rule 4 adopted. Proceeding to NFR Requirements for
+Unit 1, executed once for all six units."
+**Context**: CONSTRUCTION → Functional Design (Unit 1 — Foundation) approval gate. Option
+chosen: **Continue to Next Stage**.
+
+### Approval scope
+
+Covers all four artifacts in `aidlc-docs/construction/foundation/functional-design/` —
+`domain-entities.md`, `business-logic-model.md`, `business-rules.md`,
+`frontend-components.md` — and the 49 testable properties they name.
+
+### Design decision confirmed (closes the Standing Rule 2 item)
+
+**The bare surface form `found` stays excluded** from the extended verb-level map;
+`founds`, `founding` and `founded` remain in. The team's reason, verbatim: *"\"Found and
+fixed\" means \"find\" far more often than \"found a company\"."* This was flagged in
+`business-rules.md` §3 under "One exclusion, and why — please confirm"; that marker is now
+replaced with the confirmation and the team's reason. `aidlc-state.md`'s "Awaiting team
+confirmation" note is cleared.
+
+### Standing Rule 4 adopted (applies to every remaining CONSTRUCTION stage)
+
+> "For all remaining stages, only ask about decisions that our approved documents do not already
+> settle, and give a recommendation with each question. Keep all required artifacts and approval
+> gates."
+
+Operationally: before asking anything, check `requirements.md`, `technical-environment.md`,
+`vision.md`, the Application Design artifacts and `execution-plan.md`; if the decision is
+already made there, record where it is made instead of asking. Every question that survives that
+filter carries a **Recommendation** line. Artifact sets and approval gates defined in the rule
+files are unchanged — the rule narrows *what is asked*, not *what is produced* or *what is
+approved*.
+
+### Standing Rule 1 assessment
+
+**No impact on `requirements.md` or `stories.md`.** An approval records agreement with
+documents already written; the `found` confirmation affirms a decision inside
+`business-rules.md`, which is a unit-level design artifact. No requirement or story text
+changes.
+
+---

@@ -152,7 +152,7 @@ instruction. Every lemma is expanded to its common inflected forms.
 Bold lemmas were added 2026-12-16. `technical-environment.md` §9's literal map has been updated
 to match, and `test_flags_helped_to_founded` added to its test block as the team asked.
 
-### One exclusion, and why — **please confirm**
+### One exclusion — **CONFIRMED by the team 2026-12-16**
 
 **The bare form `found` is excluded from the map** (`founds`, `founding`, `founded` are in).
 
@@ -161,10 +161,9 @@ to match, and `test_flags_helped_to_founded` added to its test block as the team
 level 3 it would be flagged as inflation against any level-1 source — a false positive that
 FR-431 converts into a forced edit of a sentence that was never a truthfulness problem.
 
-This is a design decision, not a team answer. It is narrow (one surface form of one lemma) and
-reversible in one line. The team asked for "their common forms", and excluding the one form that
-collides with a common unrelated verb is my reading of that intent — but it is a reading, so it
-is flagged here rather than buried.
+Raised as a design decision rather than a team answer, and **confirmed**. The team's reason,
+verbatim: *"We confirm excluding 'found' from the verb map, because 'Found and fixed' means
+'find' far more often than 'found a company'."*
 
 A residual, accepted: `heading` and `driving` have non-verb uses ("heading" as a section label,
 "driving directions"). Both are level 3 and only flag when they exceed the source level, so the

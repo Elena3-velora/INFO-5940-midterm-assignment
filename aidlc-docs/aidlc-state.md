@@ -42,6 +42,12 @@ CONSTRUCTION**, in addition to the rules in CLAUDE.md and the stage rule files.
    from a previous entry. Note that `git log` renders commit times in the repository's local
    timezone (UTC−5) unless `TZ=UTC` is set — compare like with like before concluding a
    timestamp is sound. See `audit.md` → "CORRECTION NOTE — Fabricated Timestamps".
+4. **Ask only what the approved documents do not settle** (adopted 2026-12-16T17:07:53Z). Before
+   asking anything, check `requirements.md`, `technical-environment.md`, `vision.md`, the
+   Application Design artifacts and `execution-plan.md`. If a decision is already made there,
+   **record where it is made instead of asking**. Every question that survives that filter must
+   carry a **Recommendation**. This narrows *what is asked* — it does **not** reduce the artifact
+   set or remove any approval gate defined in the stage rule files.
 
 ## Workspace State
 - **Existing Code**: No
@@ -193,8 +199,8 @@ only Functional Design and Code Generation, reusing Unit 1's NFR artifacts. See
 mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 
 #### Unit 1: Foundation (owner: Linghui Zhou) — build 1 of 6; NFR stages run here, once
-- [x] Functional Design — **COMPLETE 2026-12-16**, awaiting approval (4 artifacts, 49 testable
-      properties; 11 design questions + 3 clarifications answered)
+- [x] Functional Design — **COMPLETE AND APPROVED 2026-12-16T17:07:53Z** (4 artifacts,
+      49 testable properties; 11 design questions + 3 clarifications answered)
 - [ ] NFR Requirements — **EXECUTE ONCE** (covers all six units; must include the three
       Cross-Unit NFR Constraints from execution-plan.md)
 - [ ] NFR Design — **EXECUTE ONCE** (covers all six units; patterns stated as a binding
@@ -220,10 +226,9 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: **Functional Design for Unit 1 (Foundation) is COMPLETE** and awaiting
-the user's approval (2-option completion message presented 2026-12-16). Next stage on approval:
-**NFR Requirements for Unit 1 — executed once, covering all six units**, including the three
-Cross-Unit NFR Constraints from `execution-plan.md`.
+**Current resume point**: **NFR Requirements for Unit 1 — executed once, covering all six
+units**, including the three Cross-Unit NFR Constraints from `execution-plan.md`. Functional
+Design for Unit 1 was **APPROVED 2026-12-16T17:07:53Z**.
 
 - `construction/plans/foundation-functional-design-plan.md` — Steps A to L complete. All 11 live
   questions answered; Question 2 was **reinstated** by the team after being withdrawn, because
@@ -242,9 +247,10 @@ describes Unit 5's parsing as an LLM call, but `component-methods.md` declares
 Foundation — `extract_contact_block()` is deterministic and precedes that call either way, so
 NFR-106 holds regardless.
 
-**Awaiting team confirmation (Standing Rule 2)**: the bare surface form `found` is excluded from
-the extended verb map (`founds`/`founding`/`founded` are in), because `found` is the past tense
-of *find* far more often than the present of *found*. See `business-rules.md` §3.
+**Confirmed by the team 2026-12-16** (closes the Standing Rule 2 item): the bare surface form
+`found` stays excluded from the extended verb map (`founds`/`founding`/`founded` are in),
+because `found` is the past tense of *find* far more often than the present of *found*. See
+`business-rules.md` §3.
 
 ### OPERATIONS PHASE
 - [ ] Operations — PLACEHOLDER
