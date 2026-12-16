@@ -225,11 +225,21 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 Listed in the **2026-12-16 build order**. Unit numbers are identities, not positions.
 
 - [~] *(build 2)* **Unit 5 — Resume Pipeline** (Linghui Zhou): Functional Design, Code Generation
-  - [x] Functional Design — **Part 1 plan APPROVED 2026-12-16T19:06:02Z** with 6 answers;
-        Part 2 artifacts written (4 documents, deliberately short — Foundation's rules are not
-        restated). **Q4 = A added FR-134** (move a bullet between existing headings), with the
-        team's approval for the `requirements.md` and `stories.md` changes. Awaiting stage approval
-  - [ ] Code Generation
+  - [x] Functional Design — **APPROVED 2026-12-16T19:06:02Z** with 7 team corrections applied.
+        4 documents, deliberately short — Foundation's rules are referenced, not restated.
+        **FR-134 added** (move a bullet between existing headings); **FR-114 amended** (a short
+        paste gets its own message); US-RESUME-02 AC 9 rewritten. The team caught a repeat of the
+        Unit 1 contact-extractor bug class: C4's "≤5 words, no digit" title test would have
+        deleted `Python, SQL` and `Analyst Intern, Example Co`. C4 now requires a closed
+        vocabulary, and both lines are required tests
+  - [ ] Code Generation — **not started**, per the team's instruction
+
+**BLOCKING QUESTION for the team**: `PATCH /api/sessions/{sid}/contact` is declared
+**Foundation-owned** in Foundation's `business-logic-model.md` §7 (FR-133), but **was never
+implemented in Unit 1 and was not recorded as a gap**. Its contract is specified in Unit 5's
+`business-rules.md` §6; **ownership needs a decision** — add it to Foundation as a follow-up, or
+transfer it to Unit 5. Raised rather than decided, because it moves a route across a boundary an
+approved document already drew.
 - [ ] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
 - [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07

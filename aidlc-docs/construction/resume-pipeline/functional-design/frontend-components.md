@@ -68,14 +68,16 @@ When `review.grouping_failed` is true it additionally shows:
 | Control | Operation | Note |
 |---|---|---|
 | Text field | `edit` | |
-| Section select | `section` | The five FR-120 labels |
+| Section select | `section` | **Rendered on headings and entry-less items only** (RI-4, corrected 2026-12-16). On a heading it restates that the change applies to the whole entry. A bullet inside an entry has no control, because it cannot change section on its own |
 | Merge | `merge` | Disabled across entries — the server's 422 is the authority, this is only a hint |
 | Split | `split` | |
 | Delete | `delete` | |
-| **"Move to" select** | `move` | **New (FR-134).** Options come from `review.entries` — existing headings only |
+| **"Move to" select** | `move` | **New (FR-134).** Options come from `review.entries` — existing headings only. **Hidden when `review.entries` is empty**, which is every fallback case: there are no headings to move to |
 
 The Move list is populated from server state, never derived in the browser, so it can never offer a
-heading the server has retired. Headings render above their own bullets, using `entry_id`
+heading the server has retired. The moved bullet takes the destination's section (RI-4), so the
+section shown on the row changes with the move — the UI renders the server's response, it does not
+predict it. Headings render above their own bullets, using `entry_id`
 (US-RESUME-02 AC 1).
 
 ---
@@ -90,3 +92,5 @@ heading the server has retired. Headings render above their own bullets, using `
 | P-RPF-4 | A 422 on upload renders the server's message verbatim, never the uniform one |
 | P-RPF-5 | Every item is rendered under its own entry's heading, in server order |
 | P-RPF-6 | No contact field is ever sent to a parse or suggestion endpoint (NFR-106, UI side) |
+| P-RPF-7 | No section control renders on a bullet that has an `entry_id` (RI-4) |
+| P-RPF-8 | No "Move to" control renders when `review.entries` is empty |

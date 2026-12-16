@@ -122,7 +122,7 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-111 | Uploads shall be validated by both file extension and file signature (`%PDF` for PDF, ZIP header for DOCX). | tech-env §8 |
 | FR-112 | Uploads shall be rejected above 5 MB; PDFs shall be rejected above 4 pages. | tech-env §8 |
 | FR-113 | Pasted resume text shall be capped at 20,000 characters; JD text at 15,000; writing sample at 3,000. | tech-env §8 |
-| FR-114 | If extracted text is under 200 characters, the system shall reject the file as a likely scanned PDF and instruct the user to paste text instead. | tech-env §8 |
+| FR-114 | If text is under 200 characters, the system shall reject the input, **with a message matched to how it arrived**: an uploaded file is rejected as a likely scanned PDF and the user is told to paste text instead; **pasted text is rejected as too short to be a resume**. | tech-env §8, amended 2026-12-16 (Resume Pipeline FD review) |
 | FR-115 | Uploaded files shall be read into memory (`BytesIO`) and never written to disk or temp files. | tech-env §4, §7 |
 | FR-120 | The system shall parse the resume into `ResumeItem` records, each with a stable ID, a section label (`education`/`experience`/`project`/`skills`/`other`), text, **an entry identifier, and a heading/bullet discriminator** so each experience or project heading stays grouped with its own bullets (see §7.3). | tech-env §5, Foundation FD Q2 2026-12-16 |
 | FR-130 | **The user shall be able to correct the parsed item list before the JD step** — editing text, changing section labels, merging, splitting, deleting, **and moving a bullet to another entry (FR-134)**. | Q7 = A, amended 2026-12-16 |
@@ -883,3 +883,15 @@ to the text the user actually wrote. FR-134 reuses the retire-and-mint rule alre
 **Scope boundary**: creating a *new* heading by hand is out of MVP scope. A user whose resume has
 an entry the parser missed entirely must fix it by editing an existing heading's text. Recorded as
 a known limitation at the team's instruction.
+
+---
+
+### 2026-12-16 — Resume Pipeline Functional Design review (seventh change of the day)
+
+| # | Change | Requirements touched |
+|---|---|---|
+| 1 | **FR-114 now specifies two messages, one per input route.** The requirement said "reject the file as a likely scanned PDF and instruct the user to paste text instead". Applied to a short *paste*, that message tells the user to do the thing they have just done. The 200-character floor is unchanged; only the wording branches. | FR-114 |
+
+**Why this mattered**: FR-114's remedy is the useful half of the requirement — a user cannot tell
+from a PDF that it is a scan. Reusing that remedy on the paste route turned the one helpful message
+in the intake set into a contradiction.

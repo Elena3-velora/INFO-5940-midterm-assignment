@@ -17,24 +17,38 @@ All are `InvalidInputError` → **422**, and the message is shown verbatim (NFR-
 | V3 | Upload at most 5 MB | "That file is over 5 MB. Please upload a smaller file." |
 | V4 | PDF at most 4 pages | "That PDF is {n} pages. Please upload a resume of 4 pages or fewer." |
 | V5 | Pasted text at most 20,000 characters | "That's {n} characters, over the 20,000 limit. Please shorten it." |
-| V6 | Extracted text at least 200 characters | "We couldn't read any text from that file — it may be a scanned image. Please paste your resume text instead." |
+| V6a | **Uploaded file**: extracted text at least 200 characters | "We couldn't read any text from that file — it may be a scanned image. Please paste your resume text instead." |
+| V6b | **Pasted text**: at least 200 characters | "That's too short to be a resume. Please paste your full resume text." |
 
-V6 is the scanned-PDF case (FR-114) and names the remedy, because the user cannot tell from the
-file itself what went wrong.
+**V6 split in two, 2026-12-16 (team review).** V6a is the scanned-PDF case (FR-114) and names the
+remedy, because the user cannot tell from the file itself what went wrong. V6b is the same floor
+applied to a paste, and it needs its own message: telling someone who just pasted 40 characters to
+"paste your resume text instead" is advice they have already taken. FR-114 is amended to cover
+both wordings.
 
 **Never written to disk.** Content is read into `BytesIO` and stays in memory (FR-115, NFR-102).
 
 ---
 
-## 2. Section titles (Q1 addition, C4)
+## 2. Section titles (Q1 addition, C4 — CORRECTED 2026-12-16)
 
-A line the model reports as a section title is accepted as one **only if it looks like one**:
+A line the model reports as a section title is accepted **only if every one of its words is in the
+closed vocabulary**, and at least one is a section word. Comparison is on the lowercased,
+punctuation-stripped form.
 
-| Test | Reason |
+The first version tested "at most 5 words and no digit". The team named two lines that pass it and
+must not be titles:
+
+| Required test | Why it exists |
 |---|---|
-| At most 5 words | A title is a label, not a sentence |
-| No digit | "2021 - 2025" and "Analyst, 2024" are content |
-| Not empty after stripping punctuation | — |
+| **`Python, SQL`** is **not** a title | 2 words, no digit — the old test accepted it, and a wrong guess would have deleted the user's skills line |
+| **`Analyst Intern, Example Co`** is **not** a title | 4 words, no digit — the old test accepted it, and a wrong guess would have deleted a job heading |
+| `EDUCATION` is a title | — |
+| `Relevant Coursework` is a title | qualifier + section word |
+| `Awards and Honors` is a title | two section words joined by a qualifier |
+| `TECHNICAL SKILLS` is a title | — |
+
+Vocabulary in `business-logic-model.md` §2.1.
 
 A rejected title becomes an `other` item. **No line is ever dropped for failing this test** — the
 whole point of C4 is that a wrong guess costs a mis-sectioned item, never lost content.
@@ -42,12 +56,19 @@ whole point of C4 is that a wrong guess costs a mis-sectioned item, never lost c
 Section titles themselves are not `ResumeItem`s: they are the resume's own scaffolding, and
 re-emitting them would print each section header twice on export (FR-803 supplies its own).
 
----
-
 ## 3. Section labels (Q5 = A)
 
 The five labels in FR-120 are the output schema's enum, so the API rejects anything else before it
 reaches our code. There is no mapping layer, because there is nothing left to map.
+
+**Changing a label is constrained by RI-4** (every item sharing an `entry_id` shares a `section`),
+added 2026-12-16 at the team's direction:
+
+| Target | Behaviour |
+|---|---|
+| A heading | Changes the whole entry's section — the heading and all its bullets |
+| A bullet inside an entry | **Rejected 422** — "A bullet takes its section from its heading. Change the heading instead." The control is not offered either |
+| An entry-less item | Changes its own section; it shares an `entry_id` with nothing |
 
 An item's label is **independent of its ID prefix**. An item born `exp2.b3` whose label the user
 changes to `project` keeps that ID: IDs are immutable and never reused (Foundation Q1), so the
@@ -64,7 +85,8 @@ ID needs to know this.
 | The destination must be a live entry | 422 — "That heading no longer exists." |
 | Destination list contains only existing headings | Creating a heading is out of MVP scope |
 | Old ID retired, one new ID minted under the destination | Foundation `business-rules.md` §4 |
-| `text` and `section` unchanged by the move | A move relocates; it does not edit |
+| `text` unchanged by the move | A move relocates; it does not edit |
+| **`section` becomes the destination entry's section** | **RI-4.** Keeping the old section would break the model-list validator and P-ID-5 the moment the move committed (corrected 2026-12-16) |
 
 ---
 
@@ -78,3 +100,22 @@ No "thin parse" detection. Any threshold would be a number nobody can justify, a
 means rejecting a correct parse — a two-job resume legitimately has few items.
 
 When the Q2 fallback fired, the fallback message is shown **in addition**, not instead.
+
+---
+
+## 6. Endpoints (ADDED 2026-12-16, team review)
+
+| Method | Path | Effect on staleness |
+|---|---|---|
+| POST | `/api/sessions/{sid}/resume` | **Replaces** all items, retires every old ID, `mark_dependents_stale(changed="resume")` |
+| PATCH | `/api/sessions/{sid}/items` | Corrections (FR-130, FR-134) — `mark_dependents_stale(changed="resume")` |
+| PATCH | `/api/sessions/{sid}/contact` | **Nothing.** `ContactInfo` never reaches the LLM (NFR-106), so no generated result depends on it |
+
+A second upload is a replacement, not an append. Retiring the old IDs is what makes a stale
+citation from Units 2 or 3 fail FR-423 **loudly** rather than silently resolve to a bullet from a
+different resume.
+
+> **Ownership conflict — raised with the team 2026-12-16, not resolved here.**
+> `PATCH /api/sessions/{sid}/contact` is declared **Foundation-owned** in Foundation's
+> `business-logic-model.md` §7, but was never implemented in Unit 1 and was not recorded as a gap.
+> Its contract is specified above because the team asked for it; **who builds it is their call.**

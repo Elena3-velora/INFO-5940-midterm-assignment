@@ -53,14 +53,53 @@ silently fix a typo, and cannot smooth two bullets into one sentence.
 | C1 | Every line number is in range | that item is dropped; its lines go to the leftover set |
 | C2 | **Each line number is used at most once** (Q1 addition) | the later use is dropped; the line stays with its first item |
 | C3 | **An item's lines are consecutive** (Q1 addition) | the item is split at each gap |
-| C4 | A claimed section-title line **looks like one**: short and contains no digit (Q1 addition) | not a title; the line becomes an `other` item |
+| C4 | A claimed section-title line **is made only of section words** (§2.1) | not a title; the line becomes an `other` item |
 | C5 | **No line is lost**: every non-empty input line is in exactly one item or is a confirmed section title | every leftover line becomes its own `other` item |
 
 C5 is the one that makes the feature safe to ship. A grouping model that quietly omits a bullet
 produces a resume the user never notices is short.
 
-C4 is why a bad title guess cannot delete content: a line the model called a title but that does
-not look like one is kept as an `other` item rather than discarded.
+C4 is why a bad title guess cannot delete content: a line the model called a title but that is not
+one is kept as an `other` item rather than discarded.
+
+### 2.1 What counts as a section title (CORRECTED 2026-12-16, team review)
+
+The first version of C4 tested "at most 5 words and no digit". That was not enough, and the team
+named the counter-examples: **`Python, SQL`** (2 words, no digit) and
+**`Analyst Intern, Example Co`** (4 words, no digit) both passed it, so a wrong title guess would
+have deleted a skills line or a job heading.
+
+A line is a section title **only if every one of its words is in a closed vocabulary**, and at
+least one is a section word.
+
+```
+SECTION WORDS   education, experience, employment, history, projects, project, skills, skill,
+                leadership, activities, awards, honors, honours, certifications, certification,
+                publications, summary, objective, profile, interests, volunteer, volunteering,
+                research, coursework, languages, references, affiliations, training,
+                qualifications, achievements, extracurricular, involvement
+
+QUALIFIERS      relevant, selected, technical, professional, additional, other, core, key,
+                work, personal, academic, and
+```
+
+Comparison is on the lowercased, punctuation-stripped form, so `EDUCATION`, `Education:` and
+`education` are one entry.
+
+| Line | Verdict |
+|---|---|
+| `EDUCATION` | title |
+| `Relevant Coursework` | title — qualifier + section word |
+| `Awards and Honors` | title |
+| `TECHNICAL SKILLS` | title |
+| **`Python, SQL`** | **not a title** — neither word is in the vocabulary |
+| **`Analyst Intern, Example Co`** | **not a title** — `analyst` is not in the vocabulary |
+
+Both counter-examples are **required tests** (`business-rules.md` §2).
+
+The cost of a closed vocabulary is a resume with an unusual heading — "My Toolkit" — whose heading
+line becomes an `other` item the user re-labels. The cost of the open test was deleting the user's
+skills. That is not a close call.
 
 ### Text assembly (Q1 addition)
 
@@ -71,6 +110,30 @@ For each item, code joins its lines in order, and while doing so:
 - joins wrapped lines with a single space, collapsing runs of whitespace.
 
 Nothing else is altered. The result is still, character for character, the resume's own words.
+
+### 2.2 How entries are built (ADDED 2026-12-16, team review)
+
+The model returns `heading`/`bullet` flags but no `entry_id`: entries are derived by code, so the
+model cannot invent an entry that no heading introduces.
+
+```
+walk the accepted items in document order:
+  heading        -> open a NEW entry; mint its entry_id from the section prefix
+  bullet         -> belongs to the NEAREST HEADING ABOVE IT
+
+an entry ENDS at whichever comes first:
+  the next heading
+  a confirmed section title
+  a change of section
+```
+
+A bullet with **no heading above it** gets no `entry_id` and is an entry-less item (`skl1`,
+`oth3`), which `domain-entities.md` §7 already provides for. Every bullet in the Q2 fallback is
+entry-less by this rule, since the fallback produces no headings at all.
+
+"Change of section" is in the list because RI-4 requires every item sharing an `entry_id` to share
+a `section`. Without it, a bullet the model labelled `project` falling under an `experience`
+heading would produce an entry that violates RI-4 on construction.
 
 ---
 
@@ -107,8 +170,24 @@ move(item_id, to_entry_id):
   reject 422 if to_entry_id is not a live entry  "That heading no longer exists."
   new_id = session.next_bullet_id(to_entry_id)
   session.retire_ids(item_id)
-  the item is re-minted under to_entry_id, text and section unchanged
+  the item is re-minted under to_entry_id with:
+      text    unchanged
+      section = THE DESTINATION ENTRY'S SECTION        <- corrected 2026-12-16
 ```
+
+**The moved bullet takes the destination's section** (team review). The first version kept the
+bullet's own section, which breaks **RI-4** — `section` is identical for every item sharing an
+`entry_id` — and would have failed `domain-entities.md`'s model-list validator and property P-ID-5
+the moment the move committed. A move is a re-parenting, and in this model the parent owns the
+section.
+
+The same invariant constrains the `section` operation itself:
+
+| Target | Behaviour |
+|---|---|
+| A **heading** | Changes the section of **the whole entry** — the heading and every bullet under it |
+| A **bullet inside an entry** | **Cannot change section on its own.** The control is not offered; the server rejects it 422 |
+| An **entry-less item** (`skl1`, `oth3`) | Changes its own section freely — it shares an `entry_id` with nothing |
 
 The destination list offers **only headings that already exist**. Creating a heading by hand is
 out of MVP scope (FR-134, §5.5) — a known limitation, recorded at the team's instruction.
@@ -117,7 +196,45 @@ Every correction calls `session.mark_dependents_stale(changed="resume")`, per FR
 
 ---
 
-## 5. Testable properties (PBT-01)
+## 5. Re-submitting a resume, and saving contact details (ADDED 2026-12-16, team review)
+
+### Re-submission replaces everything
+
+A second `POST /api/sessions/{sid}/resume` is a **replacement, not an append**:
+
+```
+1. session.retire_ids(*[item.id for item in session.resume_items])   # RI-3
+2. session.resume_items = the newly parsed items
+3. session.contact = the newly extracted ContactInfo
+4. session.mark_dependents_stale(changed="resume")                   # FR-903
+```
+
+Step 1 is what keeps RI-3 true: the old IDs are gone and can never be reissued, so a match or
+suggestion from Units 2 and 3 that still cites `exp1.b2` fails FR-423 **loudly** instead of
+silently resolving to a bullet from a different resume. That is the whole purpose of the retired
+set.
+
+Step 4 marks matches, suggestions and the cover letter stale — only those that were generated
+(FR-903.2). The user is not blocked; they are told to regenerate.
+
+### Saving the contact panel marks nothing stale
+
+`ContactInfo` is never sent to the LLM (NFR-106), so no generated result depends on it. Saving it
+therefore calls **no** staleness method — the same reasoning as `set_current_step()` (FR-905).
+Routing it through staleness would invalidate the cover letter every time the user fixed a typo in
+their phone number.
+
+Export gating is unaffected: `export_block_reasons()` reads `contact.has_name` live, so clearing
+the name blocks export immediately without any flag.
+
+**Ownership note — needs a decision.** The endpoint is
+`PATCH /api/sessions/{sid}/contact`, and Foundation's `business-logic-model.md` §7 already
+declares it **Foundation-owned**. It was never implemented, and was not recorded as a gap. See
+the question raised with the team, 2026-12-16.
+
+---
+
+## 6. Testable properties (PBT-01)
 
 | ID | Property |
 |---|---|
@@ -128,3 +245,8 @@ Every correction calls `session.mark_dependents_stale(changed="resume")`, per FR
 | P-RP-5 | The fallback path produces one item per non-empty line, all `other`, in document order |
 | P-RP-6 | A move retires exactly one ID and mints exactly one, and never changes the item's text |
 | P-RP-7 | `parse_resume()` is never called with text containing any field returned by `extract_contact_block()` (NFR-106) |
+| P-RP-8 | A line is accepted as a section title only if every word is in the §2.1 vocabulary |
+| P-RP-9 | After any move, all items sharing an `entry_id` share a `section` (RI-4, P-ID-5) |
+| P-RP-10 | Every bullet with an `entry_id` has exactly one heading above it with that same `entry_id` (RI-2) |
+| P-RP-11 | After a re-submission, no live item ID is in the retired set and every former ID is (RI-3) |
+| P-RP-12 | Saving contact details changes no staleness flag |

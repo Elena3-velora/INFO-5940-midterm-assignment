@@ -189,9 +189,11 @@ correct.
 8. Given a bullet was grouped under the wrong heading, When I choose another heading from the
    "Move to" list, Then the bullet moves to that entry and the item list shows it there.
    *(FR-134, Resume Pipeline Functional Design, 2026-12-16)*
-9. Given automatic grouping failed and every line is listed under "other", When I use edit,
-   merge, split, delete and move, Then I can rebuild the grouping without re-uploading.
-   *(FR-120 fallback, Resume Pipeline Functional Design, 2026-12-16)*
+9. Given automatic grouping failed and every line is listed under "other", When I review the
+   list, Then I can edit, merge, split or delete every line, or go back and submit my resume
+   again. *(FR-120 fallback, Resume Pipeline Functional Design, 2026-12-16; corrected at the
+   team's review the same day — the first wording promised moving, but a fallback produces no
+   headings, so there is nothing to move to)*
 
 ---
 

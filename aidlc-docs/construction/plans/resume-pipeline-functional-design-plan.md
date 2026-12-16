@@ -326,3 +326,38 @@ Property-Based Testing is in **Partial** mode: PBT-02, 03, 07, 08, 09 enforced; 
 | PBT-09 Framework selection | **Compliant** | Hypothesis, already chosen project-wide; no CI in this project (NFR-508 is out of scope) |
 
 No blocking findings.
+
+---
+
+## 11. Corrections from the team's review — APPROVED 2026-12-16T19:06:02Z
+
+Stage approved with seven corrections. Each was checked against the approved documents first; none
+conflicts, and two are required consequences of invariants Foundation already specified.
+
+| # | Correction | Verdict |
+|---|---|---|
+| 1 | C4 still loses content — `Python, SQL` and `Analyst Intern, Example Co` both pass "≤5 words, no digit" | **Right, and the worse bug of the two reviews.** C4 now requires every word to be in a closed vocabulary. Both examples are required tests |
+| 2 | A moved bullet must take the destination's section; a heading's section change applies to its whole entry; a bullet cannot change section alone | **Right — RI-4.** `domain-entities.md` §7 enforces it with a model-list validator and property P-ID-5, so my version would have failed validation the moment a move committed |
+| 3 | State how entries are built | **Added** — §2.2: nearest heading above; an entry ends at the next heading, a section title, or a change of section |
+| 4 | AC 9 promises moving, but a fallback produces no headings | **Right.** Rewritten to edit/merge/split/delete or re-submit. The Move control is now hidden when `entries` is empty |
+| 5 | Specify resume replacement and the contact endpoint | **Added** — §5. Replacement retires every old ID (RI-3); saving contact marks nothing stale. **One ownership conflict raised, below** |
+| 6 | V6 talks about a file; a short paste needs its own message | **Right.** Split into V6a/V6b; FR-114 amended |
+| 7 | The upload file stays a `BytesIO`, never in the Pydantic model | **Agreed** — carried to the code plan, §12 |
+
+### Open question for the team (correction 5)
+
+`PATCH /api/sessions/{sid}/contact` is declared **Foundation-owned** in Foundation's
+`business-logic-model.md` §7. **It was never implemented in Unit 1, and was not recorded as a
+known gap** — the only routes that exist are `POST /api/sessions`, `GET /api/sessions/{sid}` and
+`PUT /api/sessions/{sid}/step`. Its contract is now specified here because the team asked for it,
+but **who builds it needs their decision**: add it to Foundation as a follow-up, or transfer
+ownership to Unit 5. Not resolved unilaterally, because it would move a route across a unit
+boundary that an approved document already drew.
+
+## 12. Carried to the Unit 5 code plan — not started
+
+| Item | Constraint |
+|---|---|
+| Upload transport (correction 7) | The file arrives as a multipart `UploadFile` and stays a `BytesIO`. **It never enters `ResumeUpload` or any other Pydantic model** (FR-115, NFR-102). To be stated plainly in the code plan so nobody "tidies" it into the model |
+| Required tests | `Python, SQL` and `Analyst Intern, Example Co` are not section titles (correction 1) |
+| Generators and shrinking | PBT-07 and PBT-08, deferred from §10 |

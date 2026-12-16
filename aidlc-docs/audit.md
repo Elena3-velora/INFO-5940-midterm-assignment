@@ -1867,3 +1867,59 @@ rules deferred to Code Generation. Resiliency Baseline remains opted out; its ru
 loaded. **No blocking findings.**
 
 ---
+
+## Resume Pipeline — Functional Design APPROVED with 7 corrections
+**Timestamp**: 2026-12-16T19:06:02Z
+**User Input**: "Approve the Unit 5 Functional Design with these corrections. If any correction conflicts with an approved document, stop and ask us.
+
+1. C4 can still lose content. "Python, SQL" and "Analyst Intern, Example Co" both have five words or fewer and no digit, so a wrong title guess would remove them. Accept a section title only if every word is in a fixed list of section words (education, experience, projects, skills and so on) or a short list of qualifiers (relevant, selected, technical, professional, additional, and). Keep every other line as an "other" item. Add both examples as required tests.
+2. A moved bullet must take the destination entry's section. Keeping its old section breaks RI-4. For the same reason, changing the section of a heading changes its whole entry, and a bullet inside an entry cannot change section on its own.
+3. State how entries are built: a bullet belongs to the nearest heading above it, and an entry ends at the next heading, section title or change of section.
+4. US-RESUME-02 AC 9 says grouping can be rebuilt by hand, but after a fallback there are no headings to move to. Change it to: the user can edit, merge, split or delete every line, or go back and submit again.
+5. Submitting a new resume replaces all items, retires their IDs and marks dependent results stale. Specify this, and the endpoint that saves the contact panel. Saving contact details marks nothing stale.
+6. V6 talks about a file. Pasted text under 200 characters needs its own message.
+7. We agree on the upload point: the file stays a BytesIO and never goes into the Pydantic model. State this in the code plan.
+
+Update the documents, log the approval and these corrections in audit.md, then commit and push. Do not start the code plan yet."
+**AI Response**: "All seven applied. One ownership conflict found and raised rather than resolved: PATCH /api/sessions/{sid}/contact is declared Foundation-owned and was never implemented. Code plan not started."
+**Context**: Construction / Unit 5 Resume Pipeline / Functional Design — APPROVED with corrections.
+
+### Verification of each correction against approved documents
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | **Confirmed, and the worse of the two reviews' findings.** `Python, SQL` (2 words) and `Analyst Intern, Example Co` (4 words) both pass "≤5 words, no digit" | My own C4 test, as written. A wrong title guess would have deleted a skills line or a job heading — the same class of bug as the Unit 1 contact extractor, reintroduced in a new place |
+| 2 | **Confirmed — RI-4**, `construction/foundation/functional-design/domain-entities.md` line 101: "`section` is identical for every item sharing an `entry_id`", enforced by a **model-list validator**, with property **P-ID-5** asserting it after any operation | My move kept the bullet's own section, so it would have failed validation on commit |
+| 3 | No conflict. Consistent with RI-2 (one heading per entry) and RI-4 | Added as §2.2 |
+| 4 | **Confirmed.** The Q2 fallback produces no headings at all, so `entries` is empty and there is nothing to move to. My AC 9 wording was unachievable | AC 9 rewritten; the Move control is now hidden when `entries` is empty (P-RPF-8) |
+| 5 | No conflict on behaviour. Replacement retiring IDs is required by **RI-3**; contact marking nothing stale follows from NFR-106 — no generated result depends on `ContactInfo` | **Ownership conflict raised, see below** |
+| 6 | Confirmed. FR-114's remedy ("paste text instead") is advice a paster has already taken | FR-114 amended; V6 split into V6a/V6b |
+| 7 | Agreed. Carried to the code plan, not acted on — the team said not to start it | Plan §12 |
+
+### Conflict raised, not resolved (correction 5)
+
+`PATCH /api/sessions/{sid}/contact` is declared **Foundation-owned** in Foundation's
+`business-logic-model.md` §7 (FR-133). **It was never implemented in Unit 1 and was not recorded
+as a known gap.** The routes that exist are `POST /api/sessions`, `GET /api/sessions/{sid}` and
+`PUT /api/sessions/{sid}/step`. Per the team's instruction to stop and ask on conflicts, the
+contract is specified in Unit 5's `business-rules.md` §6 but **ownership is left to the team**:
+add it to Foundation as a follow-up, or transfer it to Unit 5. Not decided unilaterally, because
+it moves a route across a boundary an approved document already drew.
+
+### Documents changed
+
+- `resume-pipeline/functional-design/business-logic-model.md` — §2.1 closed vocabulary, §2.2
+  entry construction, §4 move takes the destination's section + section-change rules, §5
+  re-submission and contact saving, properties P-RP-8 to P-RP-12
+- `resume-pipeline/functional-design/business-rules.md` — V6a/V6b, §2 rewritten with both
+  required tests, §3 RI-4 constraints, §4 move section rule, §6 endpoints
+- `resume-pipeline/functional-design/domain-entities.md` — `ContactUpdate`, RP-6, RP-7
+- `resume-pipeline/functional-design/frontend-components.md` — section control on headings and
+  entry-less items only, Move hidden when `entries` is empty, P-RPF-7, P-RPF-8
+- `requirements.md` — FR-114 amended; seventh revision entry of the day
+- `stories.md` — US-RESUME-02 AC 9 rewritten
+- `resume-pipeline-functional-design-plan.md` — §11 corrections, §12 items carried to the code plan
+
+**Code plan NOT started**, per instruction.
+
+---

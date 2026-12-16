@@ -27,6 +27,17 @@ class ResumeItemEdit(BaseModel):
 
 `move` and `to_entry_id` are new as of 2026-12-16 (Q4 = A, FR-134).
 
+```python
+class ContactUpdate(BaseModel):
+    """The contact panel's save payload (FR-133). Every field optional; `name` may be empty
+    while the user is still editing -- export gating reads it live, so no flag is needed."""
+    name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    location: str | None = None
+    links: list[str] | None = None
+```
+
 ---
 
 ## 2. The LLM output schema
@@ -79,3 +90,5 @@ UI offer a heading the server has retired.
 | RP-3 | `entries` contains exactly the live heading items, in document order |
 | RP-4 | `ResumeItemEdit.to_entry_id` is set if and only if `operation == "move"` |
 | RP-5 | `ResumeItemEdit.item_ids` has length 2+ for `merge`, exactly 1 otherwise |
+| RP-6 | `operation == "section"` targets a heading or an entry-less item, never a bullet with an `entry_id` (RI-4) |
+| RP-7 | `entries` is empty if and only if no heading item exists — so the UI can hide the Move control on exactly the fallback cases |
