@@ -17,6 +17,7 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
+from app.models.parsing import ParsedGrouping
 from app.models.resume import ItemKind, ResumeItem, Section
 
 # business-logic-model.md §2.1, verbatim.
@@ -112,8 +113,16 @@ def is_section_title(line: str) -> bool:
 
 
 def strip_bullet_mark(line: str) -> str:
-    """Remove one leading bullet mark or list number. Nothing else changes."""
-    return _BULLET_RE.sub("", line, count=1)
+    """Remove one leading bullet mark or list number. Nothing else changes.
+
+    A line that is NOTHING BUT a mark ("- ", "1. ") is returned unchanged.
+    Stripping it would leave empty text, which fails ResumeItem's RI-5 validator
+    at commit -- a 500 on a resume that happens to contain a stray bullet. The
+    mark is then that line's whole content; the user sees it and can delete it,
+    which is what C5 is for.
+    """
+    stripped = _BULLET_RE.sub("", line, count=1)
+    return line if not stripped.strip() else stripped
 
 
 def assemble_text(lines: list[str]) -> str:
@@ -232,3 +241,123 @@ def build_entries(items: list[AssembledItem], *, ids: SupportsIdAllocation) -> l
             )
 
     return built
+
+
+@dataclass(frozen=True)
+class CheckedGrouping:
+    """What survived C1-C5.
+
+    `from_model` and `from_leftover` are counted separately because §3 needs the
+    distinction: "no items at all, or every item dropped by C1-C3" is the
+    fallback condition, and C5 guarantees `items` is never empty for non-empty
+    input -- so a count of items could never express it.
+    """
+
+    items: list[AssembledItem]
+    from_model: int
+    from_leftover: int
+    titles: frozenset[int]
+
+
+def apply_checks(grouping: ParsedGrouping, lines: list[str]) -> CheckedGrouping:
+    """Run C1-C5 over the model's output (business-logic-model.md §2).
+
+    `lines` holds the non-empty resume lines in document order; line number `n`
+    is `lines[n - 1]`, matching the numbering the prompt sent.
+
+    | C1 | every line number in range     | the item is dropped, its lines go to leftover |
+    | C2 | each line used at most once    | the later use is dropped                      |
+    | C3 | an item's lines are consecutive| the item is split at each gap                 |
+    | C4 | a claimed title is in §2.1     | otherwise not a title; the line becomes other  |
+    | C5 | no line is lost                | every leftover line becomes its own other item |
+
+    C5 is the check that makes this feature safe to ship. A grouping model that
+    quietly omits a bullet produces a resume the user never notices is short.
+    """
+    in_range = range(1, len(lines) + 1)
+
+    # C4 first: a title is settled before items are read, so that a line can
+    # never be both a title and part of an item and break C5's "exactly one".
+    titles = frozenset(
+        n for n in grouping.section_title_lines if n in in_range and is_section_title(lines[n - 1])
+    )
+
+    claimed: set[int] = set(titles)
+    accepted: list[tuple[int, AssembledItem]] = []
+
+    for item in grouping.items:
+        # C1: one out-of-range number condemns the item -- a model that cannot
+        # count lines has not reliably grouped the ones it could.
+        if any(n not in in_range for n in item.lines):
+            continue
+
+        # C2: the line stays with its FIRST item; a later claim is dropped.
+        kept = sorted({n for n in item.lines if n not in claimed})
+        if not kept:
+            continue
+        claimed.update(kept)
+
+        # C3: split at each gap. A run of one line is still a run.
+        for run in _consecutive_runs(kept):
+            accepted.append(
+                (
+                    run[0],
+                    AssembledItem(
+                        text=assemble_text([lines[n - 1] for n in run]),
+                        section=item.section,
+                        kind=item.kind,
+                    ),
+                )
+            )
+
+    from_model = len(accepted)
+
+    # C5: nothing is lost. Every line no item claimed and no title consumed
+    # becomes its own `other` item, so the user sees it and can place it.
+    leftover = [n for n in in_range if n not in claimed]
+    for n in leftover:
+        accepted.append(
+            (n, AssembledItem(text=assemble_text([lines[n - 1]]), section="other", kind="bullet"))
+        )
+
+    accepted.sort(key=lambda pair: pair[0])
+    return CheckedGrouping(
+        items=_mark_section_titles(accepted, titles),
+        from_model=from_model,
+        from_leftover=len(leftover),
+        titles=titles,
+    )
+
+
+def _consecutive_runs(numbers: list[int]) -> list[list[int]]:
+    """Split a sorted list into maximal runs of consecutive integers (C3)."""
+    runs: list[list[int]] = []
+    for n in numbers:
+        if runs and n == runs[-1][-1] + 1:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    return runs
+
+
+def _mark_section_titles(
+    accepted: list[tuple[int, AssembledItem]], titles: frozenset[int]
+) -> list[AssembledItem]:
+    """Set `after_section_title` where a confirmed title sits above an item.
+
+    §2.2 ends an entry at a section title; this is how build_entries learns one
+    was there, without being given line numbers of its own.
+    """
+    marked: list[AssembledItem] = []
+    previous = 0
+    for first_line, item in accepted:
+        if any(previous < t < first_line for t in titles):
+            item = AssembledItem(
+                text=item.text,
+                section=item.section,
+                kind=item.kind,
+                after_section_title=True,
+            )
+        marked.append(item)
+        previous = first_line
+    return marked

@@ -166,23 +166,42 @@ belongs to the C1–C5 checks (Step 4), not here. The flag keeps the entry rules
 
 ### Step 4 — The five checks and text assembly
 
-- [ ] `backend/app/services/grouping.py` *(modify)* — `strip_bullet_mark(line)`,
-      `assemble_text(lines)`, `apply_checks(grouping, numbered_lines)` implementing C1–C5
+- [x] `backend/app/services/grouping.py` *(modify)* — `apply_checks(grouping, lines)`
+      implementing C1–C5, plus `CheckedGrouping`, `_consecutive_runs`, `_mark_section_titles`.
+      `strip_bullet_mark` and `assemble_text` landed in Step 3.
 
-**Tests** — `backend/tests/unit/test_grouping_checks.py`
-- [ ] C1 out-of-range line → item dropped, its lines go to the leftover set
-- [ ] C2 a line used twice → the later use dropped, the line stays with its first item
-- [ ] C3 non-consecutive lines → the item is split at each gap
-- [ ] C4 a non-vocabulary "title" becomes an `other` item, **never disappears**
-- [ ] **C5 no line lost** — every non-empty input line lands in exactly one item or a title
-- [ ] Bullet marks `• · - – — * ▪ ◦ 1. 1)` stripped from the first line only
-- [ ] Wrapped lines joined with a single space; internal whitespace collapsed
-- [ ] **P-RP-2 (property): item text is derivable from its source lines by bullet-strip and
+**Tests** — `backend/tests/unit/test_grouping_checks.py` — 22 tests
+- [x] C1 out-of-range line → item dropped, its lines go to the leftover set; 0 and negatives
+      are out of range
+- [x] C2 a line used twice → the later use dropped, the line stays with its first item
+- [x] C3 non-consecutive lines → the item is split at each gap, fragments keeping section and
+      kind; out-of-order numbers are sorted, not rejected
+- [x] C4 a non-vocabulary "title" becomes an `other` item, **never disappears**; a title is
+      settled *before* items are read, so no line is both
+- [x] **C5 no line lost** — every non-empty input line lands in exactly one item or a title
+- [x] Bullet marks `• · - – — * ▪ ◦ 1. 1)` stripped from the first line only
+- [x] Wrapped lines joined with a single space; internal whitespace collapsed
+- [x] **P-RP-2 (property): item text is derivable from its source lines by bullet-strip and
       whitespace-collapse alone — no other character differs** *(PBT-02 round-trip)*
-- [ ] **P-RP-1 (property): for arbitrary text and arbitrary model output, no line is lost**
+- [x] **P-RP-1 (property): for arbitrary text and arbitrary model output, no line is lost**
       *(PBT-03 invariant — the one that makes this feature safe to ship)*
-- [ ] P-RP-3, P-RP-4 as properties
-- [ ] P-RP-8: a line is a title only if §2.1 accepts it
+- [x] P-RP-3, P-RP-4 as properties
+- [x] P-RP-8: a line is a title only if §2.1 accepts it
+- [x] (property) item text is never empty — RI-5 at the point it would be violated
+
+**`CheckedGrouping` carries `from_model` and `from_leftover` separately.** §3's fallback
+condition is "no items at all, or every item dropped by C1–C3", and C5 guarantees `items` is
+never empty for non-empty input — so a count of items could never express it. Step 5 branches on
+`from_model == 0`.
+
+**One defect found and fixed — and the property that missed it widened.** A line that is nothing
+but a bullet mark (`"• "`, `"1. "`) assembled to empty text, which fails `ResumeItem`'s RI-5
+validator at commit: a 500 on a real resume containing a stray bullet line. 300 Hypothesis
+examples did not find it, because free text generates that exact shape essentially never.
+`strip_bullet_mark` now returns the line unchanged when stripping would empty it — the mark is
+then that line's whole content, and C5 means the user sees it and can delete it. The strategy now
+draws bullet marks explicitly, and there is a parametrised regression test. *A property is only
+as good as the inputs it actually reaches* — worth remembering for Units 2 and 3.
 
 *Covers*: business-logic-model.md §2, PBT-02, PBT-03.
 

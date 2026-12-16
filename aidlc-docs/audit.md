@@ -2054,3 +2054,15 @@ approves.
 **Context**: Step 3 of 14. Both required counter-examples from correction 1 of the Functional Design approval are now executable tests: `"Python, SQL"` and `"Analyst Intern, Example Co"` are each asserted not to be section titles, with the reason in the docstring — a line wrongly called a section title is removed from the resume, so accepting either would have deleted the user's skills line or a job heading. The test for "a title needs at least one section word" is asserted over *every* qualifier rather than the one example the plan named. Two design points, both recorded in the plan: `build_entries` takes a two-method `SupportsIdAllocation` Protocol rather than the session, so the entry rules are testable without one; and "a section title sits above this item" is carried as a flag on `AssembledItem` rather than a line number, keeping line arithmetic in Step 4's checks where it belongs.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 4 complete
+**Timestamp**: 2026-12-16T19:46:15Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 4 (the five deterministic checks) complete. `apply_checks()` implements C1–C5 with 22 tests including P-RP-1, P-RP-2, P-RP-3/4 and P-RP-8 as Hypothesis properties. **563 backend tests pass** (+27 since Step 3), ruff and mypy clean."
+**Context**: Step 4 of 14 — the PR-1 step: the LLM proposes, this code verifies. Two findings:
+
+1. **`CheckedGrouping` splits `from_model` from `from_leftover`.** §3's fallback condition is "no items at all, or every item dropped by C1–C3", but C5 guarantees `items` is never empty for non-empty input, so a count of items could not express it. Step 5 will branch on `from_model == 0`.
+
+2. **A defect my own property missed, and the lesson from it.** A line that is nothing but a bullet mark (`"• "`, `"1. "`) assembled to empty text, which fails `ResumeItem`'s RI-5 validator at commit — a 500 on a real resume containing a stray bullet line. 300 Hypothesis examples did not find it, because free text generates that exact shape essentially never; I found it by checking the boundary directly after the properties passed. `strip_bullet_mark` now returns the line unchanged where stripping would empty it, the strategy draws bullet marks explicitly, and there is a parametrised regression test. **A property is only as good as the inputs it actually reaches** — this is the same shape as the Unit 1 phone bug, where every test asserted a substring and so none could fail. Worth carrying into Units 2 and 3.
+
+---
