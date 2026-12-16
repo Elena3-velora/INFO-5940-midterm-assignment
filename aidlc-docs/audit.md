@@ -1357,3 +1357,42 @@ remains 24.
 NFR Design for Unit 1, executed once for all six units, per the 2026-12-16 workflow amendment.
 
 ---
+
+## CONSTRUCTION — NFR Design, Part 1 (plan + questions) — Unit 1, Foundation
+**Timestamp**: 2026-12-16T17:42:01Z
+**User Input**: *(no new input — continuing on the team's instruction in the NFR Requirements approval: "Then continue to NFR Design. Most patterns are already decided, so please ask only about choices that are still open.")*
+**AI Response**: "Created `construction/plans/foundation-nfr-design-plan.md`. Evaluated all five mandated question categories; four are settled by approved documents and are recorded with their sources. Two genuinely open choices are asked, each with a recommendation."
+
+**Category triage** (the rule file forbids skipping a category without justification):
+
+| Category | Status |
+|---|---|
+| Resilience | Settled — NFR-303/304/307/307.1/308/309/404; Resiliency Baseline declined |
+| Scalability | Settled, and deliberately absent — single-user local-only (NFR-201, NFR-401, NFR-405) |
+| Performance | Settled — NFR-401/404/405/406, NFR-306, the 150s client lock |
+| Security | **One open item** — session ID generation (Q1) |
+| Logical Components | **One open item** — server-side concurrency control (Q2) |
+
+**Q1 — session ID generation.** `domain-entities.md` §7 fixes every in-session ID scheme but not
+the session identifier; `session_id` is typed `str`. It is the product's only credential — no
+login, so holding the ID means holding the resume. Recommended `secrets.token_urlsafe(32)`.
+
+**Q2 — concurrent mutation of one session.** Found while re-reading the functional design against
+the NFRs: the request lock in `frontend-components.md` is client-side, so a second tab, a reload
+mid-call, or a double-submit bypasses it. Handlers are `async def` and LLM flows `await` for up to
+120s, so two mutations genuinely interleave. The invariants at risk are P-ID-1, P-ID-2 (the core
+PR-1 property) and FR-903's staleness flags — a lost update there means **stale content presented
+as fresh**, a truthfulness failure rather than a UX glitch. Recommended a per-session
+`asyncio.Lock` with 409 on contention; queuing was rejected because a waiter can outlive the 150s
+client lock.
+
+**Four design decisions taken without asking** (Standing Rule 4), recorded in the plan so they are
+visible at the gate: a single typed `log_event()` helper as the only logging call site (NFR-103);
+single uvicorn worker recorded as a load-bearing constraint, with `--reload` noted as
+session-destroying; the 120s deadline owned solely by `LLMClient.structured()`; error mapping
+unchanged from `services.md`.
+
+**Context**: CONSTRUCTION → NFR Design Part 1 complete. Awaiting answers to Q1 and Q2 before
+generating `nfr-design-patterns.md` and `logical-components.md`.
+
+---
