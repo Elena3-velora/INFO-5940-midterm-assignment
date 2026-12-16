@@ -4,11 +4,27 @@
 - **Project Name**: Storywell
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-22T23:06:02Z
-- **Current Stage**: INCEPTION PHASE COMPLETE — holding at the Milestone Boundary (mid-semester
-  milestone delivered 2026-11-22, ahead of the Nov 24, 2026 deadline). CONSTRUCTION PHASE has
-  NOT been entered. A future session should resume here and begin with Functional Design for
-  Unit 1 (Foundation) only when the user explicitly starts Construction for the final project.
+- **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
+  approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
+  released: the user explicitly started Construction for the final project on 2026-12-16.
+  **Next stage to execute**: Functional Design for Unit 1 (Foundation) — not yet started; the
+  resume point is Step 1 of `construction/functional-design.md`.
+- **Workflow amendment 2026-12-16**: NFR Requirements and NFR Design run **once**, inside
+  Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
+  PHASE checklist below and `execution-plan.md` → "Revision History".
 - **Rule Details Directory**: `.aidlc-rule-details/`
+
+## Standing Rules (Construction Phase)
+Adopted 2026-12-16T16:03:51Z at the user's instruction. These apply to **every stage of
+CONSTRUCTION**, in addition to the rules in CLAUDE.md and the stage rule files.
+
+1. **Document-change impact check**: Every time a document is updated, check whether the change
+   impacts `aidlc-docs/inception/requirements/requirements.md` and/or
+   `aidlc-docs/inception/user-stories/stories.md`. If it does, **prompt the user** before
+   proceeding. Record the assessment (impact / no impact, with rationale) in `audit.md`.
+2. **Design-decision documentation**: When a design decision is made during Code Generation,
+   the documentation must be updated to reflect that decision **before proceeding** with
+   further code. No undocumented design decisions may be carried forward.
 
 ## Workspace State
 - **Existing Code**: No
@@ -33,10 +49,11 @@ Ownership of the five feature slices is deferred to Units Generation.
 - **Mid-semester milestone (Nov 24, 2026)**: INCEPTION phase only, through Units Generation.
 - **Final project (Dec 16, 2026)**: CONSTRUCTION phase (per-unit Functional Design → Code
   Generation, then Build and Test).
-- **CRITICAL**: This workflow must **stop after Units Generation is approved** and must NOT
-  automatically proceed into the CONSTRUCTION phase. Construction begins later, in a separate
-  session for the final project, started deliberately by the user. See
-  `aidlc-docs/inception/plans/execution-plan.md` "Milestone Boundary" section.
+- **Milestone Boundary — RELEASED 2026-12-16**: The boundary required this workflow to stop
+  after Units Generation was approved and not automatically enter CONSTRUCTION. That condition
+  has been satisfied: Units Generation was approved 2026-11-22, the session stopped there, and
+  the user deliberately started Construction in a new session on 2026-12-16 for the final
+  project. See `aidlc-docs/inception/plans/execution-plan.md` "Milestone Boundary" section.
 - Units Generation must size the five feature slices so three developers can each build
   their slice in about three weeks.
 
@@ -57,6 +74,13 @@ Ownership of the five feature slices is deferred to Units Generation.
 | Security Baseline | Yes | Scoped to local single-user deployment | Requirements Analysis | Yes |
 | Resiliency Baseline | No | — | Requirements Analysis | No (never loaded — opted out) |
 | Property-Based Testing | Yes | Partial | Requirements Analysis | Yes |
+
+**Enforcement after the 2026-12-16 amendment**: both enabled extensions remain **fully
+enforced**. Their rules attach to stages that still run per unit (Functional Design, Code
+Generation, Build and Test), so Units 2 to 6 keep two enforcement gates each instead of four.
+Only PBT-09 (framework selection) attaches to a now-once-only stage, and it is a project-level
+decision (Hypothesis with pytest) already fixed in `requirements.md` §8.2. Per-rule mapping:
+`execution-plan.md` → "Extension Enforcement Map After the 2026-12-16 Amendment".
 
 ### Security Baseline — Rule Scope
 User opted in with per-rule scoping for a local-only, single-user app bound to `127.0.0.1`
@@ -143,19 +167,39 @@ stage; each skip is logged in `audit.md` per the conditional-enforcement require
 **INCEPTION PHASE: ALL STAGES COMPLETE.** Mid-semester milestone delivered 2026-11-22.
 
 ### CONSTRUCTION PHASE
-**NOT STARTED.** Per the Milestone Boundary (`execution-plan.md`), this phase is deliberately
-not entered in this session. It is documented below for the final project (due Dec 16, 2026)
-to resume from. Begin here only when the user explicitly starts Construction in a new session.
+**IN PROGRESS — entered 2026-12-16** (final project). Stage structure **amended 2026-12-16**:
+NFR Requirements and NFR Design execute **once, inside Unit 1 (Foundation)**; Units 2 to 6 run
+only Functional Design and Code Generation, reusing Unit 1's NFR artifacts. See
+`execution-plan.md` → "Revision History" → 2026-12-16 for the full impact assessment, the
+mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 
-*(Per-unit loop; one pass per unit, across the 6 units from `unit-of-work.md`: Foundation,
-JD & Matching, Suggestions & Verification, Cover Letter, Resume Pipeline, Export)*
-- [ ] Functional Design — **EXECUTE** (recommended, per unit)
-- [ ] NFR Requirements — **EXECUTE** (recommended, per unit)
-- [ ] NFR Design — **EXECUTE** (recommended, per unit)
-- [ ] Infrastructure Design — **SKIP** (recommended — no cloud/infra; local-only per
+#### Unit 1: Foundation (owner: Linghui Zhou) — NFR stages run here, once
+- [ ] Functional Design — **EXECUTE**
+- [ ] NFR Requirements — **EXECUTE ONCE** (covers all six units; must include the three
+      Cross-Unit NFR Constraints from execution-plan.md)
+- [ ] NFR Design — **EXECUTE ONCE** (covers all six units; patterns stated as a binding
+      contract inherited by Units 2 to 6)
+- [ ] Infrastructure Design — **SKIP** (no cloud/infra; local-only per
       technical-environment.md)
-- [ ] Code Generation — EXECUTE (always, per unit)
-- [ ] Build and Test — EXECUTE (always, after all units complete)
+- [ ] Code Generation — EXECUTE (Part 1 Planning, Part 2 Generation)
+
+#### Units 2 to 6 — Functional Design and Code Generation only
+*(NFR Requirements and NFR Design: **SKIPPED per the 2026-12-16 amendment** — these units read
+`aidlc-docs/construction/foundation/nfr-requirements/` and
+`aidlc-docs/construction/foundation/nfr-design/`. Infrastructure Design: SKIP, as above.)*
+
+- [ ] Unit 2 — JD & Matching (Xinyi Wang): Functional Design, Code Generation
+- [ ] Unit 3 — Suggestions & Verification (Xinyi Wang): Functional Design, Code Generation
+- [ ] Unit 4 — Cover Letter (Linghui Zhou): Functional Design, Code Generation
+- [ ] Unit 5 — Resume Pipeline (Linghui Zhou): Functional Design, Code Generation
+- [ ] Unit 6 — Export (Yunzhu Qiu): Functional Design, Code Generation
+
+#### After all six units
+- [ ] Build and Test — EXECUTE (always, one shared pass)
+
+**Current resume point**: Functional Design for Unit 1 (Foundation), at Step 1 of
+`construction/functional-design.md`. `aidlc-docs/construction/` contains only an empty
+`plans/` directory; no Construction artifacts exist yet.
 
 ### OPERATIONS PHASE
 - [ ] Operations — PLACEHOLDER
