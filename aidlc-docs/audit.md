@@ -897,3 +897,113 @@ in `requirements.md` §6 rather than only in `nfr-requirements.md` will be asses
 prompted when the answers arrive.
 
 ---
+
+## NFR Requirements (Unit 1 — Foundation, all six units): Answers and Artifacts
+**Timestamp**: 2026-12-16T17:20:07Z *(read from `date -u` per Standing Rule 3)*
+**User Input**: "Q1: D. Use one total deadline of 120 seconds for structured(), including any retry and delay, and raise the client timeout from 90 to 150 seconds. With option A plus a retry, two 60-second attempts exceed the 90-second client timeout, so the browser would give up first. High-effort calls on a long resume may also need more than 60 seconds. We approve updating frontend-components.md.
+Q2: B. One call per flow is faster and avoids rate limits. No unit may fan out per item without changing this contract.
+Q3: A, with two conditions. Set max_retries=0 on the AsyncAnthropic client, because the SDK already retries twice by default and would stack with ours. Do not retry timeouts. In the SDK, APITimeoutError is a subclass of APIConnectionError, so exclude it explicitly. Retry only if enough of the 120-second deadline remains.
+Q4: B. Keep 16,000 for every call, as one named constant. On claude-opus-5-5 thinking is always on and counts toward max_tokens, so 4,000 could cut off a high-effort cover letter before it finishes.
+Q5: B. These basics cost little and our normal frontend tests can check them.
+
+Before Build and Test, we will time every LLM flow with the real API. If a flow is too slow, we will decide then whether to lower its effort or switch LLM_MODEL.
+If nothing conflicts, please write the NFR Requirements documents."
+**AI Response**: "Verified four technical claims in the answers against primary sources before
+using them — all four correct. Generated `nfr-requirements.md` and `tech-stack-decisions.md`.
+Applied the approved `frontend-components.md` timeout change (90s → 150s). Raised NFR-309
+(refusal fallback) for decision at the approval gate. Presented the standardized 2-option
+completion message."
+**Context**: CONSTRUCTION → NFR Requirements (Unit 1, **executed once for all six units**),
+Steps 5 to 7 complete. Plan Steps E to I marked [x].
+
+### Answer validation
+
+No answer was vague; no two answers contradict each other.
+
+**Q1 = D corrected an inconsistency in the plan itself.** The plan recommended a 60-second
+per-call timeout (Q1 = A) **and** a retry (Q3 = A). Together those are two 60-second attempts
+plus a 2-second delay = 122 seconds, which exceeds the 90-second client timeout the Functional
+Design had already specified — the browser would have abandoned a request the server was still
+working on and still being billed for. The team caught it. A single total deadline removes the
+class of error rather than re-tuning numbers.
+
+### Claims verified against primary sources
+
+The answers to Q3 and Q4 rest on four factual claims about the SDK and the model. Each was
+checked before being written into a contract binding on six units. **All four correct.**
+
+| # | Claim | Source checked | Result |
+|---|---|---|---|
+| 1 | SDK `max_retries` defaults to **2** and retries **timeouts** too | SDK client-config reference | **Confirmed.** Worst case is `timeout × (max_retries + 1)` = 360s at a 120s deadline — three times the budget. `max_retries=0` is mandatory, not stylistic |
+| 2 | `APITimeoutError` is a **subclass of** `APIConnectionError` | `anthropic-sdk-python`, `src/anthropic/_exceptions.py` | **Confirmed.** `APITimeoutError → APIConnectionError → APIError → AnthropicError`. A "retry on connection errors" predicate silently catches timeouts; the subclass clause must come **first** |
+| 3 | On `claude-opus-5-5` thinking is **always on** and **counts toward `max_tokens`** | Claude Opus 5.5 model docs and migration guide | **Confirmed.** `{type: "disabled"}` and `budget_tokens` both 400 at every effort level; thinking counts toward `max_tokens` even though its text is not returned under the default `display`. A 4,000 cover-letter ceiling would truncate mid-sentence |
+| 4 | `client.messages.parse(..., output_format=Model)` is current, not deprecated | Anthropic Python SDK structured-output reference | **Confirmed.** The deprecation applies to `output_format` on `messages.create()`, which this project does not use. `technical-environment.md` §9 is correct and needs no change |
+
+Claim 4 was checked on my own initiative, not the team's: the overview docs describe
+`output_format` as deprecated, which could have been read as invalidating tech-env §9 and
+NFR-302. It does not. Recorded so the same false alarm is not raised in a later unit.
+
+**Two of the team's three claims corrected recommendations that would otherwise have shipped** —
+the 60-second timeout and the 4,000-token cover-letter ceiling.
+
+### Additional finding of my own
+
+**On `claude-opus-5-5` the default `effort` is `medium`**, where Claude Opus 5 defaulted to
+`high`. NFR-306 requires `high` for rewriting and cover letters, so those two call sites must
+set it explicitly or they silently run a level below the requirement. Stated in Cross-Unit NFR
+Constraint 1's per-call table.
+
+### NFR-309 raised for decision at the approval gate
+
+`claude-opus-5-5` can decline a request through its safety classifiers (HTTP 200,
+`stop_reason: "refusal"`, categories including `bio` and `cyber`). NFR-303 makes that a
+terminal failure and NFR-307 correctly never retries it. **For a student whose resume describes
+biosecurity lab work, penetration-testing coursework, or security research, the product is
+therefore a dead end**: every attempt returns the same "could not generate, please retry" and
+retrying never works. Server-side refusal fallback (`fallbacks="default"`) routes such a request
+to another model instead of failing. Unsettled by every approved document, so **reported rather
+than decided** — `nfr-requirements.md` §6. Recommendation: adopt.
+
+### Standing Rule 1 assessment — PROMPT ISSUED
+
+**`requirements.md` §6 is impacted.** This stage adds 9 NFRs (NFR-307, 308, 404, 405, 406,
+801, 802, 803, and pending NFR-309) that currently live only in
+`construction/foundation/nfr-requirements/nfr-requirements.md`. Because the NFR stages were
+consolidated, that file is the binding contract for all six units, so the requirements are in
+force either way — the question is whether `requirements.md` §6 should also carry them as the
+single inventory. **Prompted at the approval gate.** `stories.md` is **not** impacted: no story
+text or acceptance criterion changes.
+
+### Extension compliance
+
+**Security Baseline**
+
+| Rule | Status | Rationale |
+|---|---|---|
+| SECURITY-05 Input validation | **Compliant** | Cross-Unit Constraint 2 states it as a 5-point contract binding on Units 2 to 6, including FastAPI's own `RequestValidationError` |
+| SECURITY-09 Hardening | **Compliant** | No new failure path exposes a trace, path or framework version; every terminal path returns the uniform message |
+| SECURITY-10 Dependency pinning | **Compliant** | `uv.lock` and `package-lock.json` recorded as committed (NFR-604); **no new dependency added by this stage** |
+| SECURITY-11 Secure design | **Compliant** | `max_tokens` is explicitly **not** relied on as a containment control (§3); containment rests on NFR-206 XML wrapping, NFR-302 schema validation and `app/verification/`. The trade is recorded rather than implicit |
+| SECURITY-12 Credentials | **Compliant** | Config surface documents `ANTHROPIC_API_KEY` as git-ignored, never logged, never returned; both local auth paths keep the key out of the repository |
+| SECURITY-03 Logging | **Compliant** | No new log surface; retry and timeout paths log by session ID and error class only |
+| SECURITY-13, 15 | **Compliant** | Pydantic-only deserialization; every external call has explicit error handling and fails closed (NFR-304) |
+| SECURITY-01, 02, 06, 07, 14 | **N/A** | No data store, cloud network, IAM, or production deployment — as scoped at Requirements Analysis |
+
+**Property-Based Testing (Partial — PBT-02, 03, 07, 08, 09 enforced)**
+
+| Rule | Status | Rationale |
+|---|---|---|
+| PBT-02 Structure | **Compliant** | All 10 new properties stated as universally-quantified claims over generated failure sequences |
+| PBT-03 Invariants | **Compliant** | P-NFR-1 to P-NFR-6 bound attempt counts and elapsed time for every failure class; P-NFR-3 targets the `APITimeoutError` subclass trap specifically, which no example test would catch unless written for it |
+| PBT-07 Generators | **Compliant** | Generator needs named: failure-class sequences, remaining-deadline values, item-count ranges per flow |
+| PBT-08 Shrinking | **Compliant** | Unchanged from the Requirements Analysis resolution; CI sub-requirement waived with documented justification (NFR-508) |
+| PBT-09 Framework | **Compliant** | Hypothesis with pytest, recorded in `tech-stack-decisions.md` §2 with its PBT-09 source |
+| PBT-01, 04, 05, 06, 10 | **Advisory** | Partial mode; PBT-01 satisfied anyway |
+
+**Resiliency Baseline**: **Skipped** — opted out at Requirements Analysis, rules file never
+loaded. Explicitly re-confirmed this stage: NFR-307's single retry is **not** an adoption of the
+extension, and `nfr-requirements.md` §2 records that so a later reader cannot mistake it for one.
+
+**No blocking findings.**
+
+---

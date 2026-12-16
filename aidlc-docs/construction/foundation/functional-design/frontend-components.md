@@ -158,7 +158,7 @@ contract, and it is what guarantees every step behaves identically on failure:
 ```
 onMutate(fn):
   1. dispatch 'generation-started'            -> locks edits and navigation
-  2. start a 90s timeout
+  2. start a 150s timeout  # NFR-404, raised from 90s on 2026-12-16
   3. await fn()
   4. on success: GET session, dispatch 'session-loaded'
   5. on LLMError or timeout: dispatch 'generation-failed', show the uniform message
@@ -169,8 +169,12 @@ onMutate(fn):
 ### Locking (team addition)
 
 While `busy` is true: every input is disabled, Back and Next are disabled, and a non-blocking
-overlay reports progress. **A 90-second client timeout always releases the lock**, so a stalled
-request can never leave the user stuck with a frozen wizard and no way out. A timeout is
+overlay reports progress. **A 150-second client timeout always releases the lock**, so a stalled
+request can never leave the user stuck with a frozen wizard and no way out. *(Raised from 90 to
+150 seconds on 2026-12-16 by NFR-404: the server's total deadline is 120 seconds including its
+one retry, and the client's limit must sit above it so the server always fails first and the
+user always sees the server's message rather than a browser-side guess. At 90 seconds the
+browser would have abandoned a request the server was still working on.)* A timeout is
 presented exactly like an LLM failure — from the user's side they are the same event.
 
 ### Why the shell owns this

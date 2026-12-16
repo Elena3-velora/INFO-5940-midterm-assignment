@@ -201,8 +201,9 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 #### Unit 1: Foundation (owner: Linghui Zhou) — build 1 of 6; NFR stages run here, once
 - [x] Functional Design — **COMPLETE AND APPROVED 2026-12-16T17:07:53Z** (4 artifacts,
       49 testable properties; 11 design questions + 3 clarifications answered)
-- [ ] NFR Requirements — **EXECUTE ONCE** (covers all six units; must include the three
-      Cross-Unit NFR Constraints from execution-plan.md)
+- [x] NFR Requirements — **COMPLETE 2026-12-16**, awaiting approval (executed once for all six
+      units; 9 new NFRs, all three Cross-Unit NFR Constraints stated, 40 inherited NFRs
+      re-validated, 4 SDK/model claims verified against primary sources)
 - [ ] NFR Design — **EXECUTE ONCE** (covers all six units; patterns stated as a binding
       contract inherited by Units 2 to 6)
 - [ ] Infrastructure Design — **SKIP** (no cloud/infra; local-only per
@@ -226,9 +227,26 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: **NFR Requirements for Unit 1 — executed once, covering all six
-units**, including the three Cross-Unit NFR Constraints from `execution-plan.md`. Functional
-Design for Unit 1 was **APPROVED 2026-12-16T17:07:53Z**.
+**Current resume point**: **NFR Requirements for Unit 1 is COMPLETE** and awaiting approval
+(2-option completion message presented 2026-12-16). Next stage on approval: **NFR Design for
+Unit 1 — also executed once, covering all six units**. Functional Design for Unit 1 was
+**APPROVED 2026-12-16T17:07:53Z**.
+
+- `construction/plans/foundation-nfr-requirements-plan.md` — Steps A to I complete. Six of the
+  rule file's eight NFR categories were already settled by approved documents and were recorded
+  with their sources rather than asked (Standing Rule 4); five open questions answered.
+- `construction/foundation/nfr-requirements/` — `nfr-requirements.md` (9 new NFRs + the three
+  Cross-Unit NFR Constraints + re-validation of all 40 inherited NFRs) and
+  `tech-stack-decisions.md`.
+- `frontend-components.md` updated: client request timeout **90s → 150s** (NFR-404), approved by
+  the team in their Q1 answer.
+
+**Open decision at the NFR Requirements approval gate**: **NFR-309 — server-side refusal
+fallback.** `claude-opus-5-5` can decline via safety classifiers (`bio`, `cyber`, and others);
+NFR-303 makes that a terminal failure and NFR-307 correctly never retries it, so a student whose
+resume describes biosecurity or security work currently cannot use the product at all and is
+told only "could not generate, please retry". Recommended: adopt. Unsettled by every approved
+document — see `nfr-requirements.md` §6.
 
 - `construction/plans/foundation-functional-design-plan.md` — Steps A to L complete. All 11 live
   questions answered; Question 2 was **reinstated** by the team after being withdrawn, because

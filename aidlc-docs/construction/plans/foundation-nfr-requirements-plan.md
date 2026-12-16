@@ -47,15 +47,19 @@
       (Standing Rule 4) and record **where** each is settled
 - [x] C. Generate questions **only** for genuinely open decisions, each with a recommendation
 - [x] D. Store this plan with embedded `[Answer]:` tags
-- [ ] E. Collect answers and validate for vagueness or contradiction; create a clarification
-      questions file if any ambiguity appears
-- [ ] F. Generate `aidlc-docs/construction/foundation/nfr-requirements/nfr-requirements.md` —
+- [x] E. Collect answers and validate for vagueness or contradiction; create a clarification
+      questions file if any ambiguity appears — **COMPLETE 2026-12-16**. All five answered; none
+      vague; none contradicting each other. **Q1 was answered D, correcting an inconsistency
+      between the plan's own Q1 and Q3 recommendations.** Four technical claims in the answers
+      were verified against primary sources before use — all four correct. No clarification file
+      needed.
+- [x] F. Generate `aidlc-docs/construction/foundation/nfr-requirements/nfr-requirements.md` —
       the six-unit NFR contract, including the three Cross-Unit NFR Constraints
-- [ ] G. Generate `aidlc-docs/construction/foundation/nfr-requirements/tech-stack-decisions.md`
+- [x] G. Generate `aidlc-docs/construction/foundation/nfr-requirements/tech-stack-decisions.md`
       — every stack choice with its source and its rationale
-- [ ] H. Evaluate Security Baseline and PBT compliance for this stage; record
-      compliant / non-compliant / N/A per rule with rationale
-- [ ] I. Present the standardized 2-option completion message and wait for explicit approval
+- [x] H. Evaluate Security Baseline and PBT compliance for this stage; record
+      compliant / non-compliant / N/A per rule with rationale — see `audit.md`
+- [x] I. Present the standardized 2-option completion message and wait for explicit approval
 - [ ] J. Log approval in `audit.md` (timestamp read from `date -u`); mark NFR Requirements
       complete in `aidlc-state.md`
 
