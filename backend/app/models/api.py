@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.matching import ConfirmedFact, RequirementMatch
-from app.models.resume import ContactInfo, EntryRef, ResumeItem
+from app.models.resume import ContactInfo, EntryRef, ResumeItem, Section
 from app.models.suggestions import StyleChoice, Suggestion
 
 
@@ -67,9 +67,46 @@ class SetStepRequest(BaseModel):
 
 
 class ResumeItemEdit(BaseModel):
-    op: Literal["edit", "merge", "split", "delete"]
-    item_ids: list[str]
+    """One correction to the parsed item list (FR-130, FR-134).
+
+    EXTENDED IN PLACE 2026-12-16 (Unit 5 code generation). Foundation shipped a
+    stub with `op` and four operations; the approved Resume Pipeline
+    `domain-entities.md` specifies `operation` with six, adding `section` and
+    `move`. Nothing called the stub -- Unit 5 is its first caller -- so this is
+    the model taking the shape its own design already declared, not a breaking
+    change. The field is `operation` because that is what the approved document
+    says; `op` was never specified in any Foundation document.
+    """
+
+    operation: Literal["edit", "section", "merge", "split", "delete", "move"]
+    #: merge takes 2 or more; every other operation takes exactly one.
+    item_ids: list[str] = Field(min_length=1)
+    #: edit -> the new text.
     text: str | None = None
+    #: split -> the fragments, in document order.
+    texts: list[str] | None = None
+    section: Section | None = None
+    #: move only (FR-134).
+    to_entry_id: str | None = None
+
+    @model_validator(mode="after")
+    def _shape_matches_operation(self) -> ResumeItemEdit:
+        # RP-4 / RP-5. Enforced on the model so a malformed edit is a 422 from the
+        # schema rather than a surprise part-way through a mutation.
+        if (self.operation == "move") != (self.to_entry_id is not None):
+            raise ValueError("to_entry_id is set if and only if operation is 'move' (RP-4)")
+        if self.operation == "merge":
+            if len(self.item_ids) < 2:
+                raise ValueError("merge needs at least two item_ids (RP-5)")
+        elif len(self.item_ids) != 1:
+            raise ValueError(f"{self.operation} takes exactly one item_id (RP-5)")
+        if self.operation == "edit" and not self.text:
+            raise ValueError("edit needs text")
+        if self.operation == "split" and not self.texts:
+            raise ValueError("split needs texts")
+        if self.operation == "section" and self.section is None:
+            raise ValueError("section needs a section")
+        return self
 
 
 class RequirementEdit(BaseModel):
