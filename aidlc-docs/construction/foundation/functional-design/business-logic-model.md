@@ -62,6 +62,26 @@ expire_inactive()              -> sweep the dict, evict every lapsed session
 `expire_inactive()` is called at the start of every `create()` and every `get()`. There is **no
 background task**.
 
+### `set_current_step()` — added 2026-12-16 (FR-905)
+
+`current_step` was declared on `SessionState` and returned by `GET`, but **nothing ever wrote
+it**. The field would have stayed at 1 for the whole session, so a reload on step 7 returned the
+user to step 1 with their data intact but their position lost. The team caught this reading the
+code plan against the design.
+
+```python
+def set_current_step(self, step: int) -> None:
+    if not 1 <= step <= 9:                 # FR-902 — nine steps
+        raise InvalidInputError(...)
+    self.current_step = step
+    # deliberately NOT mark_dependents_stale(): navigation is not a content change
+```
+
+**The omission of staleness marking is the requirement, not an oversight** (FR-905). Routing
+navigation through `mark_dependents_stale()` would invalidate matches, suggestions and the cover
+letter every time the user pressed Back — precisely inverting FR-903, which exists to catch
+*content* changes. A test asserts that `set_current_step()` leaves every flag untouched.
+
 ```python
 class SessionStore:
     def __init__(self, clock: Callable[[], datetime] = _utcnow) -> None: ...

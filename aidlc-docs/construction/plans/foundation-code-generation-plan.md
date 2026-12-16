@@ -62,10 +62,15 @@ event loop (6 and 11) use `pytest-asyncio`, already in the toolchain
 ### Step 1 — Project structure and toolchain
 
 - [ ] `backend/pyproject.toml` — `fastapi`, `uvicorn`, `pydantic>=2`, `anthropic`, `pdfplumber`,
-      `python-docx`, `fpdf2`, `python-multipart`; dev: `pytest`, `pytest-asyncio`, `pytest-cov`,
-      `hypothesis`, `ruff`, `mypy`. Pinned via `uv.lock` (NFR-604, SECURITY-10)
-- [ ] `backend/.env.example` — `ANTHROPIC_API_KEY=` and `LLM_MODEL=claude-opus-5-5`, **both
-      empty/default; no real key** (NFR-205, SECURITY-12)
+      `python-docx`, `fpdf2`, `python-multipart`, **`python-dotenv`**; dev: `pytest`,
+      `pytest-asyncio`, `pytest-cov`, `hypothesis`, `ruff`, `mypy`, **`httpx`** (FastAPI's
+      `TestClient` requires it — without it every API test errors on import). Pinned via
+      `uv.lock` (NFR-604, SECURITY-10)
+- [ ] `backend/.env.example` — `ANTHROPIC_API_KEY=` and `LLM_MODEL=claude-opus-5-5`, **the key
+      value empty; no real key in any file, document, or commit** (NFR-205, SECURITY-12)
+- [ ] `backend/.env` is the **single documented way** to supply the key (team direction
+      2026-12-16). `config.py` loads it via `python-dotenv`. The README documents this one path
+      and no alternative, so there is nothing to choose between
 - [ ] `.gitignore` — `backend/.env`, `__pycache__/`, `.venv/`, `node_modules/`, `dist/`
 - [ ] `backend/app/__init__.py`, `backend/app/config.py` — `settings` from env with defaults
 - [ ] `backend/tests/{__init__.py,conftest.py}`, `backend/tests/{unit,api,fixtures,eval}/`
@@ -92,12 +97,12 @@ pass on an empty package.
 **Tests** — `backend/tests/unit/test_models.py`
 - [ ] Round-trip property for every model: `Model(**m.model_dump()) == m` (**PBT-02**)
 - [ ] `RequirementMatch`: `found` ⇒ non-empty `evidence_ids`; `not_found` ⇒ empty (FR-222/223)
-- [ ] `Suggestion`: empty `source_ids` rejected (FR-424)
+- [ ] `Suggestion`: empty `source_ids` rejected (**FR-423**)
 - [ ] `ResumeItem`: exactly one heading per `entry_id` (RI-2); shared `section` (RI-4)
 - [ ] `SessionStateResponse` **excludes** `writing_sample` — asserted on the field set (NFR-101)
 - [ ] `ContactInfo`: `name` may be `""` while editing (FR-133)
 
-*Covers*: FR-222, FR-223, FR-424, FR-132, FR-133, §7.3, §7.4, RI-2, RI-4, PBT-02, PBT-07.
+*Covers*: FR-222, FR-223, **FR-423**, FR-132, FR-133, §7.3, §7.4, RI-2, RI-4, PBT-02, PBT-07.
 
 ---
 
@@ -146,7 +151,8 @@ wraps.
 
 Methods, from `component-methods.md`: `create()`, `get()`, `expire_inactive()`,
 **`get_with_lock()`**, `mark_dependents_stale(*, changed=)`, `clear_stale(flag)`,
-`require_fresh(*flags)`, `retire_ids(*ids)`.
+`require_fresh(*flags)`, `retire_ids(*ids)`, **`set_current_step(step)`** (FR-905, added
+2026-12-16).
 
 **Tests** — `backend/tests/unit/test_store.py` (Hypothesis-heavy; clock injected, no `sleep`)
 - [ ] **P-ID-1** live IDs unique across any FR-130 operation sequence
@@ -155,8 +161,16 @@ Methods, from `component-methods.md`: `create()`, `get()`, `expire_inactive()`,
 - [ ] **P-SL-1/2/3** expiry: lapsed `get()` raises; successful `get()` refreshes; an evicted
       session never returns partial state
 - [ ] `expire_inactive()` runs on every `create()` and `get()` (P9)
-- [ ] **FR-903.2** — one `mark_dependents_stale` call sets every downstream flag
+- [ ] **All four `mark_dependents_stale()` triggers** tested separately (team item 5):
+      - `changed="resume"` → marks `matches`, `suggestions`, `cover_letter`
+      - `changed="requirements"` → marks `matches`, `suggestions`, `cover_letter`
+      - `changed="suggestion_decision"` → marks **only `cover_letter`** (FR-903.1)
+      - `changed="confirmed_fact"` → marks **only `cover_letter`** (FR-903.1)
+- [ ] **FR-903.2** — a flag is set **only if that result was actually generated** in this session;
+      asserted for all four triggers against an ungenerated result
       (`self._stale |= targets & self._generated`)
+- [ ] `set_current_step()` marks **nothing** stale, for every step 1–9 (**FR-905**)
+- [ ] `set_current_step()` rejects 0, 10 and negatives with `InvalidInputError` (FR-902)
 - [ ] **P-NFRD-6** an evicted session leaves no lock behind
 - [ ] Session IDs come from `secrets.token_urlsafe(16)` (FR-101, X-5) — asserted on length and
       alphabet, **not** re-decided
@@ -241,7 +255,7 @@ project)*
       flags (**PBT-03**, the two named invariants)
 - [ ] A suggestion with unknown or retired `source_ids` is rejected (**P-ID-2**)
 
-*Covers*: FR-222, 223, 420–424, 430, NFR-603, PR-1, PBT-03, PBT-07, business-rules §2/§9.
+*Covers*: FR-222, 223, **420–423**, 430, NFR-603, PR-1, PBT-03, PBT-07, business-rules §2/§9.
 
 ---
 
@@ -250,16 +264,19 @@ project)*
 - [ ] `backend/app/services/__init__.py`
 - [ ] `backend/app/services/shared.py` — `create_confirmed_fact()`,
       `build_final_resume_content()` (**in original parsed order** — not accepted-bullet order),
-      `extract_contact_block()`
+      `extract_contact_block()`, **`get_style_context()`** (`component-methods.md` line 128 —
+      omitted from the first version of this plan; the team caught it)
 
 **Tests** — `backend/tests/unit/test_shared.py`
-- [ ] A confirmed fact stores the user's words **verbatim** (FR-321)
+- [ ] A confirmed fact stores the user's words **verbatim** (**FR-320**)
 - [ ] `build_final_resume_content()` preserves parsed order and entry grouping (FR-803)
 - [ ] `extract_contact_block()` returns `(ContactInfo, remaining_text)`, and the contact block is
       **removed** from the text that later reaches the LLM (**V-1**, FR-132, NFR-106)
 - [ ] A resume with no recognisable contact block yields an empty `ContactInfo` and unchanged text
+- [ ] **`get_style_context()`** returns `(StyleChoice, str | None)`; the writing sample is `None`
+      unless the style is `keep_my_voice` (FR-604) — Units 3 and 4 both depend on this shape
 
-*Covers*: FR-132, FR-321, FR-803, NFR-106, V-1, Functional Design Q2.
+*Covers*: FR-132, **FR-320**, FR-803, NFR-106, V-1, Functional Design Q2.
 
 ---
 
@@ -286,7 +303,8 @@ project)*
 - [ ] `backend/app/main.py` — app, middleware order (**security headers before CORS**), router
       registration, global `StorywellError` handler, `RequestValidationError` remap to
       `INVALID_INPUT`, CORS limited to `http://localhost:5173`, bind documented as `127.0.0.1`
-- [ ] `backend/app/api/sessions.py` — `POST /api/sessions`, `GET /api/sessions/{sid}`
+- [ ] `backend/app/api/sessions.py` — `POST /api/sessions`, `GET /api/sessions/{sid}`,
+      **`PUT /api/sessions/{sid}/step`** (FR-905)
 
 **Tests** — `backend/tests/api/test_sessions.py`, `test_errors.py`, `test_concurrency.py`
 - [ ] `POST` returns a session ID; `GET` returns `SessionStateResponse` without `writing_sample`
@@ -303,8 +321,13 @@ project)*
 - [ ] A failed LLM call leaves the staleness flag **unchanged**, not cleared (**P-NFRD-4**, P6)
 - [ ] Concurrent **reads** are never rejected (**P-NFRD-5**)
 - [ ] CORS rejects an origin other than `http://localhost:5173` (NFR-202)
+- [ ] **`PUT .../step` persists the step; a later `GET` returns it** — the reload path that was
+      broken before the team caught it (**FR-905**)
+- [ ] `PUT .../step` with 0 or 10 → 422 `INVALID_INPUT` (FR-902)
+- [ ] `PUT .../step` leaves every staleness flag untouched (**FR-905**)
+- [ ] A 422 body carries the server's **specific** message, not the uniform one (**NFR-804**)
 
-*Covers*: FR-101, FR-102, NFR-202, 203, 209, 304, 310, US-FOUNDATION-04, P5, P6.
+*Covers*: FR-101, FR-102, **FR-905**, NFR-202, 203, 209, 304, 310, **804**, US-FOUNDATION-04, P5, P6.
 
 ---
 
@@ -316,27 +339,35 @@ project)*
       `error.code`**, 150s timeout (NFR-404), `SessionEndedError` on 404
 - [ ] `frontend/src/api/types.ts` — hand-written from `domain-entities.md`
 - [ ] `frontend/src/state/reducer.ts` — `AppState`, `Action`, the single `onMutate` write path
-- [ ] `frontend/src/components/{WizardShell,StepFrame,ProgressIndicator,StaleBanner,ErrorBanner,PrivacyNotice}.tsx`
+- [ ] `frontend/src/components/{WizardShell,StepFrame,ProgressIndicator,StaleBanner,ErrorBanner,PrivacyNotice,SessionEndedScreen}.tsx`
+      — **`SessionEndedScreen`** replaces the whole tree on any 404
+      (`frontend-components.md` line 28; omitted from the first version of this plan)
 - [ ] `frontend/src/components/*.module.css`
 - [ ] `frontend/src/main.tsx`, `App.tsx` — `sessionStorage` holds **only** `storywell.sid`
 
 **Tests** — `frontend/src/**/*.test.tsx` (vitest + RTL)
-- [ ] **P-FE-1 … P-FE-12**, including **P-FE-11/12**: `SESSION_BUSY` renders the busy message, and
-      `STALE_RESULT` vs `SESSION_BUSY` render **different** text
+- [ ] **P-FE-1 … P-FE-15**, including **P-FE-11/12** (`SESSION_BUSY` renders the busy message;
+      `STALE_RESULT` vs `SESSION_BUSY` differ), **P-FE-13** (422 shows the server's message),
+      **P-FE-14** (an unrecognised code still falls back to the uniform message), **P-FE-15**
+      (every navigation issues one `PUT .../step`)
+- [ ] **P-FE-4**: a 404 on any call renders `SessionEndedScreen` and "Start over" clears
+      `sessionStorage`
 - [ ] **P-FE-3** the 502 message is identical across all nine steps (US-FOUNDATION-04)
 - [ ] **P-FE-7/8** exactly one `sessionStorage` key; **nothing** written to `localStorage`
 - [ ] Accessibility: keyboard reachability (**NFR-801**), labels on every field (**NFR-802**),
       `role="alert"` on both banners (**NFR-803**)
 - [ ] Nine-step progress indicator (FR-902); no polling (Functional Design Q8)
 
-*Covers*: US-FOUNDATION-01, 02, 03, 04, FR-902, NFR-404, NFR-801, 802, 803.
+*Covers*: US-FOUNDATION-01, 02, 03, 04, FR-902, **FR-905**, NFR-404, **NFR-804**, NFR-801, 802,
+803.
 
 ---
 
 ### Step 13 — Documentation and close-out
 
 - [ ] `backend/README.md` — run commands (**demo without `--reload`**), test commands, the
-      `--workers` prohibition, auth via `ant auth login` or `backend/.env`
+      `--workers` prohibition, and **`backend/.env` as the one documented way to set the key**
+      (team direction: one simple path, no alternatives)
 - [ ] `aidlc-docs/construction/foundation/code/code-summary.md` — markdown summary only
 - [ ] Mark every checkbox in this plan `[x]` **in the same interaction as the work**
 - [ ] Update `aidlc-state.md`; append to `audit.md` with a `date -u` timestamp
@@ -356,7 +387,7 @@ project)*
 | 7 | `backend/app/models/__init__.py` | `test_models.py` | — |
 | 8 | `backend/app/models/resume.py` | `test_models.py` | FR-132/133, §7.3/7.4, RI-2/4 |
 | 9 | `backend/app/models/matching.py` | `test_models.py` | FR-222/223 |
-| 10 | `backend/app/models/suggestions.py` | `test_models.py` | FR-424, FR-430 |
+| 10 | `backend/app/models/suggestions.py` | `test_models.py` | **FR-423**, FR-430 |
 | 11 | `backend/app/models/export.py` | `test_models.py` | FR-803 |
 | 12 | `backend/app/models/api.py` | `test_models.py` | NFR-101, FR-904 |
 | 13 | `backend/app/errors.py` ⚠️ | `test_errors.py` | NFR-209/303/310 |
@@ -368,10 +399,10 @@ project)*
 | 19 | `backend/app/llm/prompts/__init__.py` | `test_wrap.py` | NFR-206, SECURITY-05 |
 | 20–23 | `backend/app/llm/prompts/{matching,suggestions,cover_letter,resume}.py` | — | unit-of-work.md |
 | 24 | `backend/app/verification/__init__.py` | — | NFR-603 |
-| 25 | `backend/app/verification/suggestions.py` | `test_verification_numbers.py`, `test_verification_verbs.py` | FR-420–424, PR-1 |
+| 25 | `backend/app/verification/suggestions.py` | `test_verification_numbers.py`, `test_verification_verbs.py` | **FR-420–423**, PR-1 |
 | 26 | `backend/app/verification/matching.py` | `test_verification_matching.py` | FR-222/223 |
 | 27 | `backend/app/services/__init__.py` | — | — |
-| 28 | `backend/app/services/shared.py` | `test_shared.py` | FR-132/321/803, NFR-106 |
+| 28 | `backend/app/services/shared.py` | `test_shared.py` | FR-132/**320**/803, NFR-106 |
 | 29 | `backend/app/middleware.py` ⚠️ | `test_security_headers.py` | **SECURITY-04** |
 | 30 | `backend/app/api/__init__.py` | — | — |
 | 31 | `backend/app/api/deps.py` ⚠️ | `test_concurrency.py` | NFR-310, P5 |
@@ -382,14 +413,40 @@ project)*
 | 43 | `frontend/src/api/client.ts` | `client.test.ts` | NFR-404, NFR-310 |
 | 44 | `frontend/src/api/types.ts` | — | domain-entities.md |
 | 45 | `frontend/src/state/reducer.ts` | `reducer.test.ts` | FR-903 |
-| 46 | `frontend/src/components/*.tsx` (6 + CSS modules) | `*.test.tsx` | US-FOUNDATION-01–04 |
+| 46 | `frontend/src/components/*.tsx` (**7** + CSS modules) | `*.test.tsx` | US-FOUNDATION-01–04 |
 | 47 | `backend/README.md` | — | tech-env §4 |
 
 ⚠️ = **addition to `technical-environment.md` §5's layout** (4 files). Approve or redirect.
 
 ---
 
-## Decisions needed at this gate
+## Decisions taken at this gate — **all three approved 2026-12-16**
+
+1. **Four layout additions approved**, and recorded in `technical-environment.md` §5 so the layout
+   stays the single source of truth.
+2. **Step 12 is shell only.** The nine step bodies belong to their owning units.
+3. **`tests/eval/` created empty** with its marker; the real-API pairs belong to Build and Test.
+
+### Seven additions from the team's plan review — all applied before generation
+
+| # | Item | Where |
+|---|---|---|
+| 1 | `PUT /api/sessions/{sid}/step` — `current_step` was read but never written | **FR-905 (new)**, `business-logic-model.md`, Steps 5 and 11 |
+| 2 | 422 `INVALID_INPUT` shows the server's own message | **NFR-804 (new)**, `frontend-components.md`, Steps 11 and 12 |
+| 3 | `get_style_context()` and `SessionEndedScreen` were missing | Steps 9 and 12 |
+| 4 | `python-dotenv` + `httpx` (TestClient dependency) | Step 1 |
+| 5 | All four `mark_dependents_stale()` triggers tested, incl. generated-only | Step 5 |
+| 6 | `backend/.env` as the one documented key path | Steps 1 and 13 |
+| 7 | FR-424 → **FR-423**; FR-321 → **FR-320** | Steps 2, 8, 9 and the inventory |
+
+**On item 1**: a field that is read and never written type-checks, passes every unit test, and
+fails only when a real user reloads. **On item 7**: both IDs were wrong in my plan — FR-423 is the
+empty-`source_ids` rule and FR-424 does not exist; FR-320 is verbatim storage while FR-321 is the
+"no" answer. Verified against `requirements.md` before applying.
+
+---
+
+## Original decisions needed at this gate *(now resolved, kept for the record)*
 
 1. **The four layout additions** — `app/errors.py`, `app/log.py`, `app/middleware.py`,
    `app/api/deps.py`. Each is used by every layer, so none fits inside `services/`, `api/` or

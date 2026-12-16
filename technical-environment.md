@@ -146,6 +146,10 @@ backend/
     llm/                 # client.py (only Anthropic import), prompts/
     models/              # Pydantic models
     store.py             # in-memory session store with TTL
+    errors.py            # StorywellError hierarchy          (added 2026-12-16)
+    log.py               # LogEvent enum + log_event()        (added 2026-12-16)
+    middleware.py        # SecurityHeadersMiddleware          (added 2026-12-16)
+    api/deps.py          # session dependencies, get_llm_client (added 2026-12-16)
   tests/
     unit/
     api/
@@ -158,6 +162,16 @@ frontend/
     pages/
 aidlc-docs/              # AI-DLC artifacts only; no application code here
 ```
+
+**Four modules added 2026-12-16**, approved at the Unit 1 code-generation plan gate. Each is used
+by every layer, so none fits inside `services/`, `api/` or `models/`:
+
+| Module | Why top-level |
+|---|---|
+| `errors.py` | The `StorywellError` hierarchy is raised by services, the store, and the LLM client, and handled in `main.py` |
+| `log.py` | Named `log.py`, **not `logging.py`**, so no module inside `app/` shadows the stdlib `logging` it wraps |
+| `middleware.py` | `SecurityHeadersMiddleware` (SECURITY-04) — registered before CORS so headers reach error responses |
+| `api/deps.py` | `mutating_session` / `readable_session` (NFR-310) and `get_llm_client`; inside `api/`, which already exists |
 
 ## 6. Testing
 

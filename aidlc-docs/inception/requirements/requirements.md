@@ -250,6 +250,7 @@ allowance that "order can change" remains true in principle and may return post-
 | FR-903.1 | **Once a cover letter draft exists, changing a suggestion decision or adding a confirmed fact shall mark the cover letter — and only the cover letter — out of date**, so the letter can never contain text the user has since rejected. Matching and suggestions are unaffected by either change. | Foundation FD Q6 = A, 2026-12-16 |
 | FR-903.2 | A dependent result shall be marked out of date **only if it has actually been generated** in this session, so a user who never generated a result is never blocked from export by it. | Foundation FD Q6 = A, 2026-12-16 |
 | FR-904 | The export step shall be blocked while any dependent result is out of date. | Derived from FR-903 |
+| FR-905 | **The user's current wizard step shall be persisted server-side and restored on reload.** `PUT /api/sessions/{sid}/step` shall record the step on every forward and back navigation. It shall accept only 1 to 9 (FR-902) and **shall not mark anything stale** — navigation is not a content change. | Foundation code-plan review, 2026-12-16 |
 
 ---
 
@@ -348,6 +349,7 @@ it already does for `NFR-7xx` and `FR-7xx`.)*
 | NFR-801 | Every interactive control shall be reachable and operable by keyboard alone, in a logical tab order — including back navigation, every step body, and the retry control. | Foundation NFR Q5 = B, 2026-12-16 |
 | NFR-802 | Every form field shall have a programmatically associated label — the contact panel (FR-133), the resume paste box, the JD box, the requirement list editor, and the suggestion edit fields. | Foundation NFR Q5 = B, 2026-12-16 |
 | NFR-803 | The staleness banner and the error banner shall carry `role="alert"`, so a screen reader announces a staleness or failure message that appears without a page change. | Foundation NFR Q5 = B, 2026-12-16 |
+| NFR-804 | **A 422 `INVALID_INPUT` shall display the server's own message**, not the uniform generation-failure message. The uniform message (NFR-303) applies to `LLM_UNAVAILABLE` only. `INVALID_INPUT` messages are authored for users — "That file is not a PDF or DOCX", "That resume is longer than 20,000 characters" — and replacing them with "We could not generate that. Please retry." tells the user nothing about a problem they can fix. Messages under this requirement remain bound by NFR-209: no paths, no framework internals, no field-level internals. | Foundation code-plan review, 2026-12-16 |
 
 ---
 
@@ -592,12 +594,13 @@ Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxe
 the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
 feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (**72 active requirements** — 73 originally
+**Counts**: 9 functional requirement groups (**73 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
-Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2), 7 non-functional groups
-(**50 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
+Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2, plus FR-905 from the Foundation
+code-plan review), **8** non-functional groups
+(**51 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
 Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
-Foundation NFR Design), 2 cross-cutting
+Foundation NFR Design, plus NFR-804 from the Foundation code-plan review), 2 cross-cutting
 product rules (11 clauses), 5 assumptions (2 since resolved).
 
 The non-functional count grew from 7 groups to **8** with the addition of §6.8 (Usability and
@@ -609,6 +612,35 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 (fifth change of the day) — Foundation code-plan review (team-approved)
+
+The team reviewed the Unit 1 code generation plan against the approved design and found gaps that
+the design documents themselves had left. Two needed new requirements.
+
+| Area | Change |
+|---|---|
+| §12 FR-905 (new) | `PUT /api/sessions/{sid}/step` — persist and restore the wizard step; must not mark anything stale |
+| §6.8 NFR-804 (new) | A 422 `INVALID_INPUT` shows the server's own message, not the uniform one |
+| §14 | Functional 72 → **73**; non-functional 50 → **51** |
+
+**FR-905 — the gap.** `current_step` was declared on both `SessionState`
+(`business-logic-model.md`) and `SessionStateResponse` (`domain-entities.md` — "1..9 (FR-902)"),
+and `GET` returns it, but **no endpoint ever wrote it**. The field would have stayed at its
+default of 1 forever, so a reload on step 7 would silently return the user to step 1 — with their
+session data intact but their position lost. A field that is read and never written is a defect
+that type-checks, passes every unit test, and only appears when a real user reloads.
+
+The "must not mark anything stale" clause matters: navigation is not a content change, and
+routing it through `mark_dependents_stale()` would invalidate results every time the user pressed
+Back — the opposite of FR-903's intent.
+
+**NFR-804 — the gap.** `frontend-components.md` stated the uniform message as the error rule and
+listed `STALE_RESULT` and `SESSION_BUSY` as exemptions, but **not `INVALID_INPUT`**. As written,
+a user uploading a `.pages` file would have been told "We could not generate that. Please retry."
+— advice that is both useless and wrong, since retrying the same file fails identically. The
+uniform-message guarantee exists to stop internal detail leaking through five different failure
+paths (US-FOUNDATION-04); it was never meant to suppress a message written for the user.
 
 ### 2026-12-16 (fourth change of the day) — Foundation NFR Design (team-approved)
 
