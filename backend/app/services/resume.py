@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import io
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from app.errors import InvalidInputError, LLMError
 from app.llm.client import SupportsStructured
@@ -242,18 +244,23 @@ _SAME_ITEM_MERGE = "Select two different bullets to merge."
 
 
 def apply_corrections(session: SessionState, edits: list[ResumeItemEdit]) -> None:
-    """Apply FR-130 and FR-134 corrections in order, in place.
+    """Apply FR-130 and FR-134 corrections in order. All or nothing (P6).
 
     Each edit is validated against the list as it stands when that edit runs, so
     a sequence that deletes an item and then edits it fails on the second edit
-    with _GONE rather than silently succeeding against a stale snapshot.
+    with _GONE rather than silently succeeding against a stale snapshot. That
+    rules out validating the whole batch up front -- edit 2's legality can
+    depend on edit 1 -- so the batch is applied and rolled back on rejection
+    instead.
 
-    The caller holds the session lock and commits after success (P5, P6); a
-    rejection part-way through leaves the session untouched only because the
-    route applies corrections to a copy. See `app/api/resume.py`.
+    Rollback restores the items, the ID counters and the retired set, because a
+    rejected batch must not consume IDs: a user who merges and gets a 422 would
+    otherwise see their next successful merge mint `exp1.b7` with b3 through b6
+    retired against nothing.
     """
-    for edit in edits:
-        _apply_one(session, edit)
+    with _all_or_nothing(session):
+        for edit in edits:
+            _apply_one(session, edit)
 
     session.mark_dependents_stale(changed="resume")
     log_event(
@@ -261,6 +268,27 @@ def apply_corrections(session: SessionState, edits: list[ResumeItemEdit]) -> Non
         session_id=session.session_id,
         count=len(edits),
     )
+
+
+@contextmanager
+def _all_or_nothing(session: SessionState) -> Iterator[None]:
+    """Restore every piece of state a correction can touch, on any failure.
+
+    Reaches into `_counters` and `_retired` deliberately. They are private to
+    stop callers minting IDs by hand, not to stop this module restoring them;
+    the alternative -- a public rollback API on SessionState -- would be a
+    Foundation change for one caller.
+    """
+    items = list(session.resume_items)
+    counters = dict(session._counters)
+    retired = set(session._retired)
+    try:
+        yield
+    except Exception:
+        session.resume_items = items
+        session._counters = counters
+        session._retired = retired
+        raise
 
 
 def _apply_one(session: SessionState, edit: ResumeItemEdit) -> None:

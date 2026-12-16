@@ -396,7 +396,11 @@ def test_entries_are_exactly_the_live_headings_in_document_order() -> None:
         ResumeItem(id="skl1", section="skills", text="Python"),
     ]
     entries = session.entries()
-    assert [e.id for e in entries] == ["edu1.h", "exp1.h"]
+    # The ENTRY id, not the heading item's. The browser sends this value back as
+    # `to_entry_id`, which _move() matches against `item.entry_id`. This test
+    # asserted "edu1.h" when it was written in Step 0, which is exactly the bug
+    # it should have caught -- corrected in Step 8 (2026-12-16).
+    assert [e.id for e in entries] == ["edu1", "exp1"]
     assert [e.heading_text for e in entries] == ["Cornell", "Acme"]
     assert [e.section for e in entries] == ["education", "experience"]
 

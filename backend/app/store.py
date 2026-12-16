@@ -187,11 +187,18 @@ class SessionState:
 
         Computed here, not in the browser, so the list can never offer a heading
         the server has retired.
+
+        `id` is the ENTRY id (`exp1`), not the heading item's id (`exp1.h`).
+        FIXED 2026-12-16 (Unit 5 Step 8): it was the item's. The browser sends
+        this value back as `to_entry_id`, which _move() matches against
+        `item.entry_id`, so every move from the UI would have failed 422 with
+        "That heading no longer exists" -- the two halves of FR-134 disagreed
+        about what an entry is called. Caught by test_entries_lists_the_live_headings.
         """
         return [
-            EntryRef(id=item.id, heading_text=item.text, section=item.section)
+            EntryRef(id=item.entry_id, heading_text=item.text, section=item.section)
             for item in self.resume_items
-            if item.kind == "heading"
+            if item.kind == "heading" and item.entry_id is not None
         ]
 
     def to_response(self) -> SessionStateResponse:

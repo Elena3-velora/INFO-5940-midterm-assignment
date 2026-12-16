@@ -2106,3 +2106,17 @@ approves.
 3. **One test-side error of mine**: `SessionState.stale_flags` is a property returning a `StaleFlags` model, not a callable returning a dict — the same class of mistake as Step 6's `retired_ids`. The code under test was correct both times. Worth noting the pattern: I am writing tests against a remembered API shape rather than the one in `store.py`.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 8 complete
+**Timestamp**: 2026-12-16T19:58:15Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 8 (API layer) complete. `app/api/resume.py` has the three routes, all returning `SessionStateResponse`, registered in `main.py`. 25 new API tests. **653 backend tests pass** (+28 since Step 7), ruff and mypy clean."
+**Context**: Step 8 of 14. **Two defects, one of them serious:**
+
+1. **`EntryRef.id` was the heading item's ID (`exp1.h`), not the entry ID (`exp1`).** The browser sends that value back as `to_entry_id`, and `_move()` matches it against `item.entry_id`. **Every "Move to" the UI offered would have failed 422 with "That heading no longer exists"** — FR-134 dead on arrival. Both halves were individually correct and individually tested; only a request crossing both could show it. Worse, `test_store.py`'s Step 0 test *asserted `exp1.h`*, so it passed while encoding the bug. Fixed in `store.entries()`; the test corrected; and `test_every_entry_id_is_usable_as_a_move_destination` now feeds every value from `entries` back as a `to_entry_id` and requires acceptance.
+
+   This is the third instance in this unit of the same failure mode — **a test that asserts what the code does rather than what the contract requires cannot fail.** The Unit 1 phone bug (substring assertions) and the Step 4 bullet-mark defect (a property that never reached the input) were the first two. I am treating round-trip assertions across a contract boundary as the standing remedy.
+
+2. **`apply_corrections` was not transactional** (P6). The route cannot roll a batch back itself, because each edit is validated against the list as it stands when *it* runs — edit 2's legality can depend on edit 1, so the batch cannot be validated up front. `_all_or_nothing` now restores items, the ID counters *and* the retired set; a rejected batch must consume no IDs, or a user who merges and gets a 422 would find their next successful merge minting `exp1.b7` with b3–b6 retired against nothing.
+
+---

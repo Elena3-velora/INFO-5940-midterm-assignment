@@ -326,21 +326,54 @@ not a callable returning a dict. Same class of mistake as Step 6's `retired_ids`
 
 ### Step 8 — API layer
 
-- [ ] `backend/app/api/resume.py` *(new)* — the three routes, using `mutating_session` for the
-      two writes and for contact
-- [ ] `backend/app/main.py` *(modify)* — register the router
+- [x] `backend/app/api/resume.py` *(new)* — the three routes, using `mutating_session` for all
+      three (contact included: it writes, and a write that skipped the lock could interleave
+      with a resume replacement)
+- [x] `backend/app/main.py` *(modify)* — register the router
 
-**Tests** — `backend/tests/api/test_resume.py`
-- [ ] `POST .../resume` with multipart PDF → 200 and a `ParsedResumeReview`
-- [ ] `POST .../resume` with pasted text → 200
-- [ ] Each intake rejection → **422 with the server's own message** (NFR-804)
-- [ ] `PATCH .../items` applies a correction and returns the updated review
-- [ ] `PATCH .../contact` → 200, and `stale` is unchanged in the response
-- [ ] Unknown `sid` → **404 on all three** (NFR-203)
-- [ ] A second concurrent mutation → **409 `SESSION_BUSY`** (NFR-310)
-- [ ] An `LLMError` surfaces as the fallback review, **not** a 502 (Q2 = A)
-- [ ] Security headers present on every response, including the 422s
-- [ ] `entries` is empty exactly when no heading exists (RP-7)
+**Tests** — `backend/tests/api/test_resume.py` — 25 tests
+- [x] `POST .../resume` with multipart PDF → 200 and a `SessionStateResponse`
+- [x] `POST .../resume` with multipart DOCX → 200
+- [x] `POST .../resume` with pasted text → 200
+- [x] Each intake rejection → **422 with the server's own message** (NFR-804)
+- [x] Submitting neither a file nor text → 422; submitting both → 422
+- [x] `PATCH .../items` applies a correction and returns the updated state; a move through the
+      API takes the destination's section (RI-4); a rejected batch is 422 and changes nothing
+- [x] A malformed edit is 422 from the schema (RP-4)
+- [x] `PATCH .../contact` → 200, and `stale` is unchanged in the response
+- [x] Clearing the name blocks export **in the same response**
+- [x] Unknown `sid` → **404 on all three** (NFR-203)
+- [x] A second concurrent mutation → **409 `SESSION_BUSY`** (NFR-310)
+- [x] An `LLMError` surfaces as the fallback review, **not** a 502 (Q2 = A)
+- [x] Security headers present on every response, including the 422s
+- [x] `entries` is empty exactly when no heading exists (RP-7)
+- [x] A second submission shares no item ID with the first
+
+### Two defects found, one of them the kind only an API test can find
+
+**1. `EntryRef.id` was the heading item's ID, not the entry's.** `entries()` returned `exp1.h`;
+`_move()` matches `to_entry_id` against `item.entry_id`, which is `exp1`. **Every "Move to" the UI
+offered would have failed 422 with "That heading no longer exists"** — the whole of FR-134, dead
+on arrival, with both halves individually correct and individually tested. `test_store.py`'s own
+Step 0 test *asserted the wrong value*, so it passed while encoding the bug.
+
+Fixed in `store.entries()`, and `test_entries_lists_the_live_headings` plus
+`test_every_entry_id_is_usable_as_a_move_destination` now assert the round trip: every value in
+`entries` is fed back as a `to_entry_id` and must be accepted. **A test that asserts what the code
+does rather than what the contract requires cannot fail.** Same class as the Unit 1 phone bug
+(substring assertions) and the Step 4 bullet-mark defect (a property that never reached the
+input).
+
+**2. `apply_corrections` was not transactional.** The route cannot roll back a batch itself: each
+edit is validated against the list as it stands when *it* runs (edit 2's legality can depend on
+edit 1), so the batch cannot be checked up front. `_all_or_nothing` now restores items, ID
+counters *and* the retired set — a rejected batch must consume no IDs, or a user who merges and
+gets a 422 would see their next successful merge mint `exp1.b7` with b3–b6 retired against
+nothing. Three tests (P6).
+
+**Fixture note**: `make_pdf` maps typographic characters to latin-1 before writing, because
+fpdf2's core fonts encode latin-1 only and a real resume contains `•`. This is a property of the
+test fixture, not of extraction — pdfplumber reads whatever is on the page.
 
 *Covers*: US-RESUME-01, US-RESUME-02; NFR-203, NFR-310, NFR-804.
 

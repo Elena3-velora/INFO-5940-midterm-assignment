@@ -451,3 +451,54 @@ def test_ri_1_every_heading_still_has_an_entry_id(edits: list[ResumeItemEdit]) -
         except InvalidInputError:
             continue
     assert all(i.entry_id is not None for i in session.resume_items if i.kind == "heading")
+
+
+# --- P6: all or nothing -------------------------------------------------------------------
+
+
+def test_a_rejected_batch_leaves_the_items_untouched() -> None:
+    """P6. Edit 2's legality can depend on edit 1, so the batch cannot be
+    validated up front -- it is applied and rolled back instead."""
+    session = seeded()
+    before = [(i.id, i.text) for i in session.resume_items]
+
+    with pytest.raises(InvalidInputError):
+        apply_corrections(
+            session,
+            [
+                ResumeItemEdit(
+                    operation="edit", item_ids=["exp1.b1"], text="this should not stick"
+                ),
+                ResumeItemEdit(operation="merge", item_ids=["exp1.b1", "exp2.b1"]),
+            ],
+        )
+
+    assert [(i.id, i.text) for i in session.resume_items] == before
+
+
+def test_a_rejected_batch_consumes_no_ids() -> None:
+    """A user who merges and gets a 422 must not find their next successful
+    merge minting exp1.b7, with b3 through b6 retired against nothing."""
+    session = seeded()
+
+    with pytest.raises(InvalidInputError):
+        apply_corrections(
+            session,
+            [
+                ResumeItemEdit(operation="split", item_ids=["exp1.b1"], texts=["a", "b"]),
+                ResumeItemEdit(operation="move", item_ids=["exp1.b2"], to_entry_id="exp404"),
+            ],
+        )
+
+    assert session.retired_ids == frozenset()
+    apply_corrections(session, [ResumeItemEdit(operation="merge", item_ids=["exp1.b1", "exp1.b2"])])
+    assert "exp1.b3" in ids(session)
+
+
+def test_a_rejected_batch_marks_nothing_stale() -> None:
+    session = seeded()
+    with pytest.raises(InvalidInputError):
+        apply_corrections(
+            session, [ResumeItemEdit(operation="move", item_ids=["exp1.h"], to_entry_id="exp2")]
+        )
+    assert not session.is_stale("matches")

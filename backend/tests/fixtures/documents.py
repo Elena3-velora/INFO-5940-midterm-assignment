@@ -9,10 +9,30 @@ from __future__ import annotations
 
 import io
 
+#: fpdf2's core fonts encode latin-1 only, so typographic characters a real
+#: resume contains must be mapped before they reach the page. This is a property
+#: of the test FIXTURE, not of extraction: pdfplumber reads whatever is there.
+_LATIN1 = str.maketrans(
+    {
+        "\u2022": "\u00b7",
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u25aa": "\u00b7",
+        "\u25cf": "\u00b7",
+        "\u25e6": "\u00b7",
+    }
+)
+
 
 def make_pdf(text: str, *, pages: int = 1) -> bytes:
     """A real PDF carrying `text`, one block per page."""
     from fpdf import FPDF
+
+    text = text.translate(_LATIN1)
 
     pdf = FPDF()
     pdf.set_auto_page_break(auto=False)

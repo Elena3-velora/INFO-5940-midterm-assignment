@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import sessions
+from app.api import resume, sessions
 from app.config import ALLOWED_ORIGINS
 from app.errors import InvalidInputError, StorywellError
 from app.middleware import SECURITY_HEADERS, SecurityHeadersMiddleware
@@ -38,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(sessions.router)
+app.include_router(resume.router)
 
 
 def _envelope(code: str, message: str, status: int) -> JSONResponse:
