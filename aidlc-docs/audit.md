@@ -2565,3 +2565,18 @@ Approval of both documents requested; stopping."
 **Context**: CONSTRUCTION — Unit 4 Functional Design and Code Generation Part 1 awaiting approval.
 
 ---
+
+## Unit 4 (Cover Letter) — Functional Design and Code Generation plan APPROVED
+**Timestamp**: 2026-12-16T23:32:38Z
+**User Input**: "Approve the Unit 4 Functional Design and Code Generation plan as written, including F1 to F8 and D-1 to D-12. Keep the "Remove letter" action.
+
+Run steps 0 to 11 without stopping between them. Stop only on a conflict with an approved document. Run the gates after each step, and commit and push after each step.
+
+We will click through the real step 8 screen in a browser ourselves.
+
+At the end, report the real test results, the table of three real API runs with every flag, one full letter exactly as it will be exported with the sources of each paragraph, what did not work in the walkthrough, and any difference between the code and the design. Do not start Unit 6.
+时间"
+**AI Response**: "Functional Design (F1-F8, D-1-D-12, Remove letter kept) and Code Generation plan approved as written. Executing Steps 0 to 11 with gates, a commit and a push after each step. Unit 6 will not be started. (The trailing word '时间' ('time') is read as a request to report timings, which the Step 9 table already includes.)"
+**Context**: CONSTRUCTION — Unit 4 Code Generation Part 2 started.
+
+---

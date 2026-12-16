@@ -7,9 +7,9 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Current stage** (updated 2026-12-16T23:29:48Z): **Unit 4 (Cover Letter)**, build 5 of 6 — **Functional Design
-  and Code Generation plan written together, AWAITING TEAM APPROVAL of both**. Units 1, 5, 2 and 3
-  are complete and approved. Do not start Code Generation Part 2 before approval.
+  **Current stage** (updated 2026-12-16T23:29:48Z): **Unit 4 (Cover Letter)**, build 5 of 6 — Functional Design
+  and Code Generation plan **APPROVED 2026-12-16T23:32:38Z**; **Code Generation Part 2 in progress** (Steps 0–11).
+  Units 1, 5, 2 and 3 are complete and approved. Do not start Unit 6.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -469,7 +469,7 @@ directions. Foundation ships **three** routes.
           differences listed in the summary §4.
 - [~] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation —
       3 stories (US-COVER-01 to 03)
-  - [~] Functional Design — **written 2026-12-16T23:29:48Z, AWAITING APPROVAL** (submitted with the Code
+  - [x] Functional Design — **APPROVED 2026-12-16T23:32:38Z** as written (D-5 "Remove letter" kept); written 2026-12-16T23:29:48Z (submitted with the Code
         Generation plan, at the team's request). Built from the team's 8 decisions; **no questions
         raised**. 4 artifacts in `construction/cover-letter/functional-design/`, plan at
         `construction/plans/cover-letter-functional-design-plan.md`. 8 findings (F1–F8), 12 design
@@ -477,7 +477,7 @@ directions. Foundation ships **three** routes.
         CL-1–CL-11. Requirements FR-702/703/704/706 amended, FR-707/708 added (74 → 76).
         Carried over: Unit 2 A6 unreachable message removed; Unit 3's two verb flags accepted.
   - [~] Code Generation
-    - [~] Part 1 (plan) — **written 2026-12-16T23:29:48Z, AWAITING APPROVAL** —
+    - [x] Part 1 (plan) — **APPROVED 2026-12-16T23:32:38Z** (written 2026-12-16T23:29:48Z) —
           `construction/plans/cover-letter-code-generation-plan.md`, 12 steps (0–11): the real
           step 8 screen (Steps 7–8) and a real API check running the letter 3 times on the weak
           sample resume and printing one full letter (Step 9)
