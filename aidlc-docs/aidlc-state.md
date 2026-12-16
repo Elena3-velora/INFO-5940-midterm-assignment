@@ -186,7 +186,8 @@ only Functional Design and Code Generation, reusing Unit 1's NFR artifacts. See
 mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 
 #### Unit 1: Foundation (owner: Linghui Zhou) — build 1 of 6; NFR stages run here, once
-- [ ] Functional Design — **EXECUTE**
+- [x] Functional Design — **COMPLETE 2026-12-16**, awaiting approval (4 artifacts, 49 testable
+      properties; 11 design questions + 3 clarifications answered)
 - [ ] NFR Requirements — **EXECUTE ONCE** (covers all six units; must include the three
       Cross-Unit NFR Constraints from execution-plan.md)
 - [ ] NFR Design — **EXECUTE ONCE** (covers all six units; patterns stated as a binding
@@ -212,19 +213,31 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: Functional Design for Unit 1 (Foundation), **Part 1 Planning, Step 5
-(ambiguity resolution)** — blocked awaiting team answers.
+**Current resume point**: **Functional Design for Unit 1 (Foundation) is COMPLETE** and awaiting
+the user's approval (2-option completion message presented 2026-12-16). Next stage on approval:
+**NFR Requirements for Unit 1 — executed once, covering all six units**, including the three
+Cross-Unit NFR Constraints from `execution-plan.md`.
 
-- `construction/plans/foundation-functional-design-plan.md` — Steps A to D complete. All 11
-  live questions answered 2026-12-16; Question 2 was **reinstated** by the team after being
-  withdrawn, because FR-803's export template needs the entry/bullet hierarchy independently of
-  the cut reordering feature.
-- `construction/plans/foundation-functional-design-clarification-questions.md` — **created
-  2026-12-16, awaiting 3 answers**: (1) where contact review sits in the nine-step wizard
-  (FR-901/902, US-FOUNDATION-01), (2) whether the parser lifts the contact block out of the
-  item list, (3) Standing Rule 1 approval for the requirements and stories edits.
-- Design artifacts (Steps F to J) are **not** written until these are answered, per Step 5 of
-  `construction/functional-design.md`.
+- `construction/plans/foundation-functional-design-plan.md` — Steps A to L complete. All 11 live
+  questions answered; Question 2 was **reinstated** by the team after being withdrawn, because
+  FR-803's export template needs the entry/bullet hierarchy independently of the cut reordering
+  feature.
+- `construction/plans/foundation-functional-design-clarification-questions.md` — all 3 answered
+  **A**; the team also reviewed the 3 recorded design decisions and corrected FR-410 so headings
+  stay citable as matching evidence while never being rewritten.
+- `construction/foundation/functional-design/` — four artifacts generated: `domain-entities.md`,
+  `business-logic-model.md`, `business-rules.md`, `frontend-components.md`. **49 testable
+  properties** named (PBT-01), 7 required example tests. No blocking extension findings.
+
+**Open item carried to Unit 5 (Resume Pipeline), at the team's direction**: `execution-plan.md`
+describes Unit 5's parsing as an LLM call, but `component-methods.md` declares
+`parse_resume(content, source)` with **no `llm` parameter**. One is wrong. Not blocking for
+Foundation — `extract_contact_block()` is deterministic and precedes that call either way, so
+NFR-106 holds regardless.
+
+**Awaiting team confirmation (Standing Rule 2)**: the bare surface form `found` is excluded from
+the extended verb map (`founds`/`founding`/`founded` are in), because `found` is the past tense
+of *find* far more often than the present of *found*. See `business-rules.md` §3.
 
 ### OPERATIONS PHASE
 - [ ] Operations — PLACEHOLDER
@@ -258,5 +271,12 @@ These depart from `technical-environment.md` Section 5 as specified:
    `requirements.md` §7 and §15 updates; those edits are **pending**, applied with the rest of
    the Functional Design document updates once the clarification questions are answered.
 4. **New type `ContactInfo`** — raised by the team 2026-12-16 as a gap: FR-705 and FR-803 need
-   the user's name and contact details and no model stores them. Fields, parser ownership, and
-   where the user reviews it are **open** — clarification questions 1 and 2.
+   the user's name and contact details and no model stores them. **Resolved the same day**:
+   `name` (required before export), `email`, `phone`, `location`, `links`; extracted by
+   deterministic code **before any resume text reaches the LLM** and **never included in any LLM
+   prompt** (NFR-106); reviewed on the existing parsed-resume-review step, so the wizard stays
+   at nine steps. See `requirements.md` §7.4 and FR-132/FR-133.
+
+Both changes are now **applied** to `requirements.md` (§7.3, §7.4, §15). Active requirement
+counts: **72 functional** (68 + FR-132, FR-133, FR-903.1, FR-903.2) and **40 non-functional**
+(39 + NFR-106). Story count unchanged at 24.

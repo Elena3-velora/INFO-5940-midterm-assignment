@@ -591,3 +591,143 @@ Both follow from Q2's reinstated hierarchy and are documented in the plan before
 | Resiliency Baseline | **Skipped** | Opted out at Requirements Analysis; rules file never loaded (conditional-enforcement log) |
 
 ---
+
+## Functional Design (Unit 1 — Foundation): Clarification Answers and Artifact Generation
+**Timestamp**: 2026-12-16T18:31:40Z
+**User Input**: "Q1: A. Checking contact details and parsed items is one review task, and the wizard stays at nine steps.
+Q2: A, with additions. Code must extract the contact block before any resume text is sent to the LLM. execution-plan.md says Unit 5 parsing uses an LLM call, but parse_resume() has no LLM parameter. Please record this mismatch so we settle it in the Resume Pipeline Functional Design. Name is required before export, and the other contact fields are optional. Code adds the user's name to the cover letter sign-off, because the LLM never sees it.
+Q3: A. We approve all the listed edits. Item 11 does not apply.
+
+We also reviewed your other decisions:
+1. Headings are never rewritten: agreed, but matching must still use headings as evidence, for example a degree or job title. FR-410 and US-SUGGEST-01 say every evidence line gets a suggestion, so please update both to exclude headings. We approve those edits.
+2. Merging across two entries is rejected: agreed. Show the user a clear message.
+3. Missing verbs: please extend the map now. Add coordinated at level 2, and founded, headed, oversaw, orchestrated, established and drove at level 3, with their common forms. Update technical-environment.md §9 to match, and add a test for "helped" to "founded".
+
+If nothing conflicts, please write the four design documents."
+
+**AI Response**: "No conflicts found. Recorded all three clarification answers and the three
+decision reviews. Applied every approved requirements and stories edit. Extended
+`technical-environment.md` §9's verb map and added `test_flags_helped_to_founded`. Corrected six
+signatures in `component-methods.md`. Generated the four Functional Design artifacts in
+`aidlc-docs/construction/foundation/functional-design/`. Presented the standardized 2-option
+completion message."
+
+**Context**: CONSTRUCTION → Functional Design (Unit 1 — Foundation), Part 1 Step 5 closed and
+Part 2 complete. Plan Steps E to L marked [x].
+
+### Conflict check before writing (the team's precondition)
+
+Checked every answer against the approved documents. **Three apparent conflicts, all resolved
+without a further question**:
+
+| Candidate conflict | Resolution |
+|---|---|
+| "Name required before export" vs FR-904 and FR-808 | Not a conflict. FR-904 blocks on staleness and FR-808 explicitly does **not** block on pending suggestions. The name requirement is a **second, independent** block, created by FR-133 which the team approved. Both are reported through `export_block_reasons()`. |
+| "Extract contact before any LLM call" vs Unit 5 parsing via LLM | Not a conflict for Foundation. `extract_contact_block()` is deterministic and runs on raw text before `parse_resume()`, so NFR-106 holds whether or not parsing uses an LLM. **The underlying document mismatch is real and is recorded, not resolved** — see below. |
+| "Headings never rewritten" vs FR-410 | **A real conflict, and the team caught it.** FR-410 obliged a suggestion for *every* evidence line, so excluding headings from rewriting while keeping them as evidence would have contradicted it. FR-410 and US-SUGGEST-01 AC2 amended as the team directed. |
+
+### Recorded open item, deferred to Unit 5 at the team's direction
+
+`execution-plan.md` describes Unit 5's resume parsing as an LLM call, but
+`component-methods.md` declares `parse_resume(content, source) -> list[ResumeItem]` with **no
+`llm` parameter**. One of the two is wrong. Not blocking for Foundation. Carried into the Resume
+Pipeline Functional Design and noted in `aidlc-state.md`.
+
+### Standing Rule 1 — approved edits applied
+
+**requirements.md** (§15 carries the full table): FR-102, FR-120, FR-410, FR-705, FR-803,
+FR-804 amended; FR-132, FR-133, FR-903.1, FR-903.2, NFR-106 added; §7.3 (`ResumeItem` change)
+and §7.4 (`ContactInfo`) added; §7.3 "Unchanged" renumbered to §7.5; §14 counts updated to
+**72 active FRs** (was 68) and **40 NFRs** (was 39).
+
+**stories.md**: US-FOUNDATION-02 gains AC4 and AC5; US-RESUME-02 gains AC4 to AC7 and covers
+FR-132/FR-133; US-SUGGEST-01 AC2 amended to exclude headings. **Story count unchanged at 24** —
+no story added or removed.
+
+**technical-environment.md** §9: `VERB_LEVEL` extended with `coordinated` (2) and `founded`,
+`headed`, `oversaw`, `orchestrated`, `established`, `drove` (3); `test_flags_helped_to_founded`
+added; a SUPERSEDED note added to `find_unsupported_numbers`, whose substring test contradicts
+the Q5 = D rule. §5's core data model was **not** edited — departures are recorded in
+requirements.md §7, following the §7.1 precedent.
+
+**component-methods.md**: six signatures changed — `mark_dependents_stale` (new literals),
+`SessionStore.get` (clock), `FakeLLMClient.register`, `parse_resume` (contact note + open item),
+`match_requirements` (`requirements` parameter), `generate_suggestions` (`facts` +
+`SuggestionBatch`), `draft_cover_letter` (body only), `assemble_export_content` (contact);
+`require_fresh`, `retire_ids`, `wrap_untrusted` and `extract_contact_block` added.
+
+### Defect found during this stage, not reported by the team
+
+`component-methods.md`'s `build_final_resume_content()` docstring still said *"in accepted bullet
+order"* — a straggler the 2026-12-16 reordering-cut sweep missed, in a document the sweep did
+touch. Corrected to "in their original parsed order". Recorded here because the earlier sweep was
+reported as complete, and it was not.
+
+### Design decision requiring team confirmation (Standing Rule 2)
+
+**The bare surface form `found` is excluded** from the extended verb map; `founds`, `founding`
+and `founded` are included. `found` is the past tense of *find* far more often than the present
+of *found*, so "Found and fixed 12 data errors" would be flagged as level-3 inflation and FR-431
+would force the user to edit a sentence that overstates nothing. Narrow and reversible in one
+line, but it is an interpretation of "their common forms", so it is flagged in
+`business-rules.md` §3 under "One exclusion, and why — please confirm" rather than left
+implicit.
+
+### Artifacts generated
+
+| File | Contents |
+|---|---|
+| `domain-entities.md` | 13 types with fields, invariants, ID schemes, mutation behaviour; Mermaid + text alternative |
+| `business-logic-model.md` | Session lifecycle, staleness state machine, LLM call flow, `services/shared.py` algorithms, error hierarchy, Foundation's API surface |
+| `business-rules.md` | Number and verb algorithms, mutation rejections with user-facing messages, staleness/session/privacy rules, error-code vocabulary |
+| `frontend-components.md` | Wizard shell hierarchy, `useReducer` state, `StepFrame` props contract, `sessionStorage` rules, API client |
+
+**49 testable properties** named across the four artifacts (PBT-01), plus 7 required example
+tests — the six numeric cases the team asked for and `helped` → `founded`.
+
+### Content validation (content-validation.md)
+
+| Check | Result |
+|---|---|
+| Mermaid node IDs alphanumeric | **Pass** — `Contact`, `Entry`, `Item`, `Fact`, `Match`, `Sugg`, `Batch`, `Style`, `State` |
+| Mermaid labels quoted | **Pass** |
+| Special characters in labels | **Pass** — none; parentheses and brackets avoided inside labels |
+| Text alternative present | **Pass** — `domain-entities.md` §1 and `frontend-components.md` §1 |
+| Pipe characters escaped in tables | **Pass** — `str \| None` escaped as `\|` |
+
+### Extension compliance for this stage
+
+**Security Baseline**
+
+| Rule | Status | Rationale |
+|---|---|---|
+| SECURITY-03 Logging | **Compliant** | V-3/V-4 (`business-rules.md` §7): IDs, counts and timings only; `print()` prohibited; CI-2 extends this to contact fields |
+| SECURITY-04 | **Compliant** | No secret or personal value enters a response body; `writing_sample` deliberately absent from `SessionStateResponse` |
+| SECURITY-05 Input validation | **Compliant** | Error-code vocabulary (§8) routes FastAPI's own `RequestValidationError` through the same envelope; FR-130 rejections each have a defined code and message. Satisfies the SECURITY-05 binding contract in `execution-plan.md` → Cross-Unit NFR Constraints |
+| SECURITY-08 Access control | **Partially enforced, as scoped** | X-4: 404 on unknown, mismatched **and expired** session IDs (NFR-203); capability-token risk already accepted (NFR-204) |
+| SECURITY-09 Hardening | **Compliant** | No stack traces, paths, framework versions or provider detail; `INTERNAL_ERROR` carries a fixed string; FastAPI's default `{"detail": [...]}` body remapped |
+| SECURITY-11 Secure design | **Compliant** | `wrap_untrusted()` Foundation-owned and single-sourced (NFR-206); verification isolated in `app/verification/`; NFR-106 enforced by order of operations rather than by review |
+| SECURITY-12 Credentials | **Compliant** | No credential appears in any artifact |
+| SECURITY-13 Deserialization | **Compliant** | Pydantic only; no `eval`/`exec`/`pickle` |
+| SECURITY-15 | **Compliant** | No new third-party dependency introduced |
+| SECURITY-10 Dependency pinning | **N/A at this stage** | No dependency manifest written during Functional Design; enforced at Code Generation |
+| SECURITY-01, 02, 06, 07, 14 | **N/A** | No data store, no cloud network, no IAM, no production deployment (as scoped at Requirements Analysis) |
+
+**Property-Based Testing (Partial mode — PBT-02, 03, 07, 08, 09 enforced)**
+
+| Rule | Status | Rationale |
+|---|---|---|
+| PBT-01 Identify properties | **Compliant** (advisory) | 49 properties named; included because Units 2, 3 and 6 build on them |
+| PBT-02 Property test structure | **Compliant** | Every property stated as a universally-quantified claim over generated input, not an example |
+| PBT-03 Invariant properties | **Compliant** | P-NUM-1 to 7 and P-VRB-1 to 5 cover both FR-421 and FR-422 algorithms; P-ID-2 and P-SRC-4 state the PR-1 invariant directly |
+| PBT-07 Generators | **Compliant** | Generator needs named per entity: resume-item lists with entry grouping, numeric tokens across all three units, verb sets by level, event sequences for the staleness machine |
+| PBT-08 Shrinking and replay | **Compliant** | Unchanged from the Requirements Analysis resolution: shrinking never disabled, seed printed on failure, CI sub-requirement waived with documented justification |
+| PBT-09 Framework | **N/A at this stage** | Project-level, already fixed (Hypothesis with pytest, `requirements.md` §8.2) |
+| PBT-04, 05, 06, 10 | **Advisory, not enforced** | Partial mode |
+
+**Resiliency Baseline**: **Skipped** — opted out at Requirements Analysis; rules file never
+loaded. Logged per the conditional-enforcement requirement.
+
+**No blocking findings.**
+
+---

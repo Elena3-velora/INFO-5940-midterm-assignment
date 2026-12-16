@@ -290,15 +290,31 @@ import re
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?%?")
 
 # Higher level = more seniority/ownership implied.
+# Extended 2026-12-16 at the team's instruction (Foundation Functional Design Q4 review):
+# "coordinated" added at level 2; "founded", "headed", "oversaw", "orchestrated",
+# "established" and "drove" added at level 3. The design expands every lemma below to its
+# common inflected forms (lead/leads/leading/led, drive/drives/driving/drove/driven, ...);
+# this literal map lists one form per lemma only.
 VERB_LEVEL = {
     "assisted": 1, "participated": 1, "contributed": 1, "supported": 1, "helped": 1,
     "built": 2, "developed": 2, "created": 2, "implemented": 2, "designed": 2,
+    "coordinated": 2,
     "led": 3, "managed": 3, "owned": 3, "directed": 3, "spearheaded": 3,
+    "founded": 3, "headed": 3, "oversaw": 3, "orchestrated": 3, "established": 3,
+    "drove": 3,
 }
 
 
 def find_unsupported_numbers(proposed: str, sources: list[str]) -> list[str]:
-    """Numbers in the proposed text that appear in none of the source texts."""
+    """Numbers in the proposed text that appear in none of the source texts.
+
+    SUPERSEDED 2026-12-16 (Foundation Functional Design Q5 = D). The substring test below
+    lets "5" be "supported" by a source containing "15%", and the NUMBER pattern cannot see
+    "percent", "$", or word numbers. The binding rule is FR-421; the implemented algorithm
+    compares complete numeric tokens by value AND unit and is specified in
+    aidlc-docs/construction/foundation/functional-design/business-rules.md. This example is
+    retained only to show the shape of the function.
+    """
     source_text = " ".join(sources)
     return [n for n in NUMBER.findall(proposed) if n not in source_text]
 
@@ -348,6 +364,14 @@ def test_allows_number_from_source():
     assert find_unsupported_numbers(
         "Built dashboards used by 3 teams", ["Built Tableau dashboards for 3 teams"]
     ) == []
+
+
+def test_flags_helped_to_founded():
+    # Added 2026-12-16 with the level-3 verbs; "founded" was previously untiered.
+    assert find_verb_inflation(
+        "Founded a student data-science club",
+        ["Helped start a student data-science club"],
+    ) == ["founded"]
 
 
 def test_flags_participated_to_led():

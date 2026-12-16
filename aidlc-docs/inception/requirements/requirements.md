@@ -116,7 +116,7 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | ID | Requirement | Source |
 |---|---|---|
 | FR-101 | The system shall create a session with a random ID (`secrets.token_urlsafe(16)`) via `POST /api/sessions`. | tech-env §4, §8 |
-| FR-102 | Session state shall hold: parsed resume items, JD text, extracted requirements, requirement matches, confirmed facts, suggestions and their statuses, cover letter draft, style choice, and writing sample. (Reorder suggestions removed by the 2026-12-16 scope cut — see §5.5.) | tech-env §4 |
+| FR-102 | Session state shall hold: parsed resume items, **contact details (`ContactInfo`, FR-132)**, JD text, extracted requirements, requirement matches, confirmed facts, suggestions and their statuses, cover letter draft, style choice, and writing sample. (Reorder suggestions removed by the 2026-12-16 scope cut — see §5.5.) | tech-env §4 |
 | FR-103 | Sessions shall expire after 2 hours of inactivity. Restarting the server shall clear all sessions. | tech-env §4 |
 | FR-110 | The system shall accept a resume as PDF upload, DOCX upload, or pasted plain text. | vision §6 |
 | FR-111 | Uploads shall be validated by both file extension and file signature (`%PDF` for PDF, ZIP header for DOCX). | tech-env §8 |
@@ -124,9 +124,11 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-113 | Pasted resume text shall be capped at 20,000 characters; JD text at 15,000; writing sample at 3,000. | tech-env §8 |
 | FR-114 | If extracted text is under 200 characters, the system shall reject the file as a likely scanned PDF and instruct the user to paste text instead. | tech-env §8 |
 | FR-115 | Uploaded files shall be read into memory (`BytesIO`) and never written to disk or temp files. | tech-env §4, §7 |
-| FR-120 | The system shall parse the resume into `ResumeItem` records, each with a stable ID, a section label (`education`/`experience`/`project`/`skills`/`other`), and text. | tech-env §5 |
+| FR-120 | The system shall parse the resume into `ResumeItem` records, each with a stable ID, a section label (`education`/`experience`/`project`/`skills`/`other`), text, **an entry identifier, and a heading/bullet discriminator** so each experience or project heading stays grouped with its own bullets (see §7.3). | tech-env §5, Foundation FD Q2 2026-12-16 |
 | FR-130 | **The user shall be able to correct the parsed item list before the JD step** — editing text, changing section labels, merging, splitting, and deleting items. | Q7 = A |
 | FR-131 | After this review, the corrected item list shall be treated as the original resume for all later steps, including matching, source attribution, verification, and export. | Q7 = A |
+| FR-132 | **The system shall extract the resume's contact block into a `ContactInfo` record** (see §7.4) — name, email, phone, location, and links. Extraction shall be **deterministic code running before any resume text is sent to the LLM**, and the extracted lines shall be removed from the `ResumeItem` list so they are never offered for rewriting and never printed twice on export. | Foundation FD CQ1/CQ2 = A, 2026-12-16 |
+| FR-133 | **The user shall be able to review and edit every contact field** on the parsed resume review screen (the same step as FR-130), including filling in fields the parser could not find. **The name is required before export**; every other field is optional. Export shall be blocked with a clear message while the name is empty. | Foundation FD CQ1/CQ2 = A, 2026-12-16 |
 
 ### 5.2 Job Description and Requirement Matching (FR-2xx)
 
@@ -162,7 +164,7 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | ID | Requirement | Source |
 |---|---|---|
 | FR-401 | The system shall generate line-by-line rewrite suggestions, each shown next to its original line with its source displayed. | vision §6, PR-1.5 |
-| FR-410 | **Suggestion scope**: every resume line that is evidence for a JD requirement shall receive a suggestion; additionally, lines the assistant judges to be weakly worded shall receive suggestions. | Q6 = C |
+| FR-410 | **Suggestion scope**: every resume line that is evidence for a JD requirement shall receive a suggestion; additionally, lines the assistant judges to be weakly worded shall receive suggestions. **Entry headings are excluded** — a heading (company, job title, degree, dates) may be cited as matching evidence and as a suggestion source, but is never itself rewritten (see §7.3). | Q6 = C, amended 2026-12-16 |
 | FR-411 | The two kinds shall be presented as **separate, visually distinct groups**, so JD-related changes remain the focus. | Q6 = C |
 | FR-412 | A line shall carry its **original text** (as corrected in FR-130) into the final resume content when it received no suggestion, when its suggestion was **rejected**, or when its suggestion is still **pending**. Rejecting a suggestion keeps the original line; it does not delete it. | Q6 = C, change request 2026-11-22 |
 | FR-420 | Every suggestion shall be verified by `verify_suggestion(proposed, source_ids, known)` before reaching the UI. | tech-env §3, §9, PR-1.6 |
@@ -222,7 +224,7 @@ allowance that "order can change" remains true in principle and may return post-
 | FR-702 | **Shape**: three to four short paragraphs on one page — opening, why this role, relevant evidence, closing. | Q10 = D |
 | FR-703 | The user may supply a company name and role title. **These shall be used only if the user provides or confirms them; the assistant must not infer them from the JD.** | Q10 = D |
 | FR-704 | If not supplied, the letter shall use a generic opening such as "Dear Hiring Manager". | Q10 = D |
-| FR-705 | On export, the user's name and contact details from the resume shall appear at the top, with **no recipient address block and no placeholders**. | Q10 = D |
+| FR-705 | On export, the user's name and contact details **from `ContactInfo` (FR-132)** shall appear at the top, with **no recipient address block and no placeholders**. The **sign-off shall carry the user's name, added by deterministic code**, because `ContactInfo` is never sent to the LLM (NFR-106) and the model therefore cannot write it. | Q10 = D, amended 2026-12-16 |
 | FR-706 | The draft shall be editable by the user before export. | vision §6, PR-2.4 |
 
 ### 5.8 Export (FR-8xx)
@@ -231,8 +233,8 @@ allowance that "order can change" remains true in principle and may return post-
 |---|---|---|
 | FR-801 | **The user shall choose what to export** (resume, cover letter, or both) **and the format** (DOCX or PDF). | Q4 = D |
 | FR-802 | **When both are selected they shall be returned as two separate files in one `.zip`**, because application systems typically request them as separate uploads. | Q4 = D |
-| FR-803 | **The resume template shall be single-column, plain, and ATS-friendly**: name and contact at the top; fixed section order (Education, Experience, Projects, Skills); one font; bold section headers; no colour, no tables, no icons. | Q3 = A |
-| FR-804 | The cover letter export shall use the same font as the resume template and a standard plain business-letter format, **as specified in FR-705**: the user's name and contact details at the top, **no recipient address block, and no placeholders**. "Standard plain business-letter format" here means FR-705's layout — the two requirements describe the same format and must not be read as conflicting. | Q3 = A, Q10 = D, change request 2026-11-22 |
+| FR-803 | **The resume template shall be single-column, plain, and ATS-friendly**: name and contact at the top **from `ContactInfo` (FR-132)**; fixed section order (Education, Experience, Projects, Skills); one font; bold section headers; **each experience or project heading printed above its own bullets, using the entry grouping of §7.3**; no colour, no tables, no icons. | Q3 = A, amended 2026-12-16 |
+| FR-804 | The cover letter export shall use the same font as the resume template and a standard plain business-letter format, **as specified in FR-705**: the user's name and contact details from `ContactInfo` at the top, the user's name in the sign-off, **no recipient address block, and no placeholders**. "Standard plain business-letter format" here means FR-705's layout — the two requirements describe the same format and must not be read as conflicting. | Q3 = A, Q10 = D, change request 2026-11-22, amended 2026-12-16 |
 | FR-805 | Export shall contain only confirmed content: the **final resume content** (see the defined term at the head of Section 5) and, if selected, the cover letter. Concretely: accepted and edited suggestions in their accepted text; original text for lines whose suggestion was rejected, is pending, or never received one; bullets in their original parsed order. (The "and accepted reorderings" clause was removed by the 2026-12-16 scope cut.) | PR-1.1, FR-412, change request 2026-11-22, scope cut 2026-12-16 |
 | FR-808 | If any suggestions are still **pending** when the user reaches the export step, the UI shall display a notice before exporting — for example "N suggestions have not been reviewed". The notice is **informational and does not block export** (unlike the staleness block in FR-904); those lines export with their original text per FR-412. | change request 2026-11-22 |
 | FR-806 | DOCX shall be written with `python-docx` and PDF with `fpdf2`. Preserving the original upload's layout is out of scope. | tech-env §2, §7 |
@@ -245,6 +247,8 @@ allowance that "order can change" remains true in principle and may return post-
 | FR-901 | The UI shall be a **linear wizard, one step per screen**, with a visible progress indicator and back navigation. | Q11 = A |
 | FR-902 | Step order: resume upload → parsed resume review → JD input → requirement list review → requirement checklist → follow-up questions → suggestions → cover letter → export. | Q11 = A |
 | FR-903 | **If the user goes back and changes the resume or the requirement list, dependent results (matching, suggestions, cover letter) shall be marked out of date and must be regenerated before export.** | Q11 = A |
+| FR-903.1 | **Once a cover letter draft exists, changing a suggestion decision or adding a confirmed fact shall mark the cover letter — and only the cover letter — out of date**, so the letter can never contain text the user has since rejected. Matching and suggestions are unaffected by either change. | Foundation FD Q6 = A, 2026-12-16 |
+| FR-903.2 | A dependent result shall be marked out of date **only if it has actually been generated** in this session, so a user who never generated a result is never blocked from export by it. | Foundation FD Q6 = A, 2026-12-16 |
 | FR-904 | The export step shall be blocked while any dependent result is out of date. | Derived from FR-903 |
 
 ---
@@ -260,6 +264,7 @@ allowance that "order can change" remains true in principle and may return post-
 | NFR-103 | Logs shall record session IDs, item IDs, character counts, and timings — **never content**. `print()` is prohibited for diagnostics. | tech-env §7, §8 |
 | NFR-104 | The UI shall state that resume text is sent to the Anthropic API for processing. | vision §8, tech-env §8 |
 | NFR-105 | No user accounts and no saved history. | vision §7 |
+| NFR-106 | **Contact details (`ContactInfo`) shall never be included in any LLM prompt** — not matching, not rewriting, not the cover letter. The name and contact block are placed into exported documents by deterministic code only (FR-705, FR-803, FR-804). | Foundation FD CQ2 = A, 2026-12-16 |
 
 ### 6.2 Security (NFR-2xx)
 
@@ -360,10 +365,64 @@ reordering returns post-MVP:
 > pass verification while carrying no verifiable content, weakening the guarantee that a
 > passing verification means something.
 
-### 7.3 Unchanged
+### 7.3 Change to `ResumeItem` (Foundation Functional Design Q2, 2026-12-16)
 
-`ResumeItem`, `ConfirmedFact`, `Suggestion`, and `StyleChoice` are used as specified in
-`technical-environment.md` Section 5.
+`ResumeItem` gains two fields beyond the three specified in `technical-environment.md`
+Section 5:
+
+| Field | Type | Purpose |
+|---|---|---|
+| `entry_id` | `str \| None` | Groups an experience or project heading with its own bullets. `None` for items that belong to no entry (for example individual skills lines). |
+| `kind` | `Literal["heading", "bullet"]` | Distinguishes an entry's heading (company, job title, degree, dates) from the bullets underneath it. |
+
+**Why**: FR-803's export template prints each experience or project heading above its own
+bullets, which is impossible without the grouping.
+
+**History worth recording.** This hierarchy was first agreed to support `verify_reorder()`
+(FR-503/504), then withdrawn with the 2026-12-16 reordering cut on the stated ground that
+`verify_reorder()` was its only consumer. **That ground was wrong** — FR-803 is an independent
+consumer and survived the cut. The team reinstated the change the same day.
+
+**Consequences stated as rules**:
+
+- A heading is **never rewritten**. `generate_suggestions()` targets only `kind="bullet"`
+  items (FR-410 as amended). Rewriting a company name, job title, or date would be a
+  truthfulness hazard with no upside.
+- A heading **is** valid matching evidence and a valid suggestion source — a degree or job
+  title is often the only evidence for a JD requirement, and a bullet rewrite may cite its own
+  entry's heading.
+- **A merge across two entries is rejected** with a clear message (HTTP 422). Under the
+  immutable-ID rule a merge mints one new ID, and that item must belong to exactly one entry,
+  so a cross-entry merge has no well-defined `entry_id`. Merge and split within one entry are
+  unaffected.
+
+### 7.4 New type: `ContactInfo` (Foundation Functional Design CQ2, 2026-12-16)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | `str` | **Required before export** (FR-133); may be empty while the user is still editing |
+| `email` | `str \| None` | Optional |
+| `phone` | `str \| None` | Optional |
+| `location` | `str \| None` | Optional |
+| `links` | `list[str]` | Optional, may be empty |
+
+**Why**: FR-705 and FR-803 both require the user's name and contact details, and no model
+stored them. Identified by the team as a gap on 2026-12-16.
+
+**Rules**:
+
+- Extracted by **deterministic code before any resume text reaches the LLM** (FR-132). The
+  extracted lines are removed from the `ResumeItem` list.
+- **Never sent to any LLM prompt** (NFR-106). This is why FR-705's sign-off name is added by
+  code rather than written by the model.
+- Reviewed and edited by the user on the FR-130 parsed-resume-review screen (FR-133), which
+  keeps the wizard at nine steps (FR-902 unchanged).
+
+### 7.5 Unchanged
+
+`ConfirmedFact`, `Suggestion`, and `StyleChoice` are used as specified in
+`technical-environment.md` Section 5. *(`ResumeItem` moved out of this list on 2026-12-16 —
+see §7.3.)*
 
 ---
 
@@ -514,14 +573,79 @@ Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxe
 the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
 feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (**68 active requirements**; 73 originally
-specified, less the 5 cut on 2026-12-16 — FR-501 to FR-505), 7 non-functional groups
-(39 requirements), 2 cross-cutting product rules (11 clauses), 5 assumptions (2 since
-resolved).
+**Counts**: 9 functional requirement groups (**72 active requirements** — 73 originally
+specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
+Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2), 7 non-functional groups
+(**40 requirements** — 39 plus NFR-106), 2 cross-cutting product rules (11 clauses),
+5 assumptions (2 since resolved).
 
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 (later the same day) — Foundation Functional Design amendments (team-approved)
+
+Arising from the team's answers to `construction/plans/foundation-functional-design-plan.md`
+and `...-clarification-questions.md`. The team approved every edit listed here.
+
+| Area | Change |
+|---|---|
+| §5.1 FR-102 | Session state now holds contact details |
+| §5.1 FR-120 | Parsing records an entry identifier and a heading/bullet discriminator |
+| §5.1 FR-132 (new) | Deterministic contact-block extraction, before any resume text reaches the LLM |
+| §5.1 FR-133 (new) | User reviews and edits contact fields on the FR-130 screen; name required before export |
+| §5.4 FR-410 | Entry headings excluded from suggestion scope — citable as evidence and as a source, never rewritten |
+| §5.7 FR-705 | Contact block sourced from `ContactInfo`; sign-off name added by code |
+| §5.8 FR-803, FR-804 | Export template cites `ContactInfo` and the §7.3 entry grouping |
+| §5.9 FR-903.1 (new) | A suggestion-decision change or a new confirmed fact marks only the cover letter out of date |
+| §5.9 FR-903.2 (new) | A result is marked out of date only if it has actually been generated |
+| §6.1 NFR-106 (new) | Contact details never included in any LLM prompt |
+| §7.3 (new) | `ResumeItem` gains `entry_id` and `kind`; moved out of "Unchanged" |
+| §7.4 (new) | New type `ContactInfo` |
+| §7.5 | Renumbered from §7.3; `ResumeItem` removed from the unchanged list |
+| §14 | Counts: 68 → **72 active FRs**, 39 → **40 NFRs** |
+
+**Team's reasons, verbatim**:
+
+> "We understand Q2 is withdrawn, but we still need the entry grouping for export. FR-803
+> prints each experience or project heading (company, title, dates) with its own bullets
+> underneath."
+
+> "Changing a suggestion decision or adding a confirmed fact after the cover letter exists
+> marks only cover_letter stale, so the letter never contains text the user has since
+> rejected."
+
+> "FR-705 and FR-803 need the user's name and contact details, but no model stores them. Add a
+> separate contact model on the session that the user can review and edit. Do not include it in
+> matching, rewriting or cover letter prompts."
+
+> "Checking contact details and parsed items is one review task, and the wizard stays at nine
+> steps."
+
+> "Code must extract the contact block before any resume text is sent to the LLM. ... Name is
+> required before export, and the other contact fields are optional. Code adds the user's name
+> to the cover letter sign-off, because the LLM never sees it."
+
+> "Headings are never rewritten: agreed, but matching must still use headings as evidence, for
+> example a degree or job title. FR-410 and US-SUGGEST-01 say every evidence line gets a
+> suggestion, so please update both to exclude headings."
+
+**What was NOT changed, and why**
+
+- **FR-421 is unchanged.** Foundation Functional Design Q5 answered how "appear in no source"
+  is implemented — complete numeric tokens compared by value and unit, never by substring. That
+  is an implementation of FR-421, not a change to it. It is recorded in the unit's
+  `business-rules.md`. The same answer **supersedes `technical-environment.md` §9's reference
+  `find_unsupported_numbers`**, whose substring test would let `5` be supported by `15%`; §9 is
+  labelled "Example Code Patterns" and FR-421 is the binding requirement.
+- **FR-430 is unchanged.** It already required the withheld count; only
+  `component-methods.md`'s return type was wrong, and that has been corrected.
+- **FR-901, FR-902 and US-FOUNDATION-01 are unchanged.** Contact review folds into the existing
+  parsed-resume-review step, so the wizard stays at **nine** steps.
+- **`technical-environment.md` §5 is not edited.** Departures from the specified core model are
+  recorded in §7 of this document, following the precedent set by §7.1
+  (`RequirementMatch.evidence_ids`). §9's verb-level map **is** edited, at the team's explicit
+  instruction.
 
 ### 2026-12-16 — Scope cut and construction-mode change (team-approved)
 

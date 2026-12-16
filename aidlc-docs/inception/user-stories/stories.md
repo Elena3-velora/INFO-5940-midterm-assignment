@@ -68,7 +68,7 @@ a resume or cover letter built from an answer I've since changed.
 
 - **Persona**: New Graduate
 - **Priority**: Must
-- **Covers**: FR-903, FR-904
+- **Covers**: FR-903, FR-903.1, FR-903.2, FR-904
 
 **Acceptance Criteria**
 1. Given I have already generated matches, suggestions, or a cover letter draft, When I go
@@ -78,6 +78,12 @@ a resume or cover letter built from an answer I've since changed.
    is blocked until I regenerate that result.
 3. Given I regenerate the out-of-date result, When regeneration completes, Then the block is
    lifted and export becomes available again.
+4. Given I have already generated a cover letter draft, When I change a suggestion decision or
+   add a confirmed fact, Then the cover letter — and only the cover letter — is marked out of
+   date, so the letter can never contain text I have since rejected. *(FR-903.1, added
+   2026-12-16)*
+5. Given I never generated a particular result, When I reach the export step, Then that result
+   does not block my export. *(FR-903.2, added 2026-12-16)*
 
 ---
 
@@ -158,16 +164,28 @@ correct.
 
 - **Persona**: International Student
 - **Priority**: Must
-- **Covers**: FR-120, FR-130, FR-131
+- **Covers**: FR-120, FR-130, FR-131, FR-132, FR-133
 
 **Acceptance Criteria**
 1. Given my resume has been parsed, When I view the review screen, Then I see each item with a
-   stable ID, a section label (education/experience/project/skills/other), and its text.
+   stable ID, a section label (education/experience/project/skills/other), and its text,
+   **with each experience or project heading shown above its own bullets**.
 2. Given a parsing mistake, When I edit text, change a section label, merge items, split an
    item, or delete an item, Then my correction is applied.
 3. Given I confirm my corrections, When I move to the JD step, Then the corrected item list
    — not the original parse — is used for matching, source attribution, verification, and
    export.
+4. Given my resume has been parsed, When I view the review screen, Then my contact details
+   (name, email, phone, location, links) are shown in an editable panel above the item list,
+   pre-filled wherever the parser found them. *(FR-132, FR-133, added 2026-12-16)*
+5. Given the parser could not find a contact field, When I view the panel, Then the field is
+   empty and I can type it in. *(FR-133, added 2026-12-16)*
+6. Given my name is empty, When I reach the export step, Then export is blocked with a clear
+   message telling me the name is required; every other contact field is optional.
+   *(FR-133, added 2026-12-16)*
+7. Given I try to merge two items that belong to different entries, When I confirm the merge,
+   Then it is rejected with a clear message explaining that a merged item must belong to one
+   entry. *(Foundation Functional Design, 2026-12-16)*
 
 ---
 
@@ -287,9 +305,11 @@ can focus on what matters most to the job I'm applying for.
 **Acceptance Criteria**
 1. Given a resume line with a suggestion, When I view it, Then the suggestion is shown next to
    the original line with its source displayed.
-2. Given my resume and the JD, When suggestions are generated, Then every line that is evidence
-   for a JD requirement gets a suggestion, and lines judged weakly worded also get a
-   suggestion.
+2. Given my resume and the JD, When suggestions are generated, Then every **bullet** that is
+   evidence for a JD requirement gets a suggestion, and bullets judged weakly worded also get a
+   suggestion. **Entry headings are excluded** — my company names, job titles, degrees and
+   dates are never rewritten, though they may still be cited as evidence for a requirement and
+   as the source of a bullet's rewrite. *(FR-410 as amended 2026-12-16)*
 3. Given both kinds of suggestions exist, When I view the suggestions screen, Then JD-driven
    and weakly-worded suggestions appear as two separate, visually distinct groups.
 4. Given a generated suggestion, When it is produced, Then it avoids empty phrases and

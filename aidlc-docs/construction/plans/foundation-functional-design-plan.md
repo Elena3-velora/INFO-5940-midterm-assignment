@@ -92,27 +92,30 @@ Execution steps for this stage, to be marked [x] as completed:
       contradict each other. Three answers contradict the **plan's own option text** and are
       treated as corrections to it (Q4, Q5, Q12). Two matters require the team before the
       design can be written — see Step 4.
-- [ ] E. Create `foundation-functional-design-clarification-questions.md` if any ambiguity is
-      detected; do not proceed until resolved — **CREATED 2026-12-16, AWAITING ANSWERS**
-      (2 blocking questions + 1 Standing-Rule-1 approval)
-- [ ] F. Generate `aidlc-docs/construction/foundation/functional-design/domain-entities.md` —
+- [x] E. Create `foundation-functional-design-clarification-questions.md` if any ambiguity is
+      detected; do not proceed until resolved — **RESOLVED 2026-12-16**. All three answered A;
+      the team also reviewed the three recorded design decisions, accepting all three and
+      correcting FR-410/US-SUGGEST-01 so headings stay citable as evidence.
+- [x] F. Generate `aidlc-docs/construction/foundation/functional-design/domain-entities.md` —
       every Pydantic model with fields, types, ID schemes, and relationships
-- [ ] G. Generate `aidlc-docs/construction/foundation/functional-design/business-logic-model.md`
+- [x] G. Generate `aidlc-docs/construction/foundation/functional-design/business-logic-model.md`
       — `SessionState`/`SessionStore` lifecycle, staleness state machine, LLM call flow,
       `services/shared.py` algorithms (final-resume-content assembly, confirmed-fact creation,
       style context)
-- [ ] H. Generate `aidlc-docs/construction/foundation/functional-design/business-rules.md` —
+- [x] H. Generate `aidlc-docs/construction/foundation/functional-design/business-rules.md` —
       the deterministic verification rules (FR-420 to 423, FR-503, FR-222/223), staleness rules
       (FR-903/904), session expiry (FR-103), validation and error-code vocabulary
-- [ ] I. Generate `aidlc-docs/construction/foundation/functional-design/frontend-components.md`
+- [x] I. Generate `aidlc-docs/construction/foundation/functional-design/frontend-components.md`
       — wizard shell hierarchy, props and state, step routing, back navigation, staleness and
       privacy-notice display, API integration points
-- [ ] J. Include a "Testable Properties" section per component (PBT-01 — advisory in Partial
+- [x] J. Include a "Testable Properties" section per component (PBT-01 — advisory in Partial
       mode per `requirements.md` §8.2, included because Units 2, 3 and 6 depend on these
-      properties being named here)
-- [ ] K. Evaluate Security Baseline and PBT compliance for this stage's artifacts; record
-      compliant / non-compliant / N/A per rule with rationale
-- [ ] L. Present the standardized 2-option completion message and wait for explicit approval
+      properties being named here) — **49 properties named** across the four artifacts, plus
+      7 required example tests
+- [x] K. Evaluate Security Baseline and PBT compliance for this stage's artifacts; record
+      compliant / non-compliant / N/A per rule with rationale — see `audit.md`, entry of
+      2026-12-16 "Functional Design (Unit 1) — artifacts generated"
+- [x] L. Present the standardized 2-option completion message and wait for explicit approval
 - [ ] M. Log approval in `audit.md`; mark Functional Design complete for Unit 1 in
       `aidlc-state.md`
 

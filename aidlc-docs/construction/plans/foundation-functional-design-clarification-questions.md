@@ -60,7 +60,13 @@ work" task across the first and last screens, and it means a user who exports th
 alone still meets a resume-shaped review screen. If the team prefers C, the design will
 additionally show the contact block read-only in step 2 so nothing parsed goes unseen.
 
-[Answer]:
+[Answer]: **A** — contact review folds into step 2, the parsed resume review.
+
+**Team's reason (2026-12-16)**: "A. Checking contact details and parsed items is one review
+task, and the wizard stays at nine steps."
+
+**FR-901, FR-902 and US-FOUNDATION-01 are unchanged.** Item 11 of Question 3 does not apply.
+US-RESUME-02 gains the contact-panel acceptance criteria.
 
 ---
 
@@ -94,7 +100,34 @@ uploaded. Note that option A changes `parse_resume()`'s return type, which is Un
 signature — a frozen-interface change, which is why it is being decided now rather than at
 Unit 5.
 
-[Answer]:
+[Answer]: **A**, with four additions.
+
+**Team's reason (2026-12-16)**: "A, with additions. Code must extract the contact block before
+any resume text is sent to the LLM. execution-plan.md says Unit 5 parsing uses an LLM call, but
+parse_resume() has no LLM parameter. Please record this mismatch so we settle it in the Resume
+Pipeline Functional Design. Name is required before export, and the other contact fields are
+optional. Code adds the user's name to the cover letter sign-off, because the LLM never sees
+it."
+
+Recorded consequences:
+
+1. **Extraction is deterministic and runs first.** A Foundation-owned
+   `extract_contact_block(raw_text) -> tuple[ContactInfo, str]` runs on the raw resume text and
+   returns the contact record plus the remaining text. Whatever `parse_resume()` does with that
+   remaining text — LLM or not — it never sees the contact block. This is what makes NFR-106
+   enforceable by construction rather than by reviewer discipline.
+2. **`name` is required before export; every other field is optional.** Export is blocked with
+   a clear message while `name` is empty (FR-133). This is a **second** export block alongside
+   FR-904's staleness block, and unlike FR-808's pending-suggestion notice it does block.
+3. **The cover letter sign-off name is added by deterministic code**, not written by the model —
+   it cannot be, since the model never receives it (NFR-106). FR-705 and FR-804 updated.
+4. **Recorded mismatch, deferred to Unit 5 as the team directed**: `execution-plan.md`
+   describes Unit 5's parsing as using an LLM call, but `component-methods.md` declares
+   `parse_resume(content, source) -> list[ResumeItem]` with **no `llm` parameter**. One of the
+   two is wrong. Addition 1 above is unaffected either way — contact extraction precedes the
+   call and is deterministic regardless — so the mismatch is **not blocking for Foundation**
+   and is carried forward to the Resume Pipeline Functional Design, where the team asked to
+   settle it. Logged in `audit.md` and in `aidlc-state.md` as a known open item.
 
 ---
 
@@ -144,19 +177,32 @@ resume for all later steps". Option C would leave the design citing FR-132, FR-1
 before they exist, which is exactly the undocumented-decision situation Standing Rule 2 was
 adopted to prevent.
 
-[Answer]:
+[Answer]: **A** — every listed edit approved; item 11 does not apply.
+
+**Team's reason (2026-12-16)**: "A. We approve all the listed edits. Item 11 does not apply."
+
+All edits applied the same day. See `requirements.md` §15 → "2026-12-16 (later the same day) —
+Foundation Functional Design amendments" for the complete change table. Contact requirements
+were numbered in §5.1 (Resume Pipeline) as recommended.
 
 ---
 
-## How to answer
+## How to answer — **CLOSED 2026-12-16**
 
-Fill in a letter after each of the three `[Answer]:` tags. If you agree with every
-recommendation, replying "all recommended" is enough — **A** for all three will be recorded,
-and noted in `audit.md`.
+All three answered **A**. The nine-step wizard stands; FR-901, FR-902 and US-FOUNDATION-01 are
+untouched.
 
-Answering Question 1 as **A** or **C** keeps the nine-step wizard and leaves FR-901, FR-902 and
-US-FOUNDATION-01 untouched. Answering **B** amends all three.
+---
 
-Once these are answered, Steps F to J of `foundation-functional-design-plan.md` proceed without
-further questions: `domain-entities.md`, `business-logic-model.md`, `business-rules.md` and
-`frontend-components.md` will be written, each with its Testable Properties section.
+## Review of the three design decisions (team response, 2026-12-16)
+
+The team also reviewed the decisions recorded in the plan rather than asked as questions. All
+three were accepted, two with additions:
+
+| Decision | Team response | Action taken |
+|---|---|---|
+| Headings are never rewritten | **Agreed, with a correction**: "matching must still use headings as evidence, for example a degree or job title. FR-410 and US-SUGGEST-01 say every evidence line gets a suggestion, so please update both to exclude headings. We approve those edits." | **FR-410 and US-SUGGEST-01 AC2 amended.** The correction caught a real gap: as written, FR-410 obliged a suggestion for *every* evidence line, so excluding headings from rewriting while allowing them as evidence would have contradicted it. Headings are now explicitly citable as evidence and as a source, never rewritten. |
+| Cross-entry merge rejected | **Agreed**: "Show the user a clear message." | Rejected with `InvalidInputError` → 422 and a message naming the reason. Added as US-RESUME-02 AC7. |
+| Seven untiered verbs | **Overruled the deferral**: "please extend the map now. Add coordinated at level 2, and founded, headed, oversaw, orchestrated, established and drove at level 3, with their common forms. Update technical-environment.md §9 to match, and add a test for 'helped' to 'founded'." | **`technical-environment.md` §9 `VERB_LEVEL` extended** with all seven verbs; `test_flags_helped_to_founded` added to §9's test block; the design expands every lemma to its inflected forms. |
+
+With these closed, Steps F to J of `foundation-functional-design-plan.md` proceed.

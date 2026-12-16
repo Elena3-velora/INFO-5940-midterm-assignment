@@ -1,0 +1,421 @@
+# Business Logic Model: Unit 1 — Foundation
+
+**Stage**: CONSTRUCTION — Functional Design (Part 2)
+**Unit**: Unit 1 — Foundation (build position 1 of 6)
+**Owner**: Linghui Zhou
+**Date**: 2026-12-16
+
+Covers the session lifecycle, the staleness state machine, the LLM call flow, and the three
+`services/shared.py` algorithms. Deterministic rules live in `business-rules.md`; entity shapes
+live in `domain-entities.md`.
+
+---
+
+## 1. `SessionState`
+
+```python
+@dataclass
+class SessionState:
+    session_id: str
+    created_at: datetime
+    last_touched: datetime
+    current_step: int = 1
+
+    contact: ContactInfo = field(default_factory=ContactInfo)
+    resume_items: list[ResumeItem] = field(default_factory=list)
+    retired_ids: set[str] = field(default_factory=set)
+    jd_text: str | None = None
+    requirements: list[str] = field(default_factory=list)
+    matches: list[RequirementMatch] = field(default_factory=list)
+    facts: list[ConfirmedFact] = field(default_factory=list)
+    suggestions: list[Suggestion] = field(default_factory=list)
+    withheld_suggestion_count: int = 0
+    cover_letter_body: str | None = None
+    style: StyleChoice | None = None
+    writing_sample: str | None = None
+
+    _generated: set[str] = field(default_factory=set)   # "matches" | "suggestions" | "cover_letter"
+    _stale: set[str] = field(default_factory=set)
+    _counters: dict[str, int] = field(default_factory=dict)
+```
+
+`SessionState` is a plain dataclass, not a Pydantic model: it is never serialized directly
+(`SessionStateResponse` is the wire shape) and it holds private bookkeeping that must not leak
+into any response body.
+
+`_generated` is what makes FR-903.2 work. Without it, "is this result stale?" and "does this
+result exist?" are the same question, and a user who never generated a cover letter would be
+blocked from exporting one they never asked for.
+
+---
+
+## 2. Session lifecycle (Question 8 = A, lazy expiry)
+
+```
+create()                       -> new SessionState, last_touched = clock.now()
+get(sid)  [session missing]    -> raise SessionNotFound        -> 404
+get(sid)  [now - last_touched > 2h] -> evict, raise SessionNotFound -> 404
+get(sid)  [otherwise]          -> last_touched = clock.now(), return state
+expire_inactive()              -> sweep the dict, evict every lapsed session
+```
+
+`expire_inactive()` is called at the start of every `create()` and every `get()`. There is **no
+background task**.
+
+```python
+class SessionStore:
+    def __init__(self, clock: Callable[[], datetime] = _utcnow) -> None: ...
+```
+
+The clock is injected, which is the whole reason this design is testable: the 2-hour rule
+(FR-103) can be property-tested against generated timelines without sleeping or patching time
+globally.
+
+**Every successful `get()` refreshes the timer** (team's instruction). The inactivity window
+therefore measures time since the last API call, not since session creation.
+
+**The frontend must not poll.** This is a rule, not a preference, and it is stated again in
+`frontend-components.md` §6. A background poll would refresh `last_touched` forever and silently
+delete FR-103: sessions would never expire while a tab stayed open, which is a privacy
+regression (NFR-101) with no visible symptom. The wizard reads session state on mount and after
+each mutation, and at no other time.
+
+### Why not a background sweeper
+
+With a single local user (NFR-201, NFR-105) a handful of lapsed sessions costs nothing, and a
+FastAPI startup task would add an event-loop concern to every test in the suite. Memory is
+reclaimed on the next request either way.
+
+---
+
+## 3. Staleness state machine (Questions 6 and 7)
+
+### Flags
+
+Three flags — `matches`, `suggestions`, `cover_letter` — each in one of three states:
+
+| State | Meaning |
+|---|---|
+| **absent** | The result has never been generated. Not in `_generated`. |
+| **fresh** | Generated and current. In `_generated`, not in `_stale`. |
+| **stale** | Generated, then an input it depends on changed. In both. |
+
+### Transitions
+
+| Event | Effect |
+|---|---|
+| Result generated | Add to `_generated`; discard from `_stale` |
+| `mark_dependents_stale(changed="resume")` | Mark `matches`, `suggestions`, `cover_letter` — **each only if in `_generated`** |
+| `mark_dependents_stale(changed="requirements")` | Same three, same condition |
+| `mark_dependents_stale(changed="suggestion_decision")` | Mark **`cover_letter` only** |
+| `mark_dependents_stale(changed="confirmed_fact")` | Mark **`cover_letter` only** |
+| `clear_stale(flag)` | Discard `flag` from `_stale` |
+
+```python
+def mark_dependents_stale(self, *, changed: str) -> None:
+    targets = (
+        {"cover_letter"}
+        if changed in ("suggestion_decision", "confirmed_fact")
+        else {"matches", "suggestions", "cover_letter"}
+    )
+    self._stale |= (targets & self._generated)      # FR-903.2
+```
+
+The `& self._generated` intersection is the entire implementation of FR-903.2, and it lives in
+exactly one line in exactly one method. That was the reason for preferring Q6 option A over
+option B, which would have split the existence test across two methods.
+
+### Why `suggestion_decision` and `confirmed_fact` mark only the cover letter
+
+The team's reason, verbatim: *"so the letter never contains text the user has since rejected."*
+
+A cover letter is drafted from final resume content (FR-701), which depends on each suggestion's
+accept/reject/edit status (FR-412). Flip a decision after the letter exists and the letter may
+quote a line the user has since rejected. Matching and the suggestion list are **not** affected:
+a decision changes no match, and the suggestions themselves are still the same suggestions.
+
+Adding a confirmed fact is additive rather than invalidating, but it has the same consequence
+for the letter — FR-333 makes a new fact available as cover-letter source material, so a letter
+drafted before it exists was drafted from a smaller source set.
+
+### Regeneration order (Question 7 = A)
+
+```python
+def require_fresh(self, *flags: str) -> None:
+    stale = [f for f in flags if f in self._stale]
+    if stale:
+        raise StaleResultError(f"Regenerate {', '.join(stale)} first")
+```
+
+| Caller | Guard |
+|---|---|
+| `generate_suggestions()` | `require_fresh("matches")` |
+| `draft_cover_letter()` | `require_fresh("matches", "suggestions")` |
+
+The cover-letter guard is the team's extension: *"Also block cover letter generation while
+suggestions are stale."*
+
+Without these guards, regenerating suggestions against stale matches would produce a
+fresh-looking result built on out-of-date input — the staleness flag would be cleared and
+nothing would show that the matches underneath were wrong. Relying on the wizard's linear step
+order instead (option B) would make a truthfulness-relevant invariant depend on UI flow, and
+FR-903 explicitly contemplates the user jumping backwards.
+
+`clear_stale()` stays a plain setter rather than cascading (option C): the flags were already
+set by `mark_dependents_stale`, so cascading again on clear would double-mark and make the
+machine harder to property-test.
+
+### Export blocking
+
+```python
+def export_block_reasons(self) -> list[str]:
+    reasons = [f"{f} is out of date" for f in sorted(self._stale)]
+    if not self.contact.name.strip():
+        reasons.append("your name is required before export")
+    return reasons
+```
+
+Two independent blocks, from two different requirements:
+
+| Block | Source | Lifts when |
+|---|---|---|
+| A dependent result is stale | FR-904 | That result is regenerated |
+| `contact.name` is empty | FR-133 | The user fills in their name |
+
+Not a block: **pending suggestions**. FR-808 requires an informational notice only, and FR-412
+exports a pending line with its original text. Conflating the two would stop a user who simply
+chose not to review every suggestion.
+
+---
+
+## 4. LLM call flow
+
+```
+caller  ->  prompts/<slice>.py builds system + user strings
+        ->  wrap_untrusted() wraps each untrusted block in its own XML tag  (NFR-206)
+        ->  LLMClient.structured(system=, user=, schema=, effort=)
+        ->  anthropic AsyncAnthropic.messages.parse(...)                     (the only import)
+        ->  stop_reason in ("refusal", "max_tokens") or parsed_output None?
+              yes -> raise LLMError  -> 502 + the uniform NFR-303 message
+              no  -> return parsed_output
+```
+
+### Rules
+
+| # | Rule | Source |
+|---|---|---|
+| L-1 | `app/llm/client.py` is the only module importing `anthropic` | NFR-301 |
+| L-2 | Every output is parsed into a Pydantic model; no free-text parsing | tech-env §3 |
+| L-3 | `effort="medium"` for extraction and matching, `"high"` for rewriting and cover letters | NFR-306 |
+| L-4 | Resume, JD, and writing-sample text are wrapped by `wrap_untrusted()`, never interpolated raw | NFR-206 |
+| L-5 | **`ContactInfo` is never an argument to anything in `app/llm/`** | NFR-106 |
+| L-6 | `LLMError` carries no provider detail into the response body | NFR-209 |
+
+L-3 is one of the three Cross-Unit NFR Constraints from `execution-plan.md`: because NFR
+Requirements and NFR Design now run once inside this unit, the per-call effort table has to be
+stated here for all six units, not discovered per unit.
+
+### `app/llm/prompts/` (Question 11 = A)
+
+Foundation creates the package and one empty module per slice:
+
+```
+app/llm/prompts/
+  __init__.py          # wrap_untrusted() — Foundation-owned, the ONLY sanctioned wrapper
+  matching.py          # Unit 2
+  suggestions.py       # Unit 3
+  cover_letter.py      # Unit 4
+  resume.py            # Unit 5
+```
+
+Each slice owner edits only their own module, which satisfies `unit-of-work.md`'s rule that no
+two developers edit the same file. `wrap_untrusted()` stays Foundation-owned so the NFR-206 rule
+is enforced in one place rather than re-implemented five times — and so a reviewer can verify it
+by reading one function.
+
+### `FakeLLMClient` (Question 10 = A)
+
+```python
+class FakeLLMClient(LLMClient):
+    def register(self, schema: type[BaseModel], result: BaseModel | LLMError) -> None:
+        """Queues `result` for the next structured() call with this schema."""
+
+    def calls(self) -> list[FakeCall]:
+        """Every (system, user, schema, effort) received — lets a test assert what was sent."""
+```
+
+| Behaviour | Rule |
+|---|---|
+| Registration is **by schema type**; two registrations for one schema queue in order | Q10 = A |
+| Registering an `LLMError` makes `structured()` **raise** it, not return it | Team addition |
+| No registration for the requested schema raises a clear error naming the schema | Team addition |
+
+The fail-loud default matters more than it looks: returning `None` for an unregistered schema
+would let a test that never exercised the call it believed it was testing still pass green.
+
+`calls()` is what makes property P-CI-1 in `domain-entities.md` testable — a test can run a whole
+flow and assert that no contact detail appears in any prompt actually sent.
+
+---
+
+## 5. `services/shared.py`
+
+### `extract_contact_block(raw_text) -> tuple[ContactInfo, str]` (FR-132)
+
+Runs on raw resume text **before any LLM call**, and returns the contact record plus the text
+remaining after the contact block is removed.
+
+```
+1. Take the first 10 non-empty lines (contact blocks are at the top of every ATS resume).
+2. Scan that window for: an email (one @, a dot after it), a phone (7+ digits allowing
+   + ( ) - . and spaces), a URL or a bare linkedin.com/github.com reference.
+3. name     = the first line in the window containing none of the above and no digits.
+   location = a line matching "Town, ST" or "Town, Country" and nothing else.
+4. Mark every line that yielded a field, plus the name line, as consumed.
+5. Return ContactInfo(...) and raw_text with the consumed lines removed.
+```
+
+**Deterministic by requirement, not by preference.** The team's instruction: *"Code must extract
+the contact block before any resume text is sent to the LLM."* An LLM-based extractor would
+require sending the contact block to the model, which is exactly what NFR-106 forbids. Order of
+operations is the enforcement mechanism.
+
+The heuristic will sometimes be wrong — a two-column header, a name written in capitals with a
+middle initial and a credential suffix. That is designed for, not designed against: FR-133 puts
+every field in an editable panel, pre-filled where extraction succeeded and empty where it
+failed. The cost of a miss is a field the user types; the cost of using an LLM here would be a
+privacy rule that cannot hold.
+
+**Recorded open item** (team's direction, 2026-12-16): `execution-plan.md` describes Unit 5's
+parsing as an LLM call, while `component-methods.md` declares `parse_resume(content, source)`
+with no `llm` parameter. One is wrong. It is **not blocking for Foundation** — contact extraction
+precedes that call and is deterministic either way — and the team asked to settle it in the
+Resume Pipeline Functional Design.
+
+### `create_confirmed_fact(session, question, answer) -> ConfirmedFact` (FR-320, FR-330)
+
+```
+1. fact = ConfirmedFact(id=next("fact"), question=question, answer=answer)   # verbatim
+2. session.facts.append(fact)
+3. session.mark_dependents_stale(changed="confirmed_fact")    # NEW — FR-903.1
+4. return fact
+```
+
+Step 3 is new as of 2026-12-16. `answer` is stored **verbatim**, in the user's own words: it
+becomes a verification source, and normalizing it would mean verifying suggestions against text
+the user never wrote.
+
+### `build_final_resume_content(session) -> list[ResumeItem]` (FR-412, FR-701, FR-805)
+
+```
+for item in session.resume_items:                 # original parsed order
+    if item.kind == "heading":        -> emit unchanged
+    s = latest suggestion with original_id == item.id
+    if s is None                      -> emit original text          (FR-412)
+    elif s.status in ("accepted", "edited") -> emit s.proposed_text
+    else  # rejected or pending       -> emit original text          (FR-412)
+```
+
+Iteration follows the **original parsed order**. There is no accepted bullet order to honour —
+bullet reordering was cut on 2026-12-16, and the stale phrase "in accepted bullet order" has been
+corrected in `component-methods.md`.
+
+### `get_style_context(session) -> tuple[StyleChoice, str | None]` (FR-601–604)
+
+Returns `(style, writing_sample)`, with the sample returned **only** when
+`style == keep_my_voice` — the other two styles have no use for it, and not returning it keeps a
+third piece of personal text out of prompts that do not need it.
+
+---
+
+## 6. Error handling (Question 12 = A, corrected)
+
+```python
+class StorywellError(Exception):
+    code: str
+    http_status: int
+    public_message: str
+
+class SessionNotFound(StorywellError):    # SESSION_NOT_FOUND   404
+class LLMError(StorywellError):           # LLM_UNAVAILABLE     502
+class InvalidInputError(StorywellError):  # INVALID_INPUT       422
+class StaleResultError(StorywellError):   # STALE_RESULT        409
+```
+
+| Correction | Detail |
+|---|---|
+| **502, not 503** | The plan's option A said 503. `services.md` and `technical-environment.md` §9's reference endpoint both already say 502. The team's correction stands. |
+| **`InvalidInputError`, not `ValidationError`** | Avoids any confusion with `pydantic.ValidationError`, which is a different thing raised in a different layer. |
+| **FastAPI's own errors use the same envelope** | `RequestValidationError` is remapped by an exception handler to `{"error": {"code": "INVALID_INPUT", "message": ...}}`. FastAPI's default `{"detail": [...]}` body both breaks the contract and echoes internal field paths, which NFR-209 forbids. |
+
+Slices add their own `SCREAMING_SNAKE` codes (`UPLOAD_REJECTED`, `INVALID_SOURCE_IDS`, …) by
+subclassing. The global handler maps any `StorywellError` to the envelope; anything else becomes
+a generic 500 with no detail.
+
+**`LLMError`'s message is fixed in one place** — "We could not generate that. Please retry." —
+which is what makes US-FOUNDATION-04's "identical regardless of which step triggered it"
+guarantee hold by construction rather than by five developers each remembering to phrase it the
+same way.
+
+---
+
+## 7. API surface owned by Foundation
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/sessions` | Create a session (FR-101) |
+| **GET** | **`/api/sessions/{sid}`** | **NEW (Q9)** — full session state + stale flags + block reasons |
+| PATCH | `/api/sessions/{sid}/contact` | **NEW (FR-133)** — review and edit contact fields |
+| POST | `/api/sessions/{sid}/facts` | Shared endpoint (FR-330) — `services/shared.py` |
+
+`GET /api/sessions/{sid}` is an addition to `technical-environment.md` §5's sketch, which §5
+explicitly permits ("Application Design may refine"). The sketch contained no read route at all,
+so back navigation with prior inputs preserved (US-FOUNDATION-01 AC2) had no data source.
+
+Unknown or mismatched `sid` returns **404** on every route, including the new ones (NFR-203), so
+the API never confirms whether a session ID exists.
+
+---
+
+## 8. Testable Properties (PBT-01)
+
+### Session lifecycle
+
+| ID | Property |
+|---|---|
+| P-SL-1 | For any timeline, a `get()` more than 2h after the previous touch raises `SessionNotFound` (FR-103) |
+| P-SL-2 | For any timeline of gaps each under 2h, the session survives arbitrarily long (refresh-on-get) |
+| P-SL-3 | `get()` on an evicted session raises, never returns a partially cleared state |
+| P-SL-4 | Session IDs from repeated `create()` are unique |
+
+### Staleness machine
+
+| ID | Property |
+|---|---|
+| P-ST-1 | For any event sequence, a flag is in `_stale` only if it is in `_generated` (FR-903.2) |
+| P-ST-2 | For any sequence, `"resume"` or `"requirements"` leaves no generated result fresh |
+| P-ST-3 | For any sequence, `"suggestion_decision"` and `"confirmed_fact"` never mark `matches` or `suggestions` (FR-903.1) |
+| P-ST-4 | `export_block_reasons()` is empty **iff** `_stale` is empty and `contact.name` is non-blank |
+| P-ST-5 | For any sequence, generating suggestions while `matches` is stale raises (Q7) |
+| P-ST-6 | For any sequence, drafting a cover letter while `matches` or `suggestions` is stale raises |
+| P-ST-7 | A pending suggestion never appears in `export_block_reasons()` (FR-808) |
+
+### Shared services
+
+| ID | Property |
+|---|---|
+| P-SH-1 | `extract_contact_block` output text contains none of the lines it consumed |
+| P-SH-2 | For any resume text, `len(remaining) <= len(raw)` and no non-consumed line is lost |
+| P-SH-3 | `build_final_resume_content` returns exactly one entry per live `ResumeItem`, in input order |
+| P-SH-4 | A rejected or pending suggestion's item emits its **original** text (FR-412) |
+| P-SH-5 | `get_style_context` returns a non-`None` sample only when `style == keep_my_voice` |
+| P-SH-6 | `create_confirmed_fact` stores `answer` byte-identically |
+
+### LLM client
+
+| ID | Property |
+|---|---|
+| P-LL-1 | For any `stop_reason` in `{refusal, max_tokens}`, `structured()` raises `LLMError` |
+| P-LL-2 | Every `LLMError` surfaces the same message regardless of call site (US-FOUNDATION-04) |
+| P-LL-3 | For any untrusted text, the prompt contains it only inside its own XML tag (NFR-206) |
+| P-LL-4 | No prompt string ever contains a `ContactInfo` field value (NFR-106) |

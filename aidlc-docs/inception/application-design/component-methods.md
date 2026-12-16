@@ -7,6 +7,12 @@ Method signatures and high-level purpose only. Detailed business rules (exact pr
 schemas, round-ordering algorithm, etc.) are deferred to Functional Design, per unit, in
 Construction.
 
+> **Amended 2026-12-16** by Unit 1's Functional Design. Six signatures changed; each is marked
+> inline. Two were corrections of defects the team found during review — `match_requirements()`
+> silently discarded the user's FR-211 requirement edits, and `generate_suggestions()`
+> contradicted its own docstring on the return type. See
+> `aidlc-docs/construction/plans/foundation-functional-design-plan.md` → Step 4.
+
 ---
 
 ## Foundation Unit
@@ -15,19 +21,39 @@ Construction.
 
 ```python
 class SessionState:
-    def mark_dependents_stale(self, *, changed: Literal["resume", "requirements"]) -> None:
-        """Set the stale flags for whichever downstream results depend on what changed (FR-903)."""
+    # CHANGED 2026-12-16 (Foundation FD Q6): two new `changed` values.
+    def mark_dependents_stale(
+        self,
+        *,
+        changed: Literal[
+            "resume", "requirements", "suggestion_decision", "confirmed_fact"
+        ],
+    ) -> None:
+        """Set the stale flags for whichever downstream results depend on what changed
+        (FR-903). "resume"/"requirements" set all three; "suggestion_decision"/
+        "confirmed_fact" set cover_letter only (FR-903.1). A flag is set only if that
+        result has actually been generated (FR-903.2)."""
 
     def clear_stale(self, flag: Literal["matches", "suggestions", "cover_letter"]) -> None:
-        """Called by a slice's own regeneration function once it has produced a fresh result."""
+        """Called by a slice's own regeneration function once it has produced a fresh result.
+        A plain setter: the ordering guard lives in require_fresh()."""
 
-    def is_export_blocked(self) -> bool:
-        """True if any stale flag is set (FR-904)."""
+    # NEW 2026-12-16 (Foundation FD Q7).
+    def require_fresh(self, *flags: Literal["matches", "suggestions"]) -> None:
+        """Raises StaleResultError -> 409 if any named flag is stale. Suggestions require
+        fresh matches; the cover letter requires fresh matches AND suggestions."""
+
+    # NEW 2026-12-16 (Foundation FD Q1): retired-ID tracking.
+    def retire_ids(self, *ids: str) -> None:
+        """Records IDs removed by an FR-130 edit/merge/split/delete. Retired IDs are never
+        reused, so a stale evidence_id or source_id fails FR-423 loudly."""
 
 class SessionStore:
     def create(self) -> SessionState: ...
     def get(self, sid: str) -> SessionState:
-        """Raises SessionNotFound -> API layer returns 404 (NFR-203)."""
+        """Raises SessionNotFound -> API layer returns 404 (NFR-203). CHANGED 2026-12-16
+        (Foundation FD Q8): checks the injected clock for FR-103 lapse, and refreshes
+        last_touched on every successful return."""
     def expire_inactive(self) -> None: ...
 ```
 
@@ -41,7 +67,17 @@ class LLMClient:
         """Raises LLMError on refusal/max_tokens/no parsed output (NFR-303)."""
 
 class FakeLLMClient(LLMClient):
-    """Returns pre-registered fixed Pydantic objects; used by all unit/API tests (NFR-501)."""
+    """Returns pre-registered fixed Pydantic objects; used by all unit/API tests (NFR-501).
+
+    CHANGED 2026-12-16 (Foundation FD Q10): registration is by schema type, and a registered
+    LLMError is raised rather than returned so every unit can test the NFR-303 failure path.
+    """
+
+    def register(self, schema: type[BaseModel], result: BaseModel | LLMError) -> None: ...
+
+# NEW 2026-12-16 (Foundation FD Q11): Foundation-owned, the only sanctioned way to embed
+# untrusted text in a prompt (NFR-206). Lives in app/llm/prompts/__init__.py.
+def wrap_untrusted(tag: Literal["resume", "job_description", "writing_sample"], text: str) -> str: ...
 ```
 
 ### `app/verification/suggestions.py`
@@ -78,7 +114,16 @@ async def create_confirmed_fact(
 def build_final_resume_content(session: SessionState) -> list[ResumeItem]:
     """Assembles the 'final resume content' defined term (requirements.md §5):
     accepted/edited suggestion text, original text for rejected/pending/unsuggested lines,
-    in accepted bullet order. Used by Cover Letter (FR-701) and Export (FR-805)."""
+    in their original parsed order. Used by Cover Letter (FR-701) and Export (FR-805).
+
+    CORRECTED 2026-12-16: this docstring still said "in accepted bullet order", a straggler
+    the reordering-cut sweep missed. There is no accepted bullet order after the cut.
+    """
+
+# NEW 2026-12-16 (Foundation FD CQ2): deterministic, runs BEFORE any resume text reaches the
+# LLM, so NFR-106 holds by construction. Returns the contact record and the remaining text.
+def extract_contact_block(raw_text: str) -> tuple[ContactInfo, str]:
+    """FR-132."""
 
 def get_style_context(session: SessionState) -> tuple[StyleChoice, str | None]:
     """Returns (style, writing_sample) for prompt construction (FR-601-604); used by
@@ -97,7 +142,15 @@ def validate_upload(filename: str, content: bytes) -> None:
     (FR-111-114)."""
 
 def parse_resume(content: bytes | str, source: Literal["pdf", "docx", "text"]) -> list[ResumeItem]:
-    """FR-120."""
+    """FR-120. Operates on the text REMAINING after Foundation's extract_contact_block()
+    (FR-132), so no contact detail can reach a prompt (NFR-106). Items now carry entry_id
+    and kind (requirements.md §7.3).
+
+    OPEN ITEM, deferred to Resume Pipeline Functional Design at the team's direction
+    (2026-12-16): execution-plan.md describes this parsing as an LLM call, but this signature
+    has no `llm` parameter. One of the two is wrong. Not blocking for Foundation — contact
+    extraction is deterministic and precedes the call either way.
+    """
 
 def apply_corrections(
     session: SessionState, edits: list[ResumeItemEdit]
@@ -125,12 +178,18 @@ def apply_requirement_edits(
     """FR-211. Calls session.mark_dependents_stale(changed="requirements") if matching has
     already run (FR-212)."""
 
+# CHANGED 2026-12-16 (Foundation FD gap 2): `requirements` added. The old signature took only
+# jd_text, so matching would have re-derived the requirement list from the JD and silently
+# discarded the user's FR-211 edits — a conflict with FR-211 and FR-212.
 async def match_requirements(
-    llm: LLMClient, items: list[ResumeItem], facts: list[ConfirmedFact], jd_text: str
+    llm: LLMClient, items: list[ResumeItem], facts: list[ConfirmedFact],
+    requirements: list[str], jd_text: str
 ) -> list[RequirementMatch]:
-    """FR-220-224. Calls verification/matching.py's verify_match_evidence() on every result
-    internally before returning (Q4) — a found status with no evidence never reaches the
-    caller."""
+    """FR-220-224. `requirements` is the user-edited list (FR-211) and is AUTHORITATIVE; it
+    must not be re-extracted from jd_text, which is retained only as context for emphasis
+    ordering (FR-310). Headings are eligible evidence (requirements.md §7.3). Calls
+    verification/matching.py's verify_match_evidence() on every result internally before
+    returning (Q4) — a found status with no evidence never reaches the caller."""
 ```
 
 ### `app/services/follow_up.py`
@@ -155,13 +214,20 @@ async def record_answer(
 ### `app/services/suggestions.py`
 
 ```python
+# CHANGED 2026-12-16 (Foundation FD gap 3): `facts` added and the return type corrected.
+# Without `facts`, no FR-320 follow-up answer could ever be cited as a source, even though
+# FR-330 adds fact IDs to source_ids. The old `list[Suggestion]` return also contradicted this
+# function's own docstring, which already promised the withheld count (FR-430).
 async def generate_suggestions(
     llm: LLMClient, items: list[ResumeItem], matches: list[RequirementMatch],
-    style: StyleChoice, writing_sample: str | None
-) -> list[Suggestion]:
-    """FR-401, FR-410-411. Calls verification/suggestions.py's verify_suggestion() on every
-    candidate internally (Q4); drops invalid_source_ids candidates (FR-430), returning only
-    the withheld count plus the remaining, flag-annotated suggestions."""
+    facts: list[ConfirmedFact], style: StyleChoice, writing_sample: str | None
+) -> SuggestionBatch:
+    """FR-401, FR-410-411. Targets kind="bullet" items ONLY — headings are never rewritten
+    (FR-410 as amended), though a heading may be cited as a source. Calls
+    verification/suggestions.py's verify_suggestion() on every candidate internally (Q4);
+    drops invalid_source_ids candidates (FR-430). Returns
+    SuggestionBatch(suggestions, withheld_count). Caller must have called
+    session.require_fresh("matches") first (Q7)."""
 
 def decide_suggestion(
     session: SessionState, suggestion_id: str, decision: Literal["accept", "reject", "edit"],
@@ -194,7 +260,13 @@ async def draft_cover_letter(
 ) -> str:
     """FR-701-706. Calls services/shared.py's build_final_resume_content() and
     get_style_context(); never infers company/role_title if not supplied (FR-703); generic
-    opening fallback if absent (FR-704)."""
+    opening fallback if absent (FR-704).
+
+    CHANGED 2026-12-16 (Foundation FD CQ2): returns the letter BODY only. ContactInfo is never
+    put in the prompt (NFR-106), so the sign-off name and the contact block are added by
+    deterministic code in the export renderers (FR-705, FR-804). Caller must have called
+    session.require_fresh("matches", "suggestions") first (Q7).
+    """
 ```
 
 ---
@@ -206,7 +278,12 @@ async def draft_cover_letter(
 ```python
 def assemble_export_content(session: SessionState) -> ExportContent:
     """FR-805, FR-808. Calls services/shared.py's build_final_resume_content(); includes the
-    cover letter draft if selected; reports the pending-suggestion count (FR-808)."""
+    cover letter draft if selected; reports the pending-suggestion count (FR-808).
+
+    CHANGED 2026-12-16: carries session.contact (FR-132) so the renderers can print the
+    contact block and the cover-letter sign-off (FR-705, FR-803, FR-804). Raises
+    InvalidInputError -> 422 if contact.name is empty (FR-133).
+    """
 
 def render_docx(content: ExportContent) -> bytes:
     """FR-803, FR-806 — python-docx, fixed single-column ATS template."""
