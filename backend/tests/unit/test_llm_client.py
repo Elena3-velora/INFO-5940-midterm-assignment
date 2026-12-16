@@ -31,6 +31,12 @@ class Answer(BaseModel):
     value: str
 
 
+class Other(BaseModel):
+    """A second schema, so per-schema registration can be told from a FIFO queue."""
+
+    label: str
+
+
 class FakeClock:
     def __init__(self) -> None:
         self.now = T0
@@ -320,22 +326,56 @@ async def test_schema_is_passed_as_output_format() -> None:
 
 
 async def test_fake_returns_registered_models() -> None:
-    fake = FakeLLMClient([Answer(value="one"), Answer(value="two")])
+    """Two registrations for one schema queue in order (Q10 = A)."""
+    fake = FakeLLMClient()
+    fake.register(Answer, Answer(value="one"))
+    fake.register(Answer, Answer(value="two"))
     assert (await fake.structured(system="s", user="u", schema=Answer)).value == "one"
     assert (await fake.structured(system="s", user="u", schema=Answer)).value == "two"
     assert fake.call_count == 2
 
 
+async def test_fake_registers_by_schema_not_call_order() -> None:
+    """Q10 = A. The whole point: a unit with two LLM calls registers each
+    independently, and its tests do not break when the call order changes."""
+    fake = FakeLLMClient()
+    fake.register(Other, Other(label="second"))
+    fake.register(Answer, Answer(value="first"))
+    assert (await fake.structured(system="s", user="u", schema=Answer)).value == "first"
+    assert (await fake.structured(system="s", user="u", schema=Other)).label == "second"
+
+
 async def test_fake_raises_registered_errors() -> None:
-    fake = FakeLLMClient([LLMError("scripted")])
+    fake = FakeLLMClient()
+    fake.register(Answer, LLMError("scripted"))
     with pytest.raises(LLMError):
         await fake.structured(system="s", user="u", schema=Answer)
 
 
+async def test_fake_complains_when_another_schema_is_registered() -> None:
+    """A result queued for one schema must not satisfy a call for another."""
+    fake = FakeLLMClient()
+    fake.register(Other, Other(label="x"))
+    with pytest.raises(AssertionError, match="no result registered"):
+        await fake.structured(system="s", user="u", schema=Answer)
+
+
 async def test_fake_records_effort_so_callers_can_be_checked() -> None:
-    fake = FakeLLMClient([Answer(value="x")])
+    fake = FakeLLMClient()
+    fake.register(Answer, Answer(value="x"))
     await fake.structured(system="s", user="u", schema=Answer, effort="high")
-    assert fake.calls[0]["effort"] == "high"
+    assert fake.calls()[0].effort == "high"
+
+
+async def test_fake_records_the_prompt_it_was_sent() -> None:
+    """P-CI-1: a test can assert no contact detail appears in any prompt sent."""
+    fake = FakeLLMClient()
+    fake.register(Answer, Answer(value="x"))
+    await fake.structured(system="sys text", user="user text", schema=Answer)
+    call = fake.calls()[0]
+    assert call.system == "sys text"
+    assert call.user == "user text"
+    assert call.schema is Answer
 
 
 async def test_fake_complains_when_unscripted() -> None:

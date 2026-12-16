@@ -39,9 +39,16 @@ class SessionState:
         A plain setter: the ordering guard lives in require_fresh()."""
 
     # NEW 2026-12-16 (Foundation FD Q7).
-    def require_fresh(self, *flags: Literal["matches", "suggestions"]) -> None:
+    def require_fresh(
+        self, *flags: Literal["matches", "suggestions", "cover_letter"]
+    ) -> None:
         """Raises StaleResultError -> 409 if any named flag is stale. Suggestions require
-        fresh matches; the cover letter requires fresh matches AND suggestions."""
+        fresh matches; the cover letter requires fresh matches AND suggestions.
+
+        WIDENED 2026-12-16 (code review): "cover_letter" admitted. No caller in the planned
+        flow passes it -- export is gated by export_block_reasons(), not by require_fresh --
+        but excluding one member of StaleFlag from a guard that takes StaleFlags meant two
+        nearly identical Literals, and the narrower one bought nothing."""
 
     # NEW 2026-12-16 (Foundation FD Q1): retired-ID tracking.
     def retire_ids(self, *ids: str) -> None:
@@ -50,7 +57,7 @@ class SessionState:
 
 class SessionStore:
     def create(self) -> SessionState: ...
-    def get(self, sid: str) -> SessionState:
+    def get(self, session_id: str) -> SessionState:   # RENAMED from `sid` 2026-12-16
         """Raises SessionNotFound -> API layer returns 404 (NFR-203). CHANGED 2026-12-16
         (Foundation FD Q8): checks the injected clock for FR-103 lapse, and refreshes
         last_touched on every successful return."""
@@ -61,10 +68,18 @@ class SessionStore:
 
 ```python
 class LLMClient:
+    Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
     async def structured[T: BaseModel](
-        self, *, system: str, user: str, schema: type[T], effort: Literal["medium", "high"]
+        self, *, system: str, user: str, schema: type[T], effort: Effort = "medium"
     ) -> T:
-        """Raises LLMError on refusal/max_tokens/no parsed output (NFR-303)."""
+        """Raises LLMError on refusal/max_tokens/no parsed output (NFR-303).
+
+        WIDENED 2026-12-16 (code review): `effort` is the SDK's own Literal, not the two
+        values this project happens to use. Narrowing it here would have made every call
+        site a type error against the installed SDK stub. The project still uses only
+        `medium` (extraction, matching) and `high` (rewriting, cover letters) per NFR-306;
+        that is a usage convention, not a type constraint. Defaults to `medium`."""
 
 class FakeLLMClient(LLMClient):
     """Returns pre-registered fixed Pydantic objects; used by all unit/API tests (NFR-501).
@@ -74,34 +89,64 @@ class FakeLLMClient(LLMClient):
     """
 
     def register(self, schema: type[BaseModel], result: BaseModel | LLMError) -> None: ...
+    def calls(self) -> list[FakeCall]: ...   # (system, user, schema, effort) per call
 
 # NEW 2026-12-16 (Foundation FD Q11): Foundation-owned, the only sanctioned way to embed
 # untrusted text in a prompt (NFR-206). Lives in app/llm/prompts/__init__.py.
 def wrap_untrusted(tag: Literal["resume", "job_description", "writing_sample"], text: str) -> str: ...
 ```
 
-### `app/verification/suggestions.py`
+### `app/verification/` — **4 modules, not 2** (CORRECTED 2026-12-16)
+
+This section listed all three suggestion checks under `suggestions.py`, and the cut note below
+then said the package ships 2 modules. The approved Code Generation plan split them into their
+own files (Steps 5, 6 and 25) because the number tokenizer alone is ~200 lines with the heaviest
+test file in the project. `suggestions.py` is the composition layer over the two checkers.
 
 ```python
+# app/verification/numbers.py
+def find_number_tokens(text: str) -> list[NumberToken]: ...
 def find_unsupported_numbers(proposed: str, sources: list[str]) -> list[str]: ...
+
+# app/verification/verbs.py
+def max_level(text: str) -> int: ...
 def find_verb_inflation(proposed: str, sources: list[str]) -> list[str]: ...
+
+# app/verification/suggestions.py
 def verify_suggestion(
     proposed: str, source_ids: list[str], known: dict[str, str]
 ) -> list[str]:
     """Returns flags; empty list means the suggestion passed (FR-420-423)."""
 ```
 
+Everything is re-exported from `app.verification`, so a caller writes
+`from app.verification import find_unsupported_numbers` and need not know which file it is in.
+
 ### ~~`app/verification/reordering.py`~~ — **CUT 2026-12-16**
 
 Was `verify_reorder(proposed_order, existing_ids) -> bool` (FR-503–504). Cut with FR-501 to
-FR-505; the module is not created and `app/verification/` ships **2 modules**, not 3.
+FR-505; the module is not created. (The "2 modules, not 3" count this note originally carried
+was wrong in the other direction once numbers/verbs were split out -- see the section above.)
 
 ### `app/verification/matching.py`
 
 ```python
 def verify_match_evidence(status: str, evidence_ids: list[str]) -> bool:
-    """True iff the found<->non-empty and not_found<->empty invariants both hold (FR-222-223)."""
+    """True iff the found<->non-empty and not_found<->empty invariants both hold (FR-222-223).
+
+    Takes the fields, not the model, so it can be applied to an LLM response BEFORE a
+    RequirementMatch is constructed -- which is when Unit 2 needs it, since the model's own
+    validator refuses to build an invalid combination at all."""
+
+def evidence_invariant_holds(match: RequirementMatch) -> bool: ...   # convenience wrapper
+def find_invalid_evidence(matches: list[RequirementMatch], known_ids: set[str]) -> list[str]: ...
+def drop_unsupported_matches(
+    matches: list[RequirementMatch], known_ids: set[str]
+) -> list[RequirementMatch]: ...
+    # NFR-304, fails closed: unresolvable -> not_found, partially resolvable -> needs_confirmation
 ```
+
+The last three were added by Foundation's Functional Design and were never listed here.
 
 ### `app/services/shared.py`
 

@@ -7,6 +7,7 @@ from app.verification.matching import (
     drop_unsupported_matches,
     evidence_invariant_holds,
     find_invalid_evidence,
+    verify_match_evidence,
 )
 from app.verification.numbers import NumberToken, find_number_tokens, find_unsupported_numbers
 from app.verification.suggestions import INVALID_SOURCE_IDS, verify_suggestion
@@ -23,5 +24,6 @@ __all__ = [
     "find_unsupported_numbers",
     "find_verb_inflation",
     "max_level",
+    "verify_match_evidence",
     "verify_suggestion",
 ]

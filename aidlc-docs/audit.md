@@ -1696,3 +1696,46 @@ If everything passes and no other difference remains, we approve Unit 1. Then st
 **Context**: Construction / Unit 1 Foundation / Code Generation — Part 2 review feedback. Six defects reported; Unit 5 open item decided.
 
 ---
+
+## Code Generation (Unit 1) — Review Fixes Applied
+**Timestamp**: 2026-12-16T18:56:34Z
+**User Input**: (see the Change Request entry above, 2026-12-16T18:40:13Z — complete raw input logged there)
+**AI Response**: "All six reported defects verified against the approved design and fixed. Design corrected first in every case where the design was the error. Full Foundation comparison against component-methods.md found three further divergences and four stale-document differences."
+**Context**: Construction / Unit 1 Foundation / Code Generation — Part 2 revision.
+
+### Design-vs-code verdict per reported defect
+
+| # | Reported | Verdict | Action |
+|---|---|---|---|
+| 1 | `extract_contact_block()` deletes resume content | **Design error.** `business-logic-model.md` §5 specified a whole-LINE scan. Both reported headers reproduce exactly as described | Algorithm replaced; invariant EC-1 written down; §5.1 records both failures; two headers now regression tests |
+| 2 | `build_final_resume_content()` returns items unchanged | **Code error.** Design says `(session)` and applies FR-412 per item; code took `list[ResumeItem]` | Code rewritten; `component-methods.md` gains the reason the parameter must be the session |
+| 3 | `create_confirmed_fact()` does not store or mark stale | **Code error.** `business-logic-model.md` §5 specifies both steps | Code rewritten; 6 new tests |
+| 4 | Retry only saves the step | **Code error.** `frontend-components.md` already said "re-runs the same `onMutate` call" | `lastAttempt` ref added; design wording sharpened |
+| 5 | `npm run lint` fails | **Missing config.** NFR-503 and `tech-stack-decisions.md` both require eslint; it was never installed | ESLint 9 flat config added |
+| 6 | Root README mentions `ant auth login`, no install steps | **Documentation error** | README rewritten; `tech-stack-decisions.md` amended to one key path |
+
+### Further divergences found by the full `component-methods.md` comparison
+
+- `FakeLLMClient.register()` keyed on call order, not schema type — contradicts FD Q10 = A. **Code fixed.**
+- `FakeLLMClient.calls` was a dict attribute, design declares `calls() -> list[FakeCall]`. **Code fixed.**
+- `verify_match_evidence(status, evidence_ids)` did not exist. **Code fixed**; a caller following the design would have hit an ImportError.
+- Four stale-document differences resolved in `component-methods.md`: verification module placement (4 modules, not 2), `effort` Literal width, `require_fresh` flag width, `get(sid)` → `get(session_id)`, and the `async def create_confirmed_fact` conflict between two approved documents.
+
+### Measured results after the fixes
+
+| Check | Before | After |
+|---|---|---|
+| Backend `uv run pytest` | 370 passed | **429 passed, 0 failed** |
+| Frontend `npm test` | 52 passed | **56 passed, 0 failed** |
+| **Total** | 422 | **485 passed, 0 failed** |
+| `eslint src` | **failed — not installed** | clean |
+| `ruff check` / `ruff format --check` / `mypy app` / `tsc --noEmit` | clean | clean |
+| Coverage | 98% | **98%** (shared.py 97%, verification 97–100%) |
+
+ESLint, on its first run, caught a cascading render in the Retry fix (`setState` inside an effect
+body). That defect was introduced and removed within the same change.
+
+**No API key appears in any file, document, or message.** `backend/.env` is git-ignored; only
+`.env.example` with an empty value is committed.
+
+---

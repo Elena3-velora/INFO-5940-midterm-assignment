@@ -12,6 +12,7 @@ from app.verification import (
     drop_unsupported_matches,
     evidence_invariant_holds,
     find_invalid_evidence,
+    verify_match_evidence,
     verify_suggestion,
 )
 
@@ -97,6 +98,53 @@ def test_verify_never_raises(proposed: str) -> None:
 
 
 # --- RequirementMatch invariants (FR-222, FR-223) ---------------------------
+
+
+def test_verify_match_evidence_is_the_declared_contract() -> None:
+    """RESTORED 2026-12-16: component-methods.md and the Foundation FD plan both
+    declare verify_match_evidence(status, evidence_ids). Only the convenience
+    wrapper shipped, so a caller following the design would hit an ImportError."""
+    assert verify_match_evidence("found", ["exp1.b1"]) is True
+    assert verify_match_evidence("found", []) is False
+    assert verify_match_evidence("not_found", []) is True
+    assert verify_match_evidence("not_found", ["exp1.b1"]) is False
+
+
+def test_needs_confirmation_is_unconstrained_either_way() -> None:
+    """FR-222/223 constrain found and not_found only."""
+    assert verify_match_evidence("needs_confirmation", []) is True
+    assert verify_match_evidence("needs_confirmation", ["exp1.b1"]) is True
+
+
+def test_verify_match_evidence_works_before_a_model_exists() -> None:
+    """Why it takes the fields, not the model: an invalid combination must be
+    rejectable before it is ever constructed."""
+    assert verify_match_evidence("found", []) is False
+
+
+@given(
+    status=st.sampled_from(["found", "not_found", "needs_confirmation"]),
+    ids=st.lists(st.text(min_size=1, max_size=8), min_size=1, max_size=4),
+)
+def test_the_wrapper_agrees_with_the_contract(status: str, ids: list[str]) -> None:
+    """P-VM-1: the two entry points can never disagree.
+
+    Only constructible matches are generated, because RequirementMatch's own
+    validator rejects the invalid combinations -- which is precisely why
+    verify_match_evidence() takes the fields instead of the model. The useful
+    half of the property is the corollary: every match that EXISTS satisfies the
+    invariant, so Unit 2 cannot hold a found-with-no-evidence instance at all.
+    """
+    evidence = [] if status == "not_found" else ids
+    match = RequirementMatch(
+        requirement="r",
+        status=status,  # type: ignore[arg-type]
+        evidence_ids=evidence,
+    )
+    assert evidence_invariant_holds(match) == verify_match_evidence(
+        match.status, match.evidence_ids
+    )
+    assert evidence_invariant_holds(match) is True
 
 
 def test_evidence_invariant_holds_for_valid_matches() -> None:

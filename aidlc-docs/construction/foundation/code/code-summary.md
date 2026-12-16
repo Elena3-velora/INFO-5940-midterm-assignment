@@ -1,6 +1,7 @@
 # Code Generation Summary — Unit 1: Foundation
 
-**Completed**: 2026-12-16 · **Owner**: Linghui Zhou · build 1 of 6
+**Completed**: 2026-12-16 · **Revised after team code review**: 2026-12-16T18:56:34Z
+**Owner**: Linghui Zhou · build 1 of 6
 **Code location**: `backend/` and `frontend/` at the workspace root. No application code in
 `aidlc-docs/`.
 
@@ -8,21 +9,26 @@
 
 ## Test results — measured, not estimated
 
-| Suite | Result |
-|---|---|
-| Backend (`uv run pytest`) | **370 passed**, 0 failed |
-| Frontend (`npm test`) | **52 passed**, 0 failed |
-| **Total** | **422 passed, 0 failed** |
-| `ruff check` | clean |
-| `ruff format --check` | clean |
-| `mypy app` | clean (31 source files) |
-| `tsc --noEmit` | clean |
+| Suite | At generation | After the review fixes |
+|---|---|---|
+| Backend (`uv run pytest`) | 370 passed, 0 failed | **429 passed**, 0 failed |
+| Frontend (`npm test`) | 52 passed, 0 failed | **56 passed**, 0 failed |
+| **Total** | 422 | **485 passed, 0 failed** |
+| `ruff check` | clean | clean |
+| `ruff format --check` | clean | clean |
+| `mypy app` | clean (31 files) | clean (31 files) |
+| `tsc --noEmit` | clean | clean |
+| `eslint src` | **FAILED — not installed** | clean |
+
+`eslint` is the honest entry in that table. NFR-503 named it, Step 12 wrote the `npm run lint`
+script, and nobody ran it until the team did. It was never installed or configured, so the gate
+reported nothing at all for the whole of code generation.
 
 ### Coverage against the NFR-502 floor (80% for `app/services` and `app/verification`)
 
 | Module | Coverage |
 |---|---|
-| `app/services/shared.py` | 98% |
+| `app/services/shared.py` | 97% |
 | `app/verification/numbers.py` | 97% |
 | `app/verification/matching.py` | 100% |
 | `app/verification/suggestions.py` | 100% |
@@ -54,6 +60,100 @@ Every gate in `technical-environment.md` §6 passes. No test requires an API key
 
 **Ordering worked as intended**: `uv run pytest` ran from Step 2, and every step after it added
 passing tests to a working suite. Steps 2 to 9 need no FastAPI, no server and no network.
+
+---
+
+## Seven defects the team found by running the code (2026-12-16 review)
+
+The team ran the code and compared it against the approved design. Six were reported; comparing
+every Foundation function in `component-methods.md` against the code then turned up three more,
+and settled four differences where the document rather than the code was stale.
+
+**Design corrected first, then only the affected code regenerated** — the order the team asked
+for, and the right one: two of the seven were design errors, and fixing the code first would have
+meant writing to a spec that was still wrong.
+
+### R1. `extract_contact_block()` deleted resume content — **design error**
+
+The worst of the seven, because it loses the user's own words silently. On the header
+`Ithaca, NY | alex@example.com | (607) 555-0123 | linkedin.com/in/alexchen` the scan read
+`2021 - 2025` as the phone number and `Analyst Intern, Example Co` as the location, and deleted
+both lines. On `Alex Chen | alex@example.com | (607) 555-0123` it took `EDUCATION` as the name and
+deleted that.
+
+Both failures trace to the same decision in `business-logic-model.md` §5: the scan matched whole
+LINES. A header line holds four fields, so at most one could be found, and the scan then walked on
+down the resume until something else matched the pattern.
+
+The algorithm is replaced, and the rule it was missing is now written as an invariant rather than
+left implicit — **EC-1: nothing is removed that was not identified as a contact field.** Removal
+is per matched segment. The window stops at the first section heading. Year ranges are rejected as
+phone numbers by a whole-segment anchor, so `607-555-2021` is still a phone. Locations are checked
+against a closed list of states and countries, so a job title is not a city.
+
+Both reported headers are now named regression tests in `tests/unit/test_contact_extraction.py`,
+alongside a property test asserting that no line disappears without a matched field in it.
+
+### R2. `build_final_resume_content()` ignored every decision the user made — code error
+
+It took `list[ResumeItem]` and returned `list(items)`. The approved design takes the **session**,
+because the rule it implements cannot be evaluated without `session.suggestions`. As shipped,
+export and the cover letter would have used the original resume no matter what the user accepted —
+a bug with no visible symptom until someone compared the export against the screen.
+
+### R3. `create_confirmed_fact()` built a fact and threw it away — code error
+
+It returned a `ConfirmedFact` without appending it to `session.facts` or calling
+`mark_dependents_stale(changed="confirmed_fact")`, both of which `business-logic-model.md` §5
+specifies. Two consequences: the fact's id was never a live source id, so every suggestion citing
+it would have failed FR-423 verification; and a cover letter written before the fact existed would
+have been presented as current (FR-903.1).
+
+### R4. The Retry button retried the wrong thing — code error
+
+`ErrorBanner`'s Retry called `goToStep(step)`, which re-saved the wizard position the server
+already had. It reported success while the upload or generation the user was waiting on had never
+been retried. On a bootstrap failure it did nothing at all, because there was no session id yet.
+`WizardShell` now records the operation passed to `onMutate` and Retry re-runs that one.
+
+### R5. `npm run lint` failed outright — missing config
+
+See the note under the test table. Adding the ESLint 9 flat config **immediately caught a real
+bug in the R4 fix**: `setCanRetry` was being called synchronously inside an effect, a cascading
+render. The redundant state was removed. This is the clearest possible argument for the gate: it
+found a defect within a minute of first being able to run.
+
+### R6. The root README had no install steps — documentation error
+
+It mentioned a browser sign-in alongside `backend/.env`, which contradicts the team's "one simple
+path" instruction, and it never said how to install anything. Now: `uv sync --extra dev` from
+`uv.lock`, `npm install`, and `backend/.env` as the only documented key path.
+`tech-stack-decisions.md` is amended to match.
+
+### R7. Three more signature divergences, found by the full comparison
+
+| Declared in `component-methods.md` | As shipped | Fixed by |
+|---|---|---|
+| `FakeLLMClient.register(schema, result)` — registration **by schema type** (FD Q10 = A) | `register(*results)`, one FIFO queue for every schema | Code. Q10 chose per-schema registration precisely so Unit 2, which makes two LLM calls, can register each independently |
+| `FakeLLMClient.calls() -> list[FakeCall]` | a `calls` attribute holding dicts | Code. `FakeCall` is now a frozen dataclass |
+| `verify_match_evidence(status, evidence_ids) -> bool` | did not exist; only `evidence_invariant_holds(match)` | Code. A caller following the design would have hit an `ImportError` |
+
+**None of these were caught by a test**, because each function was tested against the shape it had
+rather than the shape it was specified to have. `tests/unit/test_design_contract.py` now asserts
+every Foundation signature in `component-methods.md`, so the next drift fails in Foundation's own
+suite rather than in someone else's branch.
+
+### Four differences where the document was stale, not the code
+
+Updated in `component-methods.md` rather than "fixed" in code:
+
+| Difference | Resolution |
+|---|---|
+| `find_unsupported_numbers` / `find_verb_inflation` listed under `suggestions.py`; `app/verification/` said to ship "2 modules" | The approved Code Generation plan split them into `numbers.py` and `verbs.py` (Steps 5, 6, 25). The package ships **4** modules; everything is re-exported from `app.verification` |
+| `effort: Literal["medium", "high"]` | Widened to the SDK's own `Literal`. Narrowing it made every call site a type error against the installed stub. `medium`/`high` remains a usage convention per NFR-306, not a type constraint |
+| `require_fresh(*flags: Literal["matches", "suggestions"])` | Widened to include `"cover_letter"`. Excluding one member of `StaleFlag` meant maintaining two near-identical Literals for no benefit |
+| `SessionStore.get(sid)` | Renamed to `get(session_id)` in the document; the code's name is the clearer one and a keyword call would otherwise break |
+| `async def create_confirmed_fact` | `component-methods.md` said async, `business-logic-model.md` said sync. Nothing in it awaits, so sync is the contract; the async declaration was the error |
 
 ---
 

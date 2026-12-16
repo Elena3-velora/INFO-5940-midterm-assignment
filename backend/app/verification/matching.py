@@ -9,13 +9,33 @@ from __future__ import annotations
 from app.models import RequirementMatch
 
 
-def evidence_invariant_holds(match: RequirementMatch) -> bool:
-    """`found` implies non-empty evidence; `not_found` implies empty."""
-    if match.status == "found":
-        return bool(match.evidence_ids)
-    if match.status == "not_found":
-        return not match.evidence_ids
+def verify_match_evidence(status: str, evidence_ids: list[str]) -> bool:
+    """True iff the found<->non-empty and not_found<->empty invariants both hold.
+
+    FR-222, FR-223. This is the name and shape component-methods.md and the
+    Foundation Functional Design plan both declare, and the one Units 2 and 3
+    import. RESTORED 2026-12-16 (code review): the first implementation shipped
+    only `evidence_invariant_holds(match)`, so a caller following the approved
+    design would have hit an ImportError.
+
+    Takes the two fields rather than the model so it can be called on an LLM
+    response before a RequirementMatch has been constructed -- which is exactly
+    when Unit 2 needs it, since an invalid combination must never become a model
+    instance in the first place.
+    """
+    if status == "found":
+        return bool(evidence_ids)
+    if status == "not_found":
+        return not evidence_ids
     return True
+
+
+def evidence_invariant_holds(match: RequirementMatch) -> bool:
+    """`found` implies non-empty evidence; `not_found` implies empty.
+
+    Convenience over verify_match_evidence() for a match already built.
+    """
+    return verify_match_evidence(match.status, match.evidence_ids)
 
 
 def find_invalid_evidence(matches: list[RequirementMatch], known_ids: set[str]) -> list[str]:

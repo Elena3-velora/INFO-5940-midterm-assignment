@@ -1,0 +1,112 @@
+"""Every Foundation signature declared in component-methods.md, asserted.
+
+Added 2026-12-16 after a code review found four functions whose signatures had
+drifted from the approved design: build_final_resume_content() took a list
+instead of the session, create_confirmed_fact() took a fact id instead of the
+session, FakeLLMClient.register() keyed on call order instead of schema type,
+and verify_match_evidence() did not exist at all.
+
+None of those were caught by a test, because each function was tested against
+the shape it had rather than the shape it was specified to have. Units 2 to 6
+import these names; a signature change here is a breaking change for five other
+people, so it should fail loudly in Foundation's own suite rather than in
+someone else's branch.
+
+Source of truth: aidlc-docs/inception/application-design/component-methods.md,
+Foundation Unit section.
+"""
+
+from __future__ import annotations
+
+import inspect
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+
+from app.llm.client import LLMClient
+from app.llm.fake import FakeLLMClient
+from app.llm.prompts import wrap_untrusted
+from app.services.shared import (
+    build_final_resume_content,
+    create_confirmed_fact,
+    extract_contact_block,
+    get_style_context,
+)
+from app.store import SessionState, SessionStore
+from app.verification import (
+    find_unsupported_numbers,
+    find_verb_inflation,
+    verify_match_evidence,
+    verify_suggestion,
+)
+
+#: (callable, expected parameter names in order, expected keyword-only names)
+CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
+    (SessionState.mark_dependents_stale, ["self", "changed"], {"changed"}),
+    (SessionState.clear_stale, ["self", "flag"], set()),
+    (SessionState.require_fresh, ["self", "flags"], set()),
+    (SessionState.retire_ids, ["self", "ids"], set()),
+    (SessionState.set_current_step, ["self", "step"], set()),
+    (SessionStore.create, ["self"], set()),
+    (SessionStore.get, ["self", "session_id"], set()),
+    (SessionStore.expire_inactive, ["self"], set()),
+    (
+        LLMClient.structured,
+        ["self", "system", "user", "schema", "effort"],
+        {"system", "user", "schema", "effort"},
+    ),
+    (FakeLLMClient.register, ["self", "schema", "result"], set()),
+    (FakeLLMClient.calls, ["self"], set()),
+    (wrap_untrusted, ["tag", "text"], set()),
+    (find_unsupported_numbers, ["proposed", "sources"], set()),
+    (find_verb_inflation, ["proposed", "sources"], set()),
+    (verify_suggestion, ["proposed", "source_ids", "known"], set()),
+    (verify_match_evidence, ["status", "evidence_ids"], set()),
+    (create_confirmed_fact, ["session", "question", "answer"], {"question", "answer"}),
+    (build_final_resume_content, ["session"], set()),
+    (extract_contact_block, ["raw_text"], set()),
+    (get_style_context, ["session"], set()),
+]
+
+
+@pytest.mark.parametrize(
+    ("fn", "expected", "keyword_only"), CONTRACT, ids=lambda v: getattr(v, "__name__", "")
+)
+def test_signature_matches_the_approved_design(
+    fn: Callable[..., Any], expected: list[str], keyword_only: set[str]
+) -> None:
+    parameters = inspect.signature(fn).parameters
+    assert list(parameters) == expected, f"{fn.__qualname__} parameters drifted"
+    actual_kwonly = {
+        name for name, p in parameters.items() if p.kind is inspect.Parameter.KEYWORD_ONLY
+    }
+    assert actual_kwonly == keyword_only, f"{fn.__qualname__} keyword-only set drifted"
+
+
+def test_create_confirmed_fact_is_not_async() -> None:
+    """component-methods.md declared `async def` while business-logic-model.md
+    declared it synchronous. Nothing in it awaits, so synchronous is the
+    contract and the async declaration was the error (resolved 2026-12-16)."""
+    assert not inspect.iscoroutinefunction(create_confirmed_fact)
+
+
+def test_shared_services_are_reachable_under_their_declared_names() -> None:
+    """An ImportError here is what Unit 2 would have hit on day one."""
+    import app.services.shared as shared
+    import app.verification as verification
+
+    for name in (
+        "create_confirmed_fact",
+        "build_final_resume_content",
+        "extract_contact_block",
+        "get_style_context",
+    ):
+        assert hasattr(shared, name), name
+    for name in (
+        "verify_match_evidence",
+        "verify_suggestion",
+        "find_unsupported_numbers",
+        "find_verb_inflation",
+    ):
+        assert hasattr(verification, name), name
