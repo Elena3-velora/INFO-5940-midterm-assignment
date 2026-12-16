@@ -164,7 +164,7 @@ correct.
 
 - **Persona**: International Student
 - **Priority**: Must
-- **Covers**: FR-120, FR-130, FR-131, FR-132, FR-133
+- **Covers**: FR-120, FR-130, FR-131, FR-132, FR-133, FR-134
 
 **Acceptance Criteria**
 1. Given my resume has been parsed, When I view the review screen, Then I see each item with a
@@ -186,6 +186,12 @@ correct.
 7. Given I try to merge two items that belong to different entries, When I confirm the merge,
    Then it is rejected with a clear message explaining that a merged item must belong to one
    entry. *(Foundation Functional Design, 2026-12-16)*
+8. Given a bullet was grouped under the wrong heading, When I choose another heading from the
+   "Move to" list, Then the bullet moves to that entry and the item list shows it there.
+   *(FR-134, Resume Pipeline Functional Design, 2026-12-16)*
+9. Given automatic grouping failed and every line is listed under "other", When I use edit,
+   merge, split, delete and move, Then I can rebuild the grouping without re-uploading.
+   *(FR-120 fallback, Resume Pipeline Functional Design, 2026-12-16)*
 
 ---
 

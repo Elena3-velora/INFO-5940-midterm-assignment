@@ -1,0 +1,81 @@
+# Domain Entities — Unit 5: Resume Pipeline
+
+`ResumeItem`, `ContactInfo` and the **ID schemes** are Foundation's, specified in
+`construction/foundation/functional-design/domain-entities.md` — §7 of that document settles entry,
+heading, bullet and entry-less IDs (`exp2`, `exp2.h`, `exp2.b3`, `skl1`) and the prefixes
+`edu/exp/prj/skl/oth`. **Not restated here.** Only this unit's own types are below.
+
+---
+
+## 1. Request types
+
+```python
+class ResumeUpload(BaseModel):
+    """Exactly one of `file` or `text`. Pasted text is capped at 20,000 (FR-113)."""
+    text: str | None = None
+    # The file arrives as multipart UploadFile on the route, not in this model:
+    # FR-115 requires it stay a BytesIO and never be materialised anywhere else.
+
+class ResumeItemEdit(BaseModel):
+    """One correction. FR-130, FR-134."""
+    operation: Literal["edit", "section", "merge", "split", "delete", "move"]
+    item_ids: list[str]                 # merge takes 2+; the rest take 1
+    text: str | None = None             # edit, split (the fragments, in order)
+    section: Section | None = None      # section
+    to_entry_id: str | None = None      # move (FR-134)
+```
+
+`move` and `to_entry_id` are new as of 2026-12-16 (Q4 = A, FR-134).
+
+---
+
+## 2. The LLM output schema
+
+```python
+class ProposedItem(BaseModel):
+    lines: list[int] = Field(min_length=1)
+    section: Literal["education", "experience", "project", "skills", "other"]
+    kind: Literal["heading", "bullet"]
+
+class ParsedGrouping(BaseModel):
+    items: list[ProposedItem]
+    section_title_lines: list[int] = Field(default_factory=list)
+```
+
+**No text field anywhere in this schema.** That absence is the enforcement mechanism for "every
+item's text is copied from the resume" (Q1 = A), exactly as `wrap_untrusted()` having no tag for
+`ContactInfo` is the enforcement mechanism for NFR-106. A model that has nowhere to put prose
+cannot write any.
+
+`ProposedItem` carries no `entry_id`: entries are derived by code from the `heading`/`bullet`
+sequence, so the model cannot invent an entry that no heading introduces.
+
+---
+
+## 3. Response type
+
+```python
+class ParsedResumeReview(BaseModel):
+    """What step 2 renders. The server computes it; the UI renders it (P-FE-9)."""
+    items: list[ResumeItem]
+    contact: ContactInfo
+    entries: list[EntryRef]        # id + heading text, for the FR-134 "Move to" list
+    grouping_failed: bool          # true when the Q2 fallback fired
+```
+
+`entries` exists so the Move list is **server-computed**. Deriving it in the browser would let the
+UI offer a heading the server has retired.
+
+`grouping_failed` is a flag, not a message: the frontend owns the wording, as everywhere else.
+
+---
+
+## 4. Invariants
+
+| ID | Invariant |
+|---|---|
+| RP-1 | `ResumeUpload` has exactly one of `text` or a file — never both, never neither |
+| RP-2 | Every `ResumeItem.entry_id` in the response names a heading present in the same response |
+| RP-3 | `entries` contains exactly the live heading items, in document order |
+| RP-4 | `ResumeItemEdit.to_entry_id` is set if and only if `operation == "move"` |
+| RP-5 | `ResumeItemEdit.item_ids` has length 2+ for `merge`, exactly 1 otherwise |

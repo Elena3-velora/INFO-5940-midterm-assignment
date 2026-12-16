@@ -224,7 +224,12 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 
 Listed in the **2026-12-16 build order**. Unit numbers are identities, not positions.
 
-- [ ] *(build 2)* **Unit 5 — Resume Pipeline** (Linghui Zhou): Functional Design, Code Generation
+- [~] *(build 2)* **Unit 5 — Resume Pipeline** (Linghui Zhou): Functional Design, Code Generation
+  - [x] Functional Design — **Part 1 plan APPROVED 2026-12-16T19:06:02Z** with 6 answers;
+        Part 2 artifacts written (4 documents, deliberately short — Foundation's rules are not
+        restated). **Q4 = A added FR-134** (move a bullet between existing headings), with the
+        team's approval for the `requirements.md` and `stories.md` changes. Awaiting stage approval
+  - [ ] Code Generation
 - [ ] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
 - [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
@@ -247,7 +252,9 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
 **Current resume point**: **Unit 1 (Foundation) is COMPLETE** — Functional Design, NFR
-Requirements, NFR Design and Code Generation all approved and done. Next: **build 2 of 6, Unit 5
+Requirements, NFR Design and Code Generation all approved and done — Unit 1 **approval confirmed
+by the team after re-testing, 2026-12-16T19:06:02Z**, with one further bug fixed on their report
+(`(607) 555-0199` lost its leading bracket; 7 tests added). Next: **build 2 of 6, Unit 5
 (Resume Pipeline, Linghui Zhou)** — Functional Design, then Code Generation. Units 5, 2, 3, 4 and 6
 run Functional Design + Code Generation only; they reuse Foundation's NFR documents.
 
@@ -334,11 +341,12 @@ against the SDK source), so NFR-302 now mandates the **beta** `parse` method. Up
   `business-logic-model.md`, `business-rules.md`, `frontend-components.md`. **49 testable
   properties** named (PBT-01), 7 required example tests. No blocking extension findings.
 
-**Open item carried to Unit 5 (Resume Pipeline), at the team's direction**: `execution-plan.md`
-describes Unit 5's parsing as an LLM call, but `component-methods.md` declares
-`parse_resume(content, source)` with **no `llm` parameter**. One is wrong. Not blocking for
-Foundation — `extract_contact_block()` is deterministic and precedes that call either way, so
-NFR-106 holds regardless.
+**Open item — CLOSED 2026-12-16 by the team's decision.** `execution-plan.md` was right:
+`parse_resume()` **is** an LLM call, and the `component-methods.md` signature was the stale side.
+Now `parse_resume(session, text, *, llm)` with a deterministic `extract_text()` before it, and
+three deterministic checks on the model's output. `extract_contact_block()` was always
+deterministic and always ran first, so NFR-106 held either way — which is why this was recorded
+rather than treated as blocking.
 
 **Confirmed by the team 2026-12-16** (closes the Standing Rule 2 item): the bare surface form
 `found` stays excluded from the extended verb map (`founds`/`founding`/`founded` are in),

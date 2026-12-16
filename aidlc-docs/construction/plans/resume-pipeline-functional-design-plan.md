@@ -58,22 +58,22 @@ their source, and the design will follow them without a question.
 - [x] Read the Foundation contracts this unit builds on
 - [x] Record what is already settled (§2 above), so no approved decision is re-litigated
 - [x] Apply the team's `parse_resume()` decision to `component-methods.md`
-- [ ] **Answer the questions in §4** — awaiting the team
-- [ ] Analyse answers for ambiguity; raise clarification questions if any answer is vague
-- [ ] Obtain approval of this plan
+- [x] **Answer the questions in §4** — answered 2026-12-16T19:06:02Z (see §7)
+- [x] Analyse answers for ambiguity — none found; every answer was a lettered choice with concrete additions
+- [x] Obtain approval of this plan — **APPROVED 2026-12-16T19:06:02Z**
 
 ### Part 2 — Generation (after approval)
-- [ ] `business-logic-model.md` — the intake pipeline, the parse call flow, the three
+- [x] `business-logic-model.md` — the intake pipeline, the parse call flow, the three
       verification checks, the correction flow, failure handling
-- [ ] `domain-entities.md` — `ResumeUpload`, the parse response schema, `ResumeItemEdit`,
+- [x] `domain-entities.md` — `ResumeUpload`, the parse response schema, `ResumeItemEdit`,
       and the entry/bullet ID scheme
-- [ ] `business-rules.md` — validation rules with their exact user-facing messages, the
+- [x] `business-rules.md` — validation rules with their exact user-facing messages, the
       section-label rules, the verification-failure rules
-- [ ] `frontend-components.md` — `ResumeUpload` and `ParsedResumeReview`, their props, state,
+- [x] `frontend-components.md` — `ResumeUpload` and `ParsedResumeReview`, their props, state,
       interactions, and the endpoints each one calls
-- [ ] Testable properties for each artifact (PBT-01)
-- [ ] Extension compliance review against the enabled rules
-- [ ] Update `aidlc-state.md` and `audit.md`
+- [x] Testable properties for each artifact (PBT-01)
+- [x] Extension compliance review against the enabled rules
+- [x] Update `aidlc-state.md` and `audit.md`
 
 ---
 
@@ -265,3 +265,64 @@ Only Q4 = A would change an approved requirements or stories document:
 
 Nothing else in §4 touches either document. **No document will be changed until you approve this
 plan**, per the rule.
+
+
+---
+
+## 7. Answers received 2026-12-16T19:06:02Z — plan APPROVED
+
+| Q | Answer | Additions the team specified |
+|---|---|---|
+| Q1 | **A** — line indices | Each line number used at most once; an item's lines must be consecutive; code strips leading bullet marks and joins wrapped lines; section titles returned separately and accepted only if they look like one (short, no digits), otherwise kept under `other` so no content is lost |
+| Q2 | **A** — deterministic fallback, **no retry** | `structured()` already retries transients (NFR-307) and a second call would break NFR-405. Missed lines go under `other` and are **not** a failure. Failure message fixed verbatim |
+| Q3 | **A** | **Already settled** in Foundation `domain-entities.md` §7, including entry-less `skl1`. This question should not have been asked — see §8 |
+| Q4 | **A** — add move | A "Move to" list of existing headings. `requirements.md` and `stories.md` changes approved. Creating new headings by hand is out of MVP scope, recorded as a known limitation |
+| Q5 | **A** | — |
+| Q6 | **A** — no threshold | One line, always: "Please check that every line is correct and in the right place." |
+
+**Correction to my Q2 recommendation.** I recommended C (one retry, then fall back). The team chose
+A and gave the reason I had missed: `LLMClient.structured()` already retries transient failures
+once (NFR-307), so an application-level retry would be a *second* LLM call for one flow, which
+NFR-405 forbids. My recommendation would have shipped a requirement violation.
+
+## 8. Q3 should not have been asked
+
+The ID scheme was fully settled in `construction/foundation/functional-design/domain-entities.md`
+§7 — the allocation table, the prefixes `edu/exp/prj/skl/oth`, and the entry-less `skl1` form. I
+checked `inception/application-design/` and stopped when no file by that name existed there,
+rather than searching for the content. This is the second needless question of the project (the
+first was session-ID generation at NFR Design Q1). The rule now in force: grep every approved
+document, including the per-unit ones under `construction/`, before writing any question.
+
+## 9. Documents changed under Q4 = A (approved)
+
+| Document | Change |
+|---|---|
+| `requirements.md` §5.1 | **FR-134 added**; FR-130 amended to list the move |
+| `requirements.md` §10 | Heading creation recorded as out of scope |
+| `requirements.md` §14 | Active functional count 73 → **74** |
+| `requirements.md` §15 | Sixth revision entry of the day |
+| `stories.md` US-RESUME-02 | **AC 8** (move) and **AC 9** (rebuild grouping after fallback); Covers list gains FR-134 |
+
+
+---
+
+## 10. Extension compliance (Functional Design scope)
+
+Enabled extensions only. **Resiliency Baseline is opted out** and its rules file was never loaded.
+Property-Based Testing is in **Partial** mode: PBT-02, 03, 07, 08, 09 enforced; the rest advisory.
+
+| Rule | Status | Note |
+|---|---|---|
+| SECURITY-05 Input validation | **Compliant** | `business-rules.md` §1 specifies all six intake checks with their messages; `ParsedGrouping` constrains the model's output by schema |
+| SECURITY-04 HTTP security headers | **N/A at this stage** | Applied process-wide by Foundation's `SecurityHeadersMiddleware`; this unit adds no new response path |
+| SECURITY-06 Least-privilege access | **N/A** | No cloud resources; local-only app |
+| SECURITY-01 Secrets management | **Compliant** | This unit introduces no credential; the key stays in `backend/.env` |
+| SECURITY-09 to 15 | **N/A at this stage** | No logging, transport, crypto or dependency decisions are taken in Functional Design; all inherited from Foundation |
+| PBT-02 Round-trip properties | **Compliant** | P-RP-2 is a round-trip: item text must be derivable from its source lines by bullet-strip and whitespace-collapse alone |
+| PBT-03 Invariant properties | **Compliant** | P-RP-1 (no line lost), P-RP-3 (no line reused), P-RP-4 (lines consecutive), P-RP-6 (move preserves text) |
+| PBT-07 Generator design | **Deferred to Code Generation** | Generators for arbitrary resume text and arbitrary model output are specified there, not here |
+| PBT-08 Shrinking | **Deferred to Code Generation** | — |
+| PBT-09 Framework selection | **Compliant** | Hypothesis, already chosen project-wide; no CI in this project (NFR-508 is out of scope) |
+
+No blocking findings.

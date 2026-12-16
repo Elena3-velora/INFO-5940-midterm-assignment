@@ -243,8 +243,12 @@ async def parse_resume(
 def apply_corrections(
     session: SessionState, edits: list[ResumeItemEdit]
 ) -> list[ResumeItem]:
-    """Edit/merge/split/delete (FR-130). Calls session.mark_dependents_stale(changed="resume")
-    if matching has already run."""
+    """Edit/section/merge/split/delete/MOVE (FR-130, FR-134). Calls
+    session.mark_dependents_stale(changed="resume") if matching has already run.
+
+    `move` added 2026-12-16 (Resume Pipeline FD Q4 = A, FR-134): re-parents a bullet to an
+    existing entry, retiring its old ID and minting one under the destination. Creating a new
+    heading by hand is out of MVP scope (requirements.md section 10)."""
 ```
 
 ---

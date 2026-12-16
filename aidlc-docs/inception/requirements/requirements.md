@@ -125,9 +125,10 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-114 | If extracted text is under 200 characters, the system shall reject the file as a likely scanned PDF and instruct the user to paste text instead. | tech-env §8 |
 | FR-115 | Uploaded files shall be read into memory (`BytesIO`) and never written to disk or temp files. | tech-env §4, §7 |
 | FR-120 | The system shall parse the resume into `ResumeItem` records, each with a stable ID, a section label (`education`/`experience`/`project`/`skills`/`other`), text, **an entry identifier, and a heading/bullet discriminator** so each experience or project heading stays grouped with its own bullets (see §7.3). | tech-env §5, Foundation FD Q2 2026-12-16 |
-| FR-130 | **The user shall be able to correct the parsed item list before the JD step** — editing text, changing section labels, merging, splitting, and deleting items. | Q7 = A |
+| FR-130 | **The user shall be able to correct the parsed item list before the JD step** — editing text, changing section labels, merging, splitting, deleting, **and moving a bullet to another entry (FR-134)**. | Q7 = A, amended 2026-12-16 |
 | FR-131 | After this review, the corrected item list shall be treated as the original resume for all later steps, including matching, source attribution, verification, and export. | Q7 = A |
 | FR-132 | **The system shall extract the resume's contact block into a `ContactInfo` record** (see §7.4) — name, email, phone, location, and links. Extraction shall be **deterministic code running before any resume text is sent to the LLM**, and the extracted lines shall be removed from the `ResumeItem` list so they are never offered for rewriting and never printed twice on export. | Foundation FD CQ1/CQ2 = A, 2026-12-16 |
+| FR-134 | **The user shall be able to move a bullet from one entry to another** on the FR-130 review screen, choosing from a list of the headings that already exist. The moved bullet's old ID is retired and a new ID is minted under the destination entry, per the FR-130 mutation rules. **Creating a new heading by hand is out of MVP scope** (§10). | Resume Pipeline FD Q4 = A, 2026-12-16 |
 | FR-133 | **The user shall be able to review and edit every contact field** on the parsed resume review screen (the same step as FR-130), including filling in fields the parser could not find. **The name is required before export**; every other field is optional. Export shall be blocked with a clear message while the name is empty. | Foundation FD CQ1/CQ2 = A, 2026-12-16 |
 
 ### 5.2 Job Description and Requirement Matching (FR-2xx)
@@ -521,7 +522,10 @@ Resume from scratch (guided interview); auto-applying to jobs; scraping job site
 sponsorship filtering; mock interviews; OCR / scanned resumes; user accounts and saved
 history; preserving the original resume layout; section reordering before export (FR-807);
 drop-bullet suggestions (FR-506); **within-entry bullet reordering (FR-501 to FR-505, cut
-2026-12-16)**; stateful PBT of the session store; CI pipeline (NFR-508); cloud deployment.
+2026-12-16)**; **creating a new entry heading by hand on the review screen (FR-134 moves a bullet
+between headings that already exist; a user whose resume has an entry the parser missed entirely
+must repurpose an existing heading's text — recorded 2026-12-16 at the team's instruction)**;
+stateful PBT of the session store; CI pipeline (NFR-508); cloud deployment.
 
 ---
 
@@ -594,10 +598,10 @@ Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxe
 the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
 feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (**73 active requirements** — 73 originally
+**Counts**: 9 functional requirement groups (**74 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2, plus FR-905 from the Foundation
-code-plan review), **8** non-functional groups
+code-plan review, plus FR-134 from Resume Pipeline Functional Design), **8** non-functional groups
 (**51 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
 Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
 Foundation NFR Design, plus NFR-804 from the Foundation code-plan review), 2 cross-cutting
@@ -862,3 +866,20 @@ non-empty" for `found` meant the schema allowed the strongest claim to carry the
 support. The fix adds the missing invariant symmetrically to the existing `not_found` one:
 `not_found` implies empty, `found` implies non-empty, both property-tested per FR-223.
 `needs_confirmation` is unchanged — it may or may not carry partial evidence, by design.
+
+---
+
+### 2026-12-16 — Resume Pipeline Functional Design (sixth change of the day)
+
+| # | Change | Requirements touched |
+|---|---|---|
+| 1 | **FR-134 added: move a bullet to another entry.** Foundation's own cross-entry merge rejection already told the user to *"edit them separately, or move one first"* — promising an operation FR-130 never defined. The gap also mattered for the FR-120 fallback: when automatic grouping fails and every line arrives under `other`, moving is how a user rebuilds the grouping. | FR-134 (new), FR-130 (amended), §14 counts |
+
+**Why this mattered**: the alternative was "delete and re-add", which FR-130 cannot do either —
+there is no add operation — and a re-added bullet would carry a brand-new ID with no relationship
+to the text the user actually wrote. FR-134 reuses the retire-and-mint rule already specified in
+`business-rules.md` §4, so it adds an operation, not a mechanism.
+
+**Scope boundary**: creating a *new* heading by hand is out of MVP scope. A user whose resume has
+an entry the parser missed entirely must fix it by editing an existing heading's text. Recorded as
+a known limitation at the team's instruction.

@@ -1819,3 +1819,51 @@ standing rule: grep every approved document - including the per-unit `constructi
 writing any question.
 
 ---
+
+## Resume Pipeline — Functional Design Part 2 Complete
+**Timestamp**: 2026-12-16T19:06:02Z
+**User Input**: (same message as the entry above — complete raw input logged there)
+**AI Response**: "Four design documents written, deliberately short. FR-134 added to requirements.md and two acceptance criteria to stories.md under the team's approval. No conflict found with any approved document."
+**Context**: Construction / Unit 5 Resume Pipeline / Functional Design — Part 2.
+
+### Conflict check before writing (team's condition: "if nothing conflicts")
+
+No conflict found. Q2 = A was checked against NFR-307 (structured() retries transients once) and
+NFR-405 (exactly one LLM call per multi-item flow): the team's reasoning holds and **my own Q2
+recommendation of C was wrong** — an application-level retry would have been a second LLM call for
+one flow, violating NFR-405. Recorded in the plan §7 rather than quietly dropped.
+
+### Artifacts
+
+| Document | Content |
+|---|---|
+| `business-logic-model.md` | The 5-step pipeline; the indices-only output schema; the five deterministic checks C1-C5; text assembly; the no-retry fallback; move (FR-134); 7 properties |
+| `business-rules.md` | Six intake rules with verbatim messages; section-title test; section labels; move rules; the always-on review notice |
+| `domain-entities.md` | `ResumeUpload`, `ResumeItemEdit` (+`move`), `ParsedGrouping`, `ParsedResumeReview`; 5 invariants |
+| `frontend-components.md` | `ResumeUpload`, `ParsedResumeReview` and children; the "Move to" list from server state; 6 properties |
+
+All four defer to Foundation rather than restating it, per the team's instruction to keep them
+short.
+
+### Design decision worth recording
+
+The LLM output schema has **no text field anywhere**. That absence is the enforcement mechanism
+for "every item's text is copied from the resume", exactly as `wrap_untrusted()` having no tag for
+`ContactInfo` enforces NFR-106. A model with nowhere to put prose cannot write any.
+
+### Documents changed under Q4 = A (team-approved)
+
+- `requirements.md`: **FR-134 added**, FR-130 amended, §10 records heading-creation as out of
+  scope, §14 count 73 → **74**, §15 sixth revision entry of the day
+- `stories.md`: US-RESUME-02 gains **AC 8** (move) and **AC 9** (rebuild grouping after the
+  fallback); Covers list gains FR-134
+- `component-methods.md`: `apply_corrections()` gains the `move` operation
+
+### Extension compliance
+
+Security Baseline and Property-Based Testing (Partial mode) reviewed per rule in plan §10.
+PBT-02 satisfied by P-RP-2 (a genuine round-trip), PBT-03 by P-RP-1/3/4/6. Generator and shrinking
+rules deferred to Code Generation. Resiliency Baseline remains opted out; its rules file was never
+loaded. **No blocking findings.**
+
+---
