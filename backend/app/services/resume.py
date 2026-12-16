@@ -244,6 +244,7 @@ _MOVE_HEADING = "A heading can't be moved on its own."
 _DEAD_ENTRY = "That heading no longer exists."
 _BULLET_SECTION = "A bullet takes its section from its heading. Change the heading instead."
 _SAME_ITEM_MERGE = "Select two different bullets to merge."
+_HEADING_SPLIT = "A heading can't be split. An entry has exactly one heading — edit it instead."
 
 
 def apply_corrections(session: SessionState, edits: list[ResumeItemEdit]) -> None:
@@ -401,6 +402,16 @@ def _split(session: SessionState, edit: ResumeItemEdit) -> None:
     index = _index_of(items, edit.item_ids[0])
     item = items[index]
     assert edit.texts is not None  # the model validator guarantees it
+
+    # RI-2: exactly one heading per entry_id. A split keeps `kind` and
+    # `entry_id` on every fragment, so splitting a heading would put two
+    # headings in one entry and break the invariant on commit.
+    #
+    # ADDED 2026-12-16 (team review of Unit 5). Not caught by the property
+    # tests, which covered RI-1 and RI-4 but never RI-2 -- and the `_edits`
+    # strategy was already generating exactly this call.
+    if item.kind == "heading":
+        raise InvalidInputError(_HEADING_SPLIT)
 
     fragments = [text for text in edit.texts if text.strip()]
     if not fragments:

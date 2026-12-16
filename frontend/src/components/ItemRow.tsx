@@ -130,20 +130,27 @@ export function ItemRow({ item, entries, busy, onEdit }: Props) {
           </>
         )}
 
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
+        {/*
+          No Split on a heading: RI-2 allows exactly one heading per entry, so
+          two fragments would be two headings in one entry. The server rejects
+          it 422; the control is not offered either (Cross-Unit Constraint 2).
+        */}
+        {!isHeading && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
             // Seed the box on OPEN rather than falling back to item.text during
             // render. With `value={fragments || item.text}` the box could not be
             // cleared: clearing set fragments to '', and the render then put the
             // original text straight back.
-            if (!splitting) setFragments(item.text)
-            setSplitting(!splitting)
-          }}
-        >
-          Split
-        </button>
+              if (!splitting) setFragments(item.text)
+              setSplitting(!splitting)
+            }}
+          >
+            Split
+          </button>
+        )}
 
         <button
           type="button"

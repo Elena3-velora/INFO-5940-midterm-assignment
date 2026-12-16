@@ -81,7 +81,7 @@ export function ResumeUpload({ busy, onUpload, onPaste, session }: Props) {
 
       {submitted && (
         <p className={styles.done} role="status">
-          Your resume is loaded. Select Next to check how it was read.
+          Your resume is loaded. Select Continue to check how it was read.
         </p>
       )}
     </div>

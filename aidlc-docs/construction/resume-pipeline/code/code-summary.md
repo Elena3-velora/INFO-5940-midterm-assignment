@@ -9,36 +9,63 @@
 
 | Check | Result |
 |---|---|
-| Backend tests | **660 passed**, 1 deselected (`-m eval`) |
+| Backend tests | **669 passed**, 1 deselected (`-m eval`) |
 | `ruff check .` | clean |
 | `ruff format --check .` | clean |
 | `mypy app` | clean, 35 source files |
-| Frontend tests | **127 passed** |
+| Frontend tests | **131 passed** |
 | `tsc --noEmit` | clean |
 | `eslint src` | clean |
 
-Backend tests grew from 436 (end of Unit 1) to 660: **+224**.
+Backend tests grew from 436 (end of Unit 1) to 669: **+233**.
 
-### Real API call (Step 14)
+### Real API call (Step 14) — now passing
 
-`uv run pytest -m eval` makes exactly one call. **It fails.** The key in `backend/.env` is
-rejected by the API with `401 Authentication Error, Invalid API key provided`. The key is
-well-formed — 111 characters, `sk-ant-` prefix, no stray whitespace, no wrapping quotes, not a
-placeholder — and it does reach the client, so it is expired, revoked, or from another account.
-**This is an environment matter, not a code defect, and it is the one thing in this unit that is
-unverified against the real model.**
+**UPDATED 2026-12-16T20:34Z, after the team's approval fixes.** The first attempt failed with
+`401 Invalid bearer token`. Two things changed: the team installed a new workspace key, and fix 3
+pinned the client to the official endpoint and passes `api_key` explicitly, so an
+`ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` exported in the shell can no longer redirect the
+`backend/.env` key to a service that does not know it. `uv run pytest -m eval` now **passes**.
 
-What the failed call *did* confirm, which matters:
-
-| Measured | Value |
+| Measured, real API, `claude-opus-5-5`, `effort="medium"`, one call | Value |
 |---|---|
-| Request latency, pasted text, end to end through the Vite proxy | **174 ms** |
-| The same via PDF upload | 207–321 ms |
-| The same via DOCX upload | 55–94 ms |
-| Server behaviour on the 401 | HTTP **200**, `grouping_failed: true`, all 21 lines kept |
+| `parse_resume()` alone, run 1 / run 2 | **4,139 ms** / **3,557 ms** |
+| End to end through the Vite proxy — pasted text | **3,981 ms** |
+| The same via PDF upload | **3,761 ms** |
+| The same via DOCX upload | **4,721 ms** |
 
-Those timings are the deterministic pipeline plus one rejected round trip. **They are not a
-figure for the NFR-404 budget** and must not be recorded as one.
+**About 4 seconds**, against the NFR-404 server budget of 120 s and the client timeout of 150 s —
+roughly 3 % of the budget, so the deadline is a safety net rather than the user's experience.
+
+All three of the team's rules held on genuine model output: every item's text copied from the
+resume, no line lost, unplaceable lines under `other`. NFR-106 held — no contact field reached the
+prompt.
+
+### A quality finding: the model over-segments entries
+
+Three real runs of the same sample produced **7, 4, 7** entries. A human would say 4. In the two
+7-entry runs the model made each date line its own *heading*:
+
+```
+H exp1.h  Data Analyst Intern, Finger Lakes Health Collective   <- no bullets at all
+H exp2.h  June 2026 - August 2026                               <- holds all three bullets
+```
+
+So the user's one job became two entries, with the real job title heading nothing. The parse is
+**safe** — the deterministic checks all pass and no text is altered or lost — and FR-130 merge
+plus FR-134 move let the user fix it. But they would have to fix it on roughly two resumes in
+three, which is a usability cost, not a cosmetic one.
+
+**Cause**: `PARSE_SYSTEM` says what a heading *is* ("a degree, a job title and employer, a project
+name") and never what it is *not*. A date range is none of those, so the prompt and the approved
+`business-logic-model.md` §2.2 definition agree with each other and the model diverges from both.
+
+**Recommended remedy, NOT applied**: one line in `PARSE_SYSTEM` — *"A date range, a location, or a
+line that only qualifies the heading above it is a bullet, not a heading."* It is left for the
+team because the approval named three fixes and this is a fourth, and because validating a prompt
+change properly means more real calls than one sample.
+
+This is exactly the class of finding NFR-505 exists for. One sample is **not** NFR-505.
 
 ---
 
@@ -124,7 +151,8 @@ on the fallback path.
 
 ## 3. Defects found and fixed
 
-Eleven, listed by how much damage each would have done.
+Fourteen, listed by how much damage each would have done. The last three came from the team's
+approval review on 2026-12-16 and are marked **[team]**.
 
 ### 3.1 `EntryRef.id` was the heading item's ID, not the entry's (Step 8)
 
@@ -206,12 +234,50 @@ lost, everything under `other` — so a smoke check asserting only those **repor
 never reaching the model**. `assert not grouping_failed` now closes it, and the test fails today,
 which is the truth.
 
-### The pattern across 3.1, 3.7 and 3.11
+### 3.12 **[team]** Splitting a heading broke RI-2 (approval review)
 
-**A test that asserts what the code does, rather than what the contract requires, cannot fail.**
-Three instances in this unit, after the Unit 1 phone bug made four. The remedy applied here is
-round-trip assertions across every contract boundary: feed the server's own output back in and
-require it to be accepted.
+A split keeps `kind` and `entry_id` on every fragment, so splitting a heading put **two headings in
+one entry** — straight through `domain-entities.md`'s RI-2 and property P-ID-4. Now a 422: *"A
+heading can't be split. An entry has exactly one heading — edit it instead."* The Split button is
+hidden on headings too (Cross-Unit Constraint 2).
+
+**Why no test caught it, and the fix for that**: the correction properties covered RI-1 and RI-4
+but **never RI-2** — and the `_edits` strategy was already generating `split` on `exp1.h`, so the
+missing property would have failed on its first run. `test_p_id_4_every_entry_has_exactly_one_heading`
+now exists; removing the new guard makes it fail, which was verified rather than assumed.
+
+### 3.13 **[team]** The step 1 message named a button that does not exist
+
+It read *"Select Next"*; the button says *"Continue"*. Fixed, with a test asserting both the right
+word and the absence of the wrong one.
+
+### 3.14 **[team]** `backend/.env` was not the only thing deciding the key (NFR-403)
+
+Two holes, both now closed:
+
+- `load_dotenv()` **does not override** a variable already set in the shell. A developer whose
+  shell exports `ANTHROPIC_API_KEY` for something else would have silently billed that account.
+  Now `override=True`.
+- The SDK read `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` from the shell. `api_key` and
+  `base_url` are now passed **explicitly** to `AsyncAnthropic`, pinned to
+  `https://api.anthropic.com`.
+
+This is what made the Step 14 diagnosis take as long as it did: a gateway base URL in the shell
+meant the `.env` key was being sent to a service that did not know it. Five tests now cover the
+endpoint pin, the `api_key`/`auth_token` precedence, the `override=True` source check, and that
+nothing prints the key.
+
+### The pattern across 3.1, 3.7, 3.11 and 3.12
+
+**A test that asserts what the code does, rather than what the contract requires, cannot fail —
+and an invariant with no property is an invariant with no test.** Four instances in this unit,
+five counting Unit 1's phone bug. 3.12 is the sharpest: every *other* invariant in
+`domain-entities.md` had a property, RI-2 did not, and that is precisely where the bug was.
+
+Two remedies are now applied as standing practice: round-trip assertions across every contract
+boundary (feed the server's own output back in and require it to be accepted), and **one property
+per invariant, checked off against the invariant list rather than written from memory**. RI-1,
+RI-2, RI-3, RI-4, RI-5 and RI-6 all have one now.
 
 ---
 
@@ -256,9 +322,9 @@ US-RESUME-01 AC 1–4 and US-RESUME-02 AC 1–9 are all implemented. **AC 9 is t
 
 ## 6. Known gaps
 
-1. **The real API call is unverified.** The key in `backend/.env` is rejected with 401. Everything
-   around the model is verified through real HTTP; the model's own grouping quality is not.
-   `uv run pytest -m eval` fails today and will pass once a working key is in place.
+1. **The model over-segments entries on roughly two runs in three** — date lines become headings,
+   splitting one job into two entries. Safe but costly for the user to fix. A one-line prompt
+   remedy is identified above and deliberately **not applied**; it is the team's call.
 2. **NFR-505 is not met and this unit does not meet it.** One made-up sample is a smoke check.
    NFR-505 requires 8–10 resume/JD pairs reviewed by hand; that belongs to Build and Test.
 3. **Creating a heading by hand is out of MVP scope** (FR-134, team's decision on Q4). After a

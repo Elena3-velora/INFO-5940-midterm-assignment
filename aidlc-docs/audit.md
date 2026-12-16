@@ -2186,3 +2186,25 @@ Because the model is unreachable, the walkthrough was run twice: once against th
 Definitive diagnosis of the Step 14 failure, for the record: `ANTHROPIC_API_KEY` is loaded from `backend/.env` by `app/config.py`. The shell this session runs in also sets `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL`, so the first hypothesis was an endpoint mismatch — but testing the key directly against `api.anthropic.com` with those two variables cleared returned `401 Invalid bearer token`. The key is therefore genuinely invalid, expired, or from another account. `backend/.env` was never opened and no part of the key appears in any file, log, commit or message.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — APPROVED with 3 fixes
+**Timestamp**: 2026-12-16T20:30:51Z
+**User Input**: "Approve Unit 5 with these fixes. We confirm the duplicate-item merge rule and the four documented deviations.
+1. Splitting a heading creates two headings in one entry, which breaks RI-2. Reject it with a clear 422 and hide the Split button on headings. Add a test.
+2. The step 1 message says "Select Next" but the button says "Continue". Make them match.
+3. A variable already set in the shell overrides backend/.env, because load_dotenv() does not override. Use override=True, and pass api_key and the official base_url explicitly to AsyncAnthropic, so only backend/.env decides which key is used (NFR-403).
+We have replaced the key in backend/.env with a new workspace key. Never open that file or print the key. Run the tests, log the approval, commit and push."
+**AI Response**: "All three fixes applied. **669 backend tests, 131 frontend tests**, ruff, ruff format, mypy, tsc and eslint all clean. **Step 14 now passes against the real API.**"
+**Context**: Unit 5 Code Generation approved. Every claim verified before acting; all three were correct.
+
+**Fix 1 — the real lesson is the missing property, not the missing guard.** Splitting a heading kept `kind` and `entry_id` on every fragment, so two fragments put two headings in one entry — straight through RI-2 and P-ID-4. Now a 422 ("A heading can't be split. An entry has exactly one heading — edit it instead.") with the Split button hidden on headings. But the suite had properties for RI-1 and RI-4 and **none for RI-2**, while the `_edits` strategy was already generating `split` on `exp1.h` — so the missing property would have failed on its first run. I verified this rather than assuming it: with the new guard removed, `test_p_id_4_every_entry_has_exactly_one_heading` fails; with it, it passes. Standing practice added: **one property per invariant, checked off against the invariant list rather than written from memory.** RI-1 through RI-6 all have one now.
+
+**Fix 2** — applied, with a test asserting both the right word and the absence of the wrong one.
+
+**Fix 3 — this is what made the Step 14 diagnosis slow.** Two holes, both closed: `load_dotenv()` leaves a shell-set variable alone, so a developer whose shell exports `ANTHROPIC_API_KEY` would silently bill that account (now `override=True`); and the SDK was reading `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` from the shell, which is why the `.env` key was being sent to a gateway that did not know it (now `api_key` and `base_url` passed explicitly, pinned to `https://api.anthropic.com`). Five tests cover it. `backend/.env` was not opened and no part of the key appears anywhere.
+
+**Step 14 now passes against the real API** with the new workspace key: `parse_resume()` in 3,557–4,139 ms, end to end through the Vite proxy in 3,761–4,721 ms — about 3 % of the NFR-404 budget. All three of the team's rules held on genuine model output, and NFR-106 held.
+
+**One quality finding, reported rather than fixed.** Across three real runs the model produced 7, 4 and 7 entries where a human would say 4, making each date line its own heading so that one job became two entries with the real job title heading nothing. The parse is safe — every check passes, no text altered or lost — and FR-130 merge plus FR-134 move let the user repair it, but on roughly two resumes in three. Cause: `PARSE_SYSTEM` says what a heading *is* and never what it is *not*, so the model diverges from the prompt and from `business-logic-model.md` §2.2 alike. A one-line remedy is written out in `code-summary.md` and deliberately **not applied** — the approval named three fixes, this is a fourth, and validating a prompt change properly needs more than one sample. This is the class of finding NFR-505 exists for; one sample is not NFR-505.
+
+---

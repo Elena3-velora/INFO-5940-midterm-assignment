@@ -7,6 +7,7 @@ none needs a key (tech-env section 6).
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -22,6 +23,7 @@ from anthropic import (
 )
 from pydantic import BaseModel
 
+from app.config import ANTHROPIC_BASE_URL, settings
 from app.errors import LLMError
 from app.llm import client as client_module
 from app.llm.client import DEADLINE_SECONDS, MAX_TOKENS, LLMClient
@@ -468,3 +470,47 @@ async def test_a_permanent_failure_keeps_the_uniform_public_message() -> None:
 
     assert raised.value.public_message == "We could not generate that. Please retry."
     assert "401" not in raised.value.public_message
+
+
+# --- NFR-403: backend/.env is the only thing that decides (team review) -------
+
+
+def test_the_client_is_pinned_to_the_official_endpoint() -> None:
+    """An ANTHROPIC_BASE_URL left in the shell must not redirect the key.
+
+    This cost the Unit 5 walkthrough real time: a gateway base URL and an
+    ANTHROPIC_AUTH_TOKEN were both exported in the shell, so the SDK sent the
+    backend/.env key to an endpoint that did not know it and returned 401.
+    """
+    client = LLMClient()
+    assert str(client._client.base_url).rstrip("/") == ANTHROPIC_BASE_URL
+
+
+def test_the_base_url_is_the_official_one() -> None:
+    assert ANTHROPIC_BASE_URL == "https://api.anthropic.com"
+
+
+def test_an_auth_token_in_the_shell_is_not_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    """api_key is passed explicitly, so the SDK cannot fall back to
+    ANTHROPIC_AUTH_TOKEN -- which would bill a different account."""
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "a-token-the-shell-exported")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-from-dot-env")
+
+    client = LLMClient()
+
+    assert client._client.api_key == "sk-ant-from-dot-env"
+    assert client._client.auth_token is None
+
+
+def test_dotenv_overrides_the_shell() -> None:
+    """NFR-403. load_dotenv leaves an already-set variable alone by default, so
+    a developer whose shell exports ANTHROPIC_API_KEY for something else would
+    silently bill that account. `override=True` is what stops that."""
+    source = (Path(__file__).resolve().parents[2] / "app" / "config.py").read_text()
+    assert "override=True" in source
+
+
+def test_nothing_prints_the_key() -> None:
+    """NFR-205, re-asserted after the client constructor changed."""
+    assert "sk-ant" not in repr(settings)
+    assert "api_key" not in repr(settings)

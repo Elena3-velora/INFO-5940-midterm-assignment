@@ -229,6 +229,30 @@ describe('editing, splitting and deleting (FR-130)', () => {
     })
   })
 
+  // RI-2 (team review 2026-12-16): two fragments would be two headings in one
+  // entry. The server rejects it 422; the control is not offered either.
+  it('renders no Split button on a heading', () => {
+    setup()
+    const row = screen
+      .getByLabelText('Heading text', { selector: '#text-exp1\\.h' })
+      .closest('li')!
+    expect(within(row).queryByRole('button', { name: 'Split' })).toBeNull()
+  })
+
+  it('still renders Split on a bullet', () => {
+    setup()
+    const row = screen
+      .getByLabelText('Bullet text', { selector: '#text-exp1\\.b1' })
+      .closest('li')!
+    expect(within(row).getByRole('button', { name: 'Split' })).toBeInTheDocument()
+  })
+
+  it('still renders Split on an entry-less item', () => {
+    setup()
+    const row = screen.getByLabelText('Bullet text', { selector: '#text-skl1' }).closest('li')!
+    expect(within(row).getByRole('button', { name: 'Split' })).toBeInTheDocument()
+  })
+
   it('disables every control while busy', () => {
     setup({}, true)
     for (const control of screen.getAllByRole('button')) {

@@ -92,6 +92,21 @@ describe('ResumeUpload (step 1, US-RESUME-01)', () => {
     expect(screen.getByLabelText('Upload a file')).toHaveAttribute('accept', '.pdf,.docx')
   })
 
+  // Team review 2026-12-16: the message said "Select Next" while the button
+  // says "Continue". A message naming a button that is not on screen is worse
+  // than no message.
+  it('names the button the user can actually see', () => {
+    setup({
+      session: session({
+        resume_items: [
+          { id: 'exp1.h', entry_id: 'exp1', kind: 'heading', section: 'experience', text: 'Acme' },
+        ],
+      }),
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Select Continue')
+    expect(screen.getByRole('status')).not.toHaveTextContent('Select Next')
+  })
+
   it('confirms once a resume has been submitted', () => {
     setup({
       session: session({

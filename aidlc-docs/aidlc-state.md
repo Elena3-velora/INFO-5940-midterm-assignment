@@ -263,7 +263,29 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
           another account. The model's own grouping quality is therefore **unverified**;
           everything around it is verified through real HTTP. `uv run pytest -m eval` fails
           today, deliberately, and will pass once a working key is in place.
-  - [ ] **Awaiting the team's Request Changes / Continue decision**
+  - [x] **APPROVED 2026-12-16T20:30:51Z** with 3 fixes, all applied. The team confirmed the
+        duplicate-item merge rule and all four documented deviations.
+        **(1)** Splitting a heading broke RI-2 — two headings in one entry. Now 422, and the
+        Split button is hidden on headings. The missing **RI-2 property** is the real lesson:
+        the suite had properties for RI-1 and RI-4 but not RI-2, and the strategy was already
+        generating the offending call.
+        **(2)** The step 1 message said "Select Next" while the button says "Continue".
+        **(3)** NFR-403 — `load_dotenv` does not override the shell, and the SDK was reading
+        `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` from it. Now `override=True`, with
+        `api_key` and the official `base_url` passed explicitly.
+
+        **669 backend tests, 131 frontend tests**, all six gates clean.
+
+        **Step 14 now PASSES against the real API** with the team's new workspace key:
+        `parse_resume()` in **3.6–4.1 s**, end to end through the Vite proxy in **3.8–4.7 s** —
+        about 3 % of the NFR-404 budget. All three team rules held on genuine model output.
+
+        **One quality finding, reported and deliberately not fixed**: across three real runs the
+        model produced 7, 4 and 7 entries where a human would say 4, making date lines into
+        headings and splitting one job into two entries. Safe (no text altered or lost, all
+        checks pass) but the user must fix it on roughly two resumes in three. A one-line
+        `PARSE_SYSTEM` remedy is identified in `code-summary.md`; it is a fourth fix and belongs
+        to the team's decision.
 
 **Route ownership RESOLVED 2026-12-16T19:22:30Z** (team's decision). Foundation's
 `business-logic-model.md` §7 declared two routes that Unit 1 **never implemented and never

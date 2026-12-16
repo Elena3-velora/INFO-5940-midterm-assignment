@@ -27,7 +27,7 @@ from anthropic import (
 from anthropic.types.beta import BetaOutputConfigParam
 from pydantic import BaseModel
 
-from app.config import settings
+from app.config import ANTHROPIC_BASE_URL, settings
 from app.errors import LLMError
 from app.log import LogEvent, log_event
 
@@ -82,7 +82,15 @@ class LLMClient:
         # NFR-308: max_retries=0. The SDK default is 2 AND it retries timeouts,
         # so leaving it alone would stack with the retry below: a 120s attempt
         # times 3 is 360s, three times the whole budget.
-        self._client = client or anthropic.AsyncAnthropic(max_retries=0)
+        # api_key and base_url are passed EXPLICITLY, so the SDK cannot fall
+        # back to ANTHROPIC_AUTH_TOKEN or a redirected ANTHROPIC_BASE_URL left
+        # in the shell: backend/.env is the only thing that decides which key
+        # goes where (NFR-403, team review 2026-12-16).
+        self._client = client or anthropic.AsyncAnthropic(
+            api_key=settings.api_key,
+            base_url=ANTHROPIC_BASE_URL,
+            max_retries=0,
+        )
         # Injected for the same reason the store's is: a deadline test that
         # actually waited 120 seconds would never be run.
         self._clock = clock
