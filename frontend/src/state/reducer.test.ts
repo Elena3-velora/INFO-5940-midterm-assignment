@@ -115,7 +115,8 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
   })
 
   // P-RPF-11: a unit that has not added its row behaves exactly as before.
-  it.each([3, 4, 5, 6, 7, 8])('never blocks ungated step %i', (step) => {
+  // Steps 3-6 gained gates with Unit 2; 7 and 8 belong to Units 3, 4 and 6.
+  it.each([7, 8])('never blocks ungated step %i', (step) => {
     expect(canAdvance(at(step, { resume_items: [] }))).toBe(true)
   })
 
@@ -124,6 +125,42 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
   })
 
   it('keeps every gate in one table, so Units 2-6 add a row rather than a guard', () => {
-    expect(Object.keys(STEP_GATES)).toEqual(['1', '2'])
+    // Foundation 1-2, Unit 2 3-6. The assertion is the table's CONTENTS, so a
+    // guard smuggled into a step body instead of a row here is still visible as
+    // a missing key.
+    expect(Object.keys(STEP_GATES)).toEqual(['1', '2', '3', '4', '5', '6'])
+  })
+
+  // --- Unit 2's four gates ------------------------------------------------
+
+  it('blocks step 3 until a job description has been submitted', () => {
+    expect(canAdvance(at(3, { jd_text: null }))).toBe(false)
+    expect(canAdvance(at(3, { jd_text: 'A job description.' }))).toBe(true)
+  })
+
+  it('blocks step 4 until a requirement list exists', () => {
+    expect(canAdvance(at(4, { requirements: [] }))).toBe(false)
+    expect(canAdvance(at(4, { requirements: ['Python'] }))).toBe(true)
+  })
+
+  it('blocks step 5 until matching has run', () => {
+    expect(canAdvance(at(5, { matches: [] }))).toBe(false)
+    expect(
+      canAdvance(at(5, { matches: [{ requirement: 'Python', status: 'found', evidence_ids: ['exp1.b1'] }] })),
+    ).toBe(true)
+  })
+
+  it('blocks step 5 while the matches are stale, the only gate that reads a flag', () => {
+    // A stale list no longer describes the current requirements, so advancing
+    // would carry a wrong checklist into suggestions.
+    const state = at(5, {
+      matches: [{ requirement: 'Python', status: 'found', evidence_ids: ['exp1.b1'] }],
+      stale: { matches: true, suggestions: false, cover_letter: false },
+    })
+    expect(canAdvance(state)).toBe(false)
+  })
+
+  it('never blocks step 6, because FR-311 and FR-312 grant the right to continue', () => {
+    expect(canAdvance(at(6, { questions: [] }))).toBe(true)
   })
 })

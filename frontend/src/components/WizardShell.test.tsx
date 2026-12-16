@@ -495,8 +495,10 @@ describe('the Continue gate (team addition 3)', () => {
 
   // P-RPF-11: Units 2-6 are unaffected until they add their own row.
   it('never blocks a step that has no gate entry', async () => {
-    await mountAt({ current_step: 5, resume_items: [] })
-    await waitFor(() => expect(screen.getByText(/Step 5 of 9/)).toBeInTheDocument())
+    // Step 7 onwards: Units 3, 4 and 6 have not added their rows yet, so those
+    // steps must behave exactly as they did before any gate existed.
+    await mountAt({ current_step: 7, resume_items: [] })
+    await waitFor(() => expect(screen.getByText(/Step 7 of 9/)).toBeInTheDocument())
     expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
   })
 })

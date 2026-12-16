@@ -80,6 +80,17 @@ export const STEP_GATES: Record<number, (session: SessionStateResponse) => boole
   // must still check -- correctly lets them continue.
   1: (session) => session.resume_items.length > 0,
   2: (session) => session.resume_items.length > 0,
+
+  // Unit 2, steps 3-6.
+  3: (session) => (session.jd_text ?? '').length > 0,
+  4: (session) => session.requirements.length > 0,
+  // The ONLY gate in the product that reads a stale flag, and deliberately so:
+  // a stale match list no longer describes the current requirements, and
+  // advancing on it would carry a wrong checklist into suggestions.
+  5: (session) => session.matches.length > 0 && !session.stale.matches,
+  // Step 6 never gates. FR-311 and FR-312 give the user an explicit right to
+  // continue with questions unanswered, so a gate here would contradict them.
+  6: () => true,
 }
 
 export function canAdvance(state: AppState): boolean {

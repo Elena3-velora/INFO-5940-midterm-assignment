@@ -1,0 +1,46 @@
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.intro {
+  margin: 0;
+}
+
+.list,
+.listStale {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.listStale {
+  opacity: 0.55;
+}
+
+.stale {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--warning, #b45309);
+  background: var(--warning-bg, #fffbeb);
+}
+
+.staleText {
+  margin: 0;
+  flex: 1;
+  font-size: 0.9375rem;
+}
+
+.run {
+  align-self: flex-start;
+  padding: 0.5rem 1.1rem;
+  font-weight: 600;
+}
+
+.rerun {
+  align-self: flex-start;
+  font-size: 0.875rem;
+}

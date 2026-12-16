@@ -1,11 +1,21 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { SessionEndedError, api, messageFor } from '../api/client'
-import type { ContactUpdate, ResumeItemEdit, SessionStateResponse } from '../api/types'
+import type {
+  AnswerOutcome,
+  ContactUpdate,
+  RequirementEdit,
+  ResumeItemEdit,
+  SessionStateResponse,
+} from '../api/types'
 import { TOTAL_STEPS, canAdvance, currentStep, initialState, isBusy, reducer } from '../state/reducer'
 import { ErrorBanner } from './ErrorBanner'
+import { FollowUpQuestions } from './FollowUpQuestions'
+import { JDInput } from './JDInput'
 import { ParsedResumeReview } from './ParsedResumeReview'
 import { PrivacyNotice } from './PrivacyNotice'
 import { ProgressIndicator } from './ProgressIndicator'
+import { RequirementChecklist } from './RequirementChecklist'
+import { RequirementListReview } from './RequirementListReview'
 import { ResumeUpload } from './ResumeUpload'
 import { SessionEndedScreen } from './SessionEndedScreen'
 import { StaleBanner } from './StaleBanner'
@@ -19,6 +29,10 @@ const SID_KEY = 'storywell.sid'
 const STEP_TITLES: Record<number, string> = {
   1: 'Add your resume',
   2: 'Check how we read it',
+  3: 'Add the job description',
+  4: 'Check the requirements',
+  5: 'See how you match',
+  6: 'Fill in the gaps',
 }
 
 interface Attempt {
@@ -28,6 +42,7 @@ interface Attempt {
 
 export function WizardShell() {
   const [state, dispatch] = useReducer(reducer, initialState)
+  const [questionsRequested, setQuestionsRequested] = useState(false)
 
   /**
    * The operation that failed, so Retry can re-run THAT and not something else.
@@ -176,6 +191,47 @@ export function WizardShell() {
     [sessionId, onMutate],
   )
 
+  // --- Unit 2, steps 3 to 6 -------------------------------------------------
+
+  const submitJd = useCallback(
+    (text: string) => {
+      if (!sessionId) return
+      void onMutate(() => api.submitJd(sessionId, text), { generating: true })
+    },
+    [sessionId, onMutate],
+  )
+
+  const saveRequirements = useCallback(
+    (edits: RequirementEdit[]) => {
+      if (!sessionId) return
+      void onMutate(() => api.patchRequirements(sessionId, edits))
+    },
+    [sessionId, onMutate],
+  )
+
+  const runMatching = useCallback(() => {
+    if (!sessionId) return
+    void onMutate(() => api.runMatching(sessionId), { generating: true })
+  }, [sessionId, onMutate])
+
+  // `questionsRequested` is what lets step 6 tell "not asked yet" from "asked,
+  // and there was nothing to ask" -- both are an empty list (correction 3).
+  const generateQuestions = useCallback(() => {
+    if (!sessionId) return
+    setQuestionsRequested(true)
+    void onMutate(() => api.generateQuestions(sessionId), { generating: true })
+  }, [sessionId, onMutate])
+
+  const answerQuestion = useCallback(
+    (questionId: string, outcome: AnswerOutcome, answer?: string) => {
+      if (!sessionId) return
+      void onMutate(() =>
+        api.answerQuestion(sessionId, questionId, answer ? { outcome, answer } : { outcome }),
+      )
+    },
+    [sessionId, onMutate],
+  )
+
   if (state.status === 'session-ended') {
     return <SessionEndedScreen onStartOver={() => window.location.reload()} />
   }
@@ -224,8 +280,31 @@ export function WizardShell() {
             onSaveContact={saveContact}
           />
         )}
-        {/* Steps 3-9 are owned by their own units; Foundation ships the frame. */}
-        {step > 2 && <p>This step is provided by its own unit.</p>}
+        {step === 3 && (
+          <JDInput busy={busy} onSubmit={submitJd} session={state.session} />
+        )}
+        {step === 4 && state.session && (
+          <RequirementListReview
+            busy={busy}
+            onSave={saveRequirements}
+            session={state.session}
+          />
+        )}
+        {step === 5 && state.session && (
+          <RequirementChecklist busy={busy} onMatch={runMatching} session={state.session} />
+        )}
+        {step === 6 && state.session && (
+          <FollowUpQuestions
+            busy={busy}
+            generated={questionsRequested || state.session.questions.length > 0}
+            onGenerate={generateQuestions}
+            onAnswer={answerQuestion}
+            onContinue={() => goToStep(step + 1)}
+            session={state.session}
+          />
+        )}
+        {/* Steps 7-9 are owned by their own units; Foundation ships the frame. */}
+        {step > 6 && <p>This step is provided by its own unit.</p>}
       </StepFrame>
     </main>
   )
