@@ -321,7 +321,8 @@ now listed as known Unit 1 gaps in `foundation/code/code-summary.md`. The same t
 **omitted `PUT /api/sessions/{sid}/step`**, which was built and tested — so it was wrong in both
 directions. Foundation ships **three** routes.
 - [~] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
-  - [~] Functional Design — **ARTIFACTS WRITTEN 2026-12-16T20:53:47Z, AWAITING APPROVAL**.
+  - [x] Functional Design — **COMPLETE AND APPROVED 2026-12-16T21:00:30Z** with F1-F5 accepted
+        and 8 corrections applied.
         4 artifacts in `construction/jd-matching/functional-design/` (789 lines), plan at
         `construction/plans/jd-matching-functional-design-plan.md`.
         **No questions raised**: the team's 6 decisions plus the approved documents settled
@@ -343,8 +344,43 @@ directions. Foundation ships **three** routes.
         instruction); the safety property Foundation's docstring protects is preserved, and the
         user gets a question instead of a silent "not found". The function is left without a
         Unit 2 caller — flagged so Unit 3 decides deliberately whether it still has one.
-        Defines checks **M1-M5** (the PR-1 analogue of Unit 5's C1-C5), invariants **MI-1 to
-        MI-9**, and properties **P-JD-1 to P-JD-12**, one per invariant.
+        Defines checks **M1-M5** and **Q1-Q5** (the PR-1 analogue of Unit 5's C1-C5),
+        invariants **MI-1 to MI-12**, and properties **P-JD-1 to P-JD-16**, one per invariant.
+
+        **APPROVED with 8 corrections, all applied 2026-12-16T21:00:30Z.**
+        `drop_unsupported_matches()` and its 5 tests **deleted** on the team's instruction (no
+        unit needs it); `component-methods.md` updated with a dated note. **696 backend tests**
+        pass, ruff and mypy clean.
+        **(C1)** "You confirmed" reads `ConfirmedFact.requirement`, not the question, because
+        questions are cleared while facts survive. `fact_id` demoted to an audit link.
+        **(C2)** New §4.1 — a successful re-run retires and clears questions, keeps facts;
+        `already_confirmed()` prevents re-asking. The questions can be cleared *because* the
+        facts carry the answers.
+        **(C3)** New §2.2 — checks **Q1-Q5**, the code-written default question, and no LLM call
+        at all when there are no gaps.
+        **(C4)** Rule **R9** — batch indices resolve against the pre-batch list, with the worked
+        example and a required test.
+        **(C5)** Rule **R8** — duplicates rejected, same comparison as E2.
+        **(C6)** Steps 5 and 6 start from a button; StrictMode's double effect would show
+        SESSION_BUSY on a working screen.
+        **(C7)** Caps R7 (300) and A6 (1,000). Surfaced **F5**: `UntrustedTag` has no value for
+        requirements or confirmed facts, so two are added. Still **no tag for contact details**.
+        **(C8)** Known limitation recorded: a submitted answer cannot be changed.
+  - [~] Code Generation — **PLAN WRITTEN 2026-12-16T21:08:18Z, AWAITING APPROVAL**.
+        `construction/plans/jd-matching-code-generation-plan.md`, 18 steps (0-17).
+        Step 0 carries the 4 approved Foundation changes plus a **contract test** that every
+        `SessionState` field a screen reads appears in `SessionStateResponse` — the test that
+        would have caught F1 and Unit 5's `entries` bug.
+        Steps 10-13 are the **real** screens for wizard steps 3-6; Step 14 wires them in with
+        the four `STEP_GATES` rows.
+        Step 16 is a manual walkthrough that exercises the corrections, not just the happy path:
+        two deletes in one batch, a rejected duplicate, then a re-run of matching to confirm the
+        questions clear, the facts survive and the answered requirement is not re-asked.
+        Step 17 runs extraction, matching and questions **3 times** on a made-up JD whose gaps
+        are chosen against the real resume text — `sample_resume.py` lists exactly Python, SQL,
+        R, Tableau, pandas, scikit-learn and Git, so **AWS** and **Docker** are clean gaps.
+        Four deviations from the approved design declared up front.
+        Six gates clean at plan time: 696 backend, 131 frontend.
 - [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation

@@ -2309,3 +2309,27 @@ Documents now 1,081 lines across 4 artifacts. All fences balanced, no Mermaid, a
 **Context**: CONSTRUCTION — Unit 2 (JD & Matching), Functional Design APPROVED. Next: Code Generation plan, then stop for approval. Resiliency Baseline skipped again at this stage (opted out).
 
 ---
+
+## Unit 2 (JD & Matching) — Code Generation plan written
+**Timestamp**: 2026-12-16T21:08:18Z
+**User Input**: *(same message as the approval entry above — "Then write the Code Generation plan and stop for our approval. In the plan, include the real screens for steps 3 to 6, a walkthrough in the running app, and a real API check that runs extraction, matching and questions 3 times on a made-up JD and the sample resume, reporting the time and results each time. The JD must ask for at least one skill the resume does not show.")*
+**AI Response**: "Plan written to `aidlc-docs/construction/plans/jd-matching-code-generation-plan.md`: 18 steps (0 to 17), all four requested items included.
+
+**Real screens for steps 3 to 6** are Steps 10 to 13, each marked *(real, not a placeholder)* and each with its own tests. Step 14 wires them into the wizard with the four `STEP_GATES` rows.
+
+**Walkthrough in the running app** is Step 16, and it deliberately exercises the corrections rather than only the happy path: two deletes in one batch (R9 in the real app), a rejected duplicate (R8), then a return to step 5 to confirm 'You confirmed' still renders, then a **re-run of matching** to confirm the questions clear, the facts survive, the confirmation still shows and the answered requirement is not asked again (correction 2).
+
+**Real API check** is Step 17: extraction, matching and questions end to end, three times, reporting elapsed ms per flow and in total, requirement count, status counts, question count, Q5 defaults and dropped evidence.
+
+**The JD's gaps are chosen against the actual resume, not guessed.** `sample_resume.py` lists exactly *Python, SQL, R, Tableau, pandas, scikit-learn, Git*, so the clean gaps are **AWS** and **Docker** — neither word appears anywhere in the file. The JD also carries requirements the resume plainly evidences (Python, SQL, dashboards) and one it evidences only partly (presenting to senior stakeholders, against the resume's 'a committee of 9 staff'), so all three statuses are exercised rather than just two.
+
+**The assertion that makes Step 17 able to fail** is called out in the plan: at least one status must not be `found` *and* at least one question must have been generated. Without it the eval would pass on a model that marked everything `found` and asked nothing — the same 'a test that cannot fail' trap the Unit 5 eval hit when it passed on a 401.
+
+Step 0 carries the four team-approved Foundation changes (F1, F2, F3, F5) and adds a **contract test**: every `SessionState` field a screen reads must appear in `SessionStateResponse`. That test would have caught F1, and Unit 5's `entries` bug before it.
+
+Four deviations from the approved design are declared up front rather than discovered later: `record_answer()` is sync (nothing awaits; Foundation took the same deviation), `generate_follow_up_questions()` takes gaps rather than matches (correction 3 needs the gap list before the call is considered), four routes beyond the two in `components.md`, and the `Proposed*` models may need a new `app/models/jd.py` because `parsing.py` belongs to Unit 5 and `unit-of-work.md` forbids two owners editing one file.
+
+Six gates clean before stopping: 696 backend tests, 131 frontend, ruff, ruff format, mypy, tsc, eslint. Stopped for approval; no code written."
+**Context**: CONSTRUCTION — Unit 2 (JD & Matching), Code Generation Part 1 (Planning) complete. Awaiting approval before Part 2.
+
+---
