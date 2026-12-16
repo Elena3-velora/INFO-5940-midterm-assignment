@@ -55,8 +55,8 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-431, FR-440, FR-441, US-SUGGEST-03/04
 
 ## Step 5 — `confirm_flagged_suggestion_fact()` (synchronous, no LLM)
-- [ ] C0–C2; code-written question; append fact ID; re-verify that suggestion only
-- [ ] Required tests 8, 9, 17 (a plain "yes" leaves the flag); property P-SG-9
+- [x] C0–C2; code-written question; append fact ID; re-verify that suggestion only
+- [x] Required tests 8, 9, 17 (a plain "yes" leaves the flag); property P-SG-9
 *Covers*: FR-330–333, FR-432, US-SUGGEST-05
 
 ## Step 6 — Routes

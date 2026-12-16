@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.models.api import MAX_EDIT_CHARS
 from app.models.suggestions import MAX_RATIONALE_CHARS
+from app.services.shared import create_confirmed_fact
 from app.store import SessionState
 from app.verification import INVALID_SOURCE_IDS, extract_jd_terms, verify_suggestion
 
@@ -38,6 +39,11 @@ MSG_EDIT_FIRST = "Please edit this suggestion before accepting it."
 MSG_EDIT_EMPTY = "Please type your version of this line."
 MSG_EDIT_LONG = "Please keep this line under 1,000 characters."
 MSG_FLAGGED_UNCHANGED = "Please change the flagged part, or reject this suggestion."
+MSG_NOTHING_TO_CONFIRM = "This suggestion has no warning to confirm."
+MSG_ANSWER_EMPTY = "Please tell us what makes this true."
+MSG_ANSWER_LONG = "Please keep your answer under 1,000 characters."
+MAX_ANSWER_CHARS: Final = 1_000  # A6
+MAX_QUESTION_CHARS: Final = 500
 
 Decision = Literal["accept", "reject", "edit"]
 
@@ -239,8 +245,51 @@ def decide_suggestion(
     return updated
 
 
+def confirm_flagged_suggestion_fact(
+    session: SessionState, suggestion_id: str, supporting_detail: str
+) -> Suggestion:
+    """FR-330 to FR-333, FR-432. Synchronous: re-verification is deterministic.
+
+    Every check runs BEFORE the fact is created, so a refused request changes
+    nothing. Only the named suggestion is re-checked (FR-331); its status is
+    left alone, and its flags are replaced by the re-check, so some may remain.
+    A plain "yes" names no tool, number or verb, so it cannot clear a flag.
+    """
+    index = _find(session, suggestion_id)  # C0
+    current = session.suggestions[index]
+    if not current.flags:  # C1
+        raise InvalidInputError(MSG_NOTHING_TO_CONFIRM)
+    if not supporting_detail.strip():  # C2
+        raise InvalidInputError(MSG_ANSWER_EMPTY)
+    if len(supporting_detail) > MAX_ANSWER_CHARS:
+        raise InvalidInputError(MSG_ANSWER_LONG)
+
+    fact = create_confirmed_fact(  # stores the answer verbatim; marks the cover letter
+        session,
+        question=f"Is this true? {current.proposed_text}"[:MAX_QUESTION_CHARS],
+        answer=supporting_detail,
+    )
+    sources = [*current.source_ids, fact.id]  # FR-332
+    flags = verify_suggestion(  # FR-331: this suggestion only
+        current.proposed_text,
+        sources,
+        build_known(session.resume_items, session.facts),
+        jd_terms=jd_terms_for(session),
+    )
+    updated = current.model_copy(update={"source_ids": sources, "flags": flags})
+    session.suggestions[index] = updated
+    log_event(
+        LogEvent.suggestion_confirmed,
+        session_id=session.session_id,
+        item_id=suggestion_id,
+        count=len(flags),
+    )
+    return updated
+
+
 __all__ = [
     "SUGGESTION_PREFIX",
+    "confirm_flagged_suggestion_fact",
     "decide_suggestion",
     "apply_suggestion_checks",
     "build_known",
