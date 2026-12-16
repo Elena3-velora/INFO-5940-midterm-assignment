@@ -45,10 +45,10 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       typed and present (escaped) when typed; injected closing tags cannot break out (CL-8)
 
 ## Step 3 — `draft_cover_letter` (G1–G5, L1–L7, commit)
-- [ ] `app/services/cover_letter.py` with `FakeLLMClient` tests: each G rule's exact message; L1
+- [x] `app/services/cover_letter.py` with `FakeLLMClient` tests: each G rule's exact message; L1
       and L2 failures are `LLMError` and store nothing; unknown source IDs removed and counted;
       flags on a number from another source only; `effort="high"`; old IDs retired
-- [ ] Properties: CL-1, CL-2, CL-3, CL-5, CL-6 (a failed call leaves the old letter equal)
+- [x] Properties: CL-1, CL-2, CL-3, CL-5, CL-6 (a failed call leaves the old letter equal)
 
 ## Step 4 — `edit_letter_paragraph` and `discard_cover_letter` (E1–E5, remove)
 - [ ] Tests for E1 to E5 with exact messages; unflagged same-text save allowed; remove with and
