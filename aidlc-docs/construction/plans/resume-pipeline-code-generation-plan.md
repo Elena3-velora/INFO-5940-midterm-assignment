@@ -1,0 +1,375 @@
+# Code Generation Plan — Unit 5: Resume Pipeline
+
+**Stage**: CONSTRUCTION — Code Generation (Part 1: Planning)
+**Unit**: Resume Pipeline (unit number 5, **build 2 of 6**) · **Owner**: Linghui Zhou
+**Created**: 2026-12-16T19:25:45Z
+**Functional Design**: approved 2026-12-16T19:06:02Z with 7 corrections
+**Depends on**: Unit 1 Foundation — approved; 492 tests passing
+
+> **This plan is the single source of truth for Unit 5 Code Generation.** Part 2 executes it
+> step by step; no file is created that is not listed here.
+
+---
+
+## 1. Unit context
+
+**Stories**: US-RESUME-01 (upload or paste), US-RESUME-02 (review and correct, AC 1–9).
+
+**Requirements**: FR-110 to FR-115, FR-120, FR-130, FR-131, FR-132 (Foundation's extractor,
+called here), FR-133, **FR-134** (move), FR-903 (staleness).
+
+**Depends on, and does not change**: `SessionState`/`SessionStore`, `ResumeItem`, `ContactInfo`,
+`LLMClient.structured()`/`FakeLLMClient`, `wrap_untrusted()`, `extract_contact_block()`, the
+`StorywellError` hierarchy, `log_event()`, `mutating_session`/`readable_session`. All frozen by
+Unit 1's approval. **If a Foundation contract looks wrong during generation, stop and report it
+— do not edit it.**
+
+**Routes owned** (all three in `app/api/resume.py`, per the 2026-12-16 transfer):
+
+| Method | Path | Staleness |
+|---|---|---|
+| POST | `/api/sessions/{sid}/resume` | Replaces items, retires old IDs, `changed="resume"` |
+| PATCH | `/api/sessions/{sid}/items` | `changed="resume"` |
+| PATCH | `/api/sessions/{sid}/contact` | **None** (NFR-106) |
+
+---
+
+## 2. Step ordering principle
+
+**Ordered by dependency depth, not architectural layer** — the lesson from Unit 1, where this
+made `uv run pytest` runnable from Step 2 and caught the number-tokenizer defect within seconds
+of it being written. Pure functions first, orchestration next, HTTP after, UI last.
+
+---
+
+## 3. Steps
+
+### Step 1 — Models
+
+- [ ] `backend/app/models/resume.py` *(modify)* — add `ResumeUpload`, `ContactUpdate`,
+      `ResumeItemEdit`, `EntryRef`, `ParsedResumeReview`
+- [ ] `backend/app/models/parsing.py` *(new)* — `ProposedItem`, `ParsedGrouping` (the LLM schema)
+- [ ] `backend/app/models/__init__.py` *(modify)* — re-export
+
+**Tests** — `backend/tests/unit/test_models_resume.py`
+- [ ] RP-1: exactly one of `text` or a file
+- [ ] RP-4: `to_entry_id` set iff `operation == "move"`
+- [ ] RP-5: `item_ids` length 2+ for `merge`, exactly 1 otherwise
+- [ ] RP-6: `section` operation never targets a bullet with an `entry_id`
+- [ ] `ParsedGrouping` has **no text field** — asserted by field introspection, so the
+      invariant cannot be removed silently
+- [ ] `ProposedItem.lines` rejects an empty list
+
+*Covers*: domain-entities.md §1–§3, RP-1 to RP-7.
+
+---
+
+### Step 2 — Intake validation (FR-111 to FR-115)
+
+- [ ] `backend/app/services/resume.py` *(new)* — `validate_upload(filename, content, text)`,
+      `extract_text(content, source)`
+- [ ] `backend/app/errors.py` *(modify)* — only if a new code is genuinely needed; expected to
+      reuse `InvalidInputError`
+
+**Tests** — `backend/tests/unit/test_resume_intake.py`
+- [ ] V1–V5 each reject with their exact message, in first-failure-wins order
+- [ ] **V6a** (file under 200 chars) and **V6b** (paste under 200 chars) give *different*
+      messages — the FR-114 amendment
+- [ ] A `.pdf` extension with a ZIP signature is rejected (V2 checks both, FR-111)
+- [ ] A 5 MB boundary case passes, 5 MB + 1 byte fails
+- [ ] A 4-page PDF passes, 5 pages fails
+- [ ] `extract_text` never writes to disk — asserted by patching `open`/`Path.write_*`
+
+*Covers*: US-RESUME-01 AC 1–4, FR-111–115, business-rules.md §1.
+
+---
+
+### Step 3 — Section titles and entry construction (pure)
+
+- [ ] `backend/app/services/grouping.py` *(new)* — `SECTION_WORDS`, `QUALIFIERS`,
+      `is_section_title(line)`, `build_entries(items)`
+
+**Tests** — `backend/tests/unit/test_grouping.py`
+- [ ] **REQUIRED: `"Python, SQL"` is not a section title** (team-reported)
+- [ ] **REQUIRED: `"Analyst Intern, Example Co"` is not a section title** (team-reported)
+- [ ] `EDUCATION`, `Relevant Coursework`, `Awards and Honors`, `TECHNICAL SKILLS` are titles
+- [ ] Case and trailing punctuation are ignored (`Education:` == `EDUCATION`)
+- [ ] A title needs at least one section word — `Relevant Additional` is not a title
+- [ ] §2.2: a bullet belongs to the nearest heading above it
+- [ ] §2.2: an entry ends at the next heading, at a section title, and at a change of section
+- [ ] A bullet with no heading above it is entry-less (`skl1` form)
+- [ ] P-RP-10 (property): every bullet with an `entry_id` has exactly one heading with that
+      `entry_id` above it (RI-2)
+- [ ] P-RP-9 (property): all items sharing an `entry_id` share a `section` (RI-4)
+
+*Covers*: business-logic-model.md §2.1–§2.2, business-rules.md §2, RI-2, RI-4.
+
+---
+
+### Step 4 — The five checks and text assembly
+
+- [ ] `backend/app/services/grouping.py` *(modify)* — `strip_bullet_mark(line)`,
+      `assemble_text(lines)`, `apply_checks(grouping, numbered_lines)` implementing C1–C5
+
+**Tests** — `backend/tests/unit/test_grouping_checks.py`
+- [ ] C1 out-of-range line → item dropped, its lines go to the leftover set
+- [ ] C2 a line used twice → the later use dropped, the line stays with its first item
+- [ ] C3 non-consecutive lines → the item is split at each gap
+- [ ] C4 a non-vocabulary "title" becomes an `other` item, **never disappears**
+- [ ] **C5 no line lost** — every non-empty input line lands in exactly one item or a title
+- [ ] Bullet marks `• · - – — * ▪ ◦ 1. 1)` stripped from the first line only
+- [ ] Wrapped lines joined with a single space; internal whitespace collapsed
+- [ ] **P-RP-2 (property): item text is derivable from its source lines by bullet-strip and
+      whitespace-collapse alone — no other character differs** *(PBT-02 round-trip)*
+- [ ] **P-RP-1 (property): for arbitrary text and arbitrary model output, no line is lost**
+      *(PBT-03 invariant — the one that makes this feature safe to ship)*
+- [ ] P-RP-3, P-RP-4 as properties
+- [ ] P-RP-8: a line is a title only if §2.1 accepts it
+
+*Covers*: business-logic-model.md §2, PBT-02, PBT-03.
+
+---
+
+### Step 5 — `parse_resume()` and the fallback
+
+- [ ] `backend/app/llm/prompts/resume.py` *(modify)* — the numbered-lines parse prompt, built
+      with `wrap_untrusted("resume", …)`
+- [ ] `backend/app/services/resume.py` *(modify)* — `parse_resume(session, text, *, llm)`,
+      `fallback_items(session, text)`
+
+**Tests** — `backend/tests/unit/test_parse_resume.py` (all with `FakeLLMClient`)
+- [ ] A clean grouping produces headings and bullets with the right entry IDs
+- [ ] `effort="medium"` is used (NFR-306) — asserted via `fake.calls()`
+- [ ] **Exactly one LLM call** per parse (NFR-405) — `fake.call_count == 1`
+- [ ] **No retry on `LLMError`** — the fallback fires instead (Q2 = A)
+- [ ] Fallback: every non-empty line becomes its own `other` item, in document order (P-RP-5)
+- [ ] Fallback fires on empty `items`, and when C1–C3 drop every item
+- [ ] Missed lines alone are **not** a failure — they become `other` items and
+      `grouping_failed` stays `False`
+- [ ] **NFR-106: no contact field reaches the prompt** — a resume with a contact block runs
+      through `extract_contact_block()` first and `fake.calls()[0].user` contains none of the
+      extracted values (P-RP-7)
+- [ ] The prompt wraps the resume in the `resume` tag and escapes `& < >`
+
+*Covers*: FR-120, business-logic-model.md §2–§3, NFR-106, NFR-306, NFR-405.
+
+---
+
+### Step 6 — Corrections (FR-130, FR-134)
+
+- [ ] `backend/app/services/resume.py` *(modify)* — `apply_corrections(session, edits)` with
+      `edit`, `section`, `merge`, `split`, `delete`, `move`
+
+**Tests** — `backend/tests/unit/test_resume_corrections.py`
+- [ ] Edit keeps the ID; merge retires both and mints one; split retires one and mints per
+      fragment; delete retires (Foundation `business-rules.md` §4)
+- [ ] Cross-entry merge → 422 with Foundation's exact message
+- [ ] Heading/bullet merge → 422 with Foundation's exact message
+- [ ] **Move: the bullet takes the destination entry's section** (RI-4, team correction 2)
+- [ ] Move: old ID retired, one new ID minted under the destination, **text unchanged**
+- [ ] Move of a heading → 422; move to a dead entry → 422
+- [ ] **Section change on a heading applies to the whole entry**
+- [ ] **Section change on a bullet with an `entry_id` → 422**
+- [ ] Section change on an entry-less item succeeds
+- [ ] Every correction calls `mark_dependents_stale(changed="resume")`
+- [ ] P-RP-9 after every operation: RI-4 still holds
+- [ ] A retired ID is never reissued (RI-3)
+
+*Covers*: US-RESUME-02 AC 2, 3, 7, 8; FR-130, FR-131, FR-134.
+
+---
+
+### Step 7 — Re-submission and contact saving
+
+- [ ] `backend/app/services/resume.py` *(modify)* — `replace_resume(session, items, contact)`,
+      `save_contact(session, update)`
+
+**Tests** — `backend/tests/unit/test_resume_replace.py`
+- [ ] A second submission **replaces** items, it does not append
+- [ ] **Every old ID is retired** (P-RP-11, RI-3) — a stale citation then fails FR-423 loudly
+- [ ] `mark_dependents_stale(changed="resume")` fires
+- [ ] Only *generated* results are marked (FR-903.2)
+- [ ] **P-RP-12: saving contact changes no staleness flag**
+- [ ] Clearing the name blocks export immediately via `export_block_reasons()`, with no flag
+- [ ] A partial `ContactUpdate` leaves unset fields alone
+
+*Covers*: FR-133, FR-903, business-logic-model.md §5.
+
+---
+
+### Step 8 — API layer
+
+- [ ] `backend/app/api/resume.py` *(new)* — the three routes, using `mutating_session` for the
+      two writes and for contact
+- [ ] `backend/app/main.py` *(modify)* — register the router
+
+**Tests** — `backend/tests/api/test_resume.py`
+- [ ] `POST .../resume` with multipart PDF → 200 and a `ParsedResumeReview`
+- [ ] `POST .../resume` with pasted text → 200
+- [ ] Each intake rejection → **422 with the server's own message** (NFR-804)
+- [ ] `PATCH .../items` applies a correction and returns the updated review
+- [ ] `PATCH .../contact` → 200, and `stale` is unchanged in the response
+- [ ] Unknown `sid` → **404 on all three** (NFR-203)
+- [ ] A second concurrent mutation → **409 `SESSION_BUSY`** (NFR-310)
+- [ ] An `LLMError` surfaces as the fallback review, **not** a 502 (Q2 = A)
+- [ ] Security headers present on every response, including the 422s
+- [ ] `entries` is empty exactly when no heading exists (RP-7)
+
+*Covers*: US-RESUME-01, US-RESUME-02; NFR-203, NFR-310, NFR-804.
+
+---
+
+### Step 9 — Frontend API layer
+
+- [ ] `frontend/src/api/types.ts` *(modify)* — `ParsedResumeReview`, `EntryRef`,
+      `ResumeItemEdit`, `ContactUpdate`
+- [ ] `frontend/src/api/client.ts` *(modify)* — `uploadResume`, `pasteResume`, `patchItems`,
+      `patchContact`
+
+**Tests** — `frontend/src/api/client.test.ts` *(modify)*
+- [ ] `uploadResume` sends `FormData`, not JSON
+- [ ] A 422 keeps the server's message (`CODES_WITH_OWN_MESSAGE`)
+- [ ] A 404 raises `SessionEndedError`
+- [ ] The 150 s timeout applies to the upload call
+
+---
+
+### Step 10 — Step 1 screen: `ResumeUpload` *(real, not a placeholder)*
+
+- [ ] `frontend/src/components/ResumeUpload.tsx` + `.module.css`
+
+**Tests** — `frontend/src/components/ResumeUpload.test.tsx`
+- [ ] A file chosen → one `uploadResume` call
+- [ ] Text pasted → one `pasteResume` call
+- [ ] Both inputs disabled while busy
+- [ ] A 422 renders the server's message verbatim, **not** the uniform one (P-RPF-4)
+- [ ] Every field has an associated label (NFR-802)
+- [ ] Keyboard reachable (NFR-801)
+
+*Covers*: US-RESUME-01.
+
+---
+
+### Step 11 — Step 2 screens *(real, not placeholders)*
+
+- [ ] `frontend/src/components/ParsedResumeReview.tsx` + `.module.css`
+- [ ] `frontend/src/components/ContactPanel.tsx` + `.module.css` (FR-133)
+- [ ] `frontend/src/components/ReviewNotice.tsx`
+- [ ] `frontend/src/components/ItemList.tsx` + `.module.css`
+- [ ] `frontend/src/components/ItemRow.tsx` + `.module.css`
+
+**Tests** — `frontend/src/components/ParsedResumeReview.test.tsx`
+- [ ] **P-RPF-1: the notice renders on every visit**, whatever the parse produced
+- [ ] **P-RPF-2: the fallback message renders iff `grouping_failed`**
+- [ ] **P-RPF-5: headings render above their own bullets**, in server order (AC 1)
+- [ ] **P-RPF-3: "Move to" options are `review.entries` minus the current entry**
+- [ ] **P-RPF-8: no "Move to" control when `entries` is empty** (every fallback case)
+- [ ] **P-RPF-7: no section control on a bullet with an `entry_id`** (RI-4)
+- [ ] Section control **is** rendered on headings and entry-less items
+- [ ] `ContactPanel` pre-fills found fields and leaves missing ones empty (AC 4, 5)
+- [ ] Editing a contact field and saving issues one `patchContact`
+- [ ] Every control labelled (NFR-802)
+
+*Covers*: US-RESUME-02 AC 1–9, FR-133, FR-134.
+
+---
+
+### Step 12 — Wire into the wizard
+
+- [ ] `frontend/src/components/WizardShell.tsx` *(modify)* — replace the
+      "This step is provided by its own unit" placeholder with the real step 1 and step 2
+      bodies, routed by `currentStep`
+
+**Tests** — `frontend/src/components/WizardShell.test.tsx` *(modify)*
+- [ ] Step 1 renders `ResumeUpload`; step 2 renders `ParsedResumeReview`
+- [ ] A successful upload advances to step 2 and persists it (FR-905)
+- [ ] The retry contract still holds for an upload failure (Unit 1's `lastAttempt`)
+- [ ] No placeholder text remains anywhere in the shell
+
+---
+
+### Step 13 — Documentation
+
+- [ ] `backend/README.md` *(modify)* — the three new routes; what Unit 5 owns
+- [ ] `aidlc-docs/construction/resume-pipeline/code/code-summary.md` *(new)* — measured results,
+      defects found, requirements implemented, extension compliance, known gaps
+- [ ] `aidlc-docs/aidlc-state.md`, `audit.md` *(modify)*
+
+---
+
+### Step 14 — One real API call *(the team's instruction)*
+
+- [ ] `backend/tests/eval/sample_resume.py` *(new)* — a **made-up** resume: fictional name,
+      fictional university, fictional employers, invented numbers. No real person's data.
+- [ ] `backend/tests/eval/test_parse_smoke.py` *(new)* — marked `@pytest.mark.eval`, so it is
+      **excluded from the default run** by `addopts = "-m 'not eval'"` and only runs on
+      `uv run pytest -m eval`
+
+What it does, exactly once:
+
+1. Builds a real `LLMClient()`. The key comes from `backend/.env` via `app/config.py`, which
+   already reads it through `python-dotenv` and overrides `Settings.__repr__` so the key cannot
+   reach a log or a traceback.
+2. Runs `extract_contact_block()` then **one** `parse_resume()` call against the real API.
+3. Asserts the three team rules on genuine model output: **every item's text is copied from the
+   resume**, **no line is lost**, and unplaceable lines are under `other`.
+4. Reports: elapsed wall-clock **milliseconds**, the item count, the entry count, and whether
+   the fallback fired.
+
+**Key handling — absolute:**
+- The file `backend/.env` is **never opened, never read, never printed** by me at any point.
+- Nothing prints `settings.api_key`, `os.environ`, or any `Settings` instance.
+- Output is limited to timings, counts, and pass/fail. No key, no key prefix, no key length.
+- `.env` stays git-ignored; only `.env.example` with an empty value is committed.
+
+**Honest scope limit**: one sample is a smoke check, **not** NFR-505. NFR-505 requires 8–10
+resume/JD pairs reviewed manually, and that remains unmet and belongs to Build and Test. This step
+must not be recorded as satisfying it.
+
+*Covers*: a real end-to-end confirmation that FR-120 works against the actual API, and a first
+measured latency figure for the NFR-404 budget.
+
+---
+
+## 4. Files: 31 new, 8 modified
+
+| Area | New | Modified |
+|---|---|---|
+| Backend source | `models/parsing.py`, `services/resume.py`, `services/grouping.py`, `api/resume.py` | `models/resume.py`, `models/__init__.py`, `llm/prompts/resume.py`, `main.py`, `errors.py`\* |
+| Backend tests | 7 files (Steps 1–8) | — |
+| Frontend source | 6 components + 6 CSS modules | `api/types.ts`, `api/client.ts`, `WizardShell.tsx` |
+| Frontend tests | 2 files | `client.test.ts`, `WizardShell.test.tsx` |
+| Eval | `tests/eval/sample_resume.py`, `tests/eval/test_parse_smoke.py` | — |
+| Docs | `resume-pipeline/code/code-summary.md` | `backend/README.md`, `aidlc-state.md`, `audit.md` |
+
+\* only if a new error code proves genuinely necessary.
+
+---
+
+## 5. Gates after every step
+
+`uv run pytest` · `uv run ruff check .` · `uv run ruff format --check .` · `uv run mypy app`
+· `npm test` · `npm run lint` · `npx tsc --noEmit`
+
+Coverage floor **80%** on `app/services` and `app/verification` (NFR-502). Commit and push after
+each major step. Report **real** results, including anything that fails.
+
+---
+
+## 6. Standing Rule 1 — impact assessment
+
+**No impact on `requirements.md` or `stories.md`.** FR-134 and the FR-114 amendment were applied
+and approved at the Functional Design gate; this plan implements what those documents already say
+and introduces no new requirement. Should generation reveal a genuine gap, Standing Rule 1 applies
+and I will stop and prompt before changing either document.
+
+---
+
+## 7. Risks
+
+| Risk | Handling |
+|---|---|
+| The model returns indices that do not survive C1–C5 on a real resume (Step 14) | That is the fallback path working, not a failure. It will be reported with the measured numbers, not hidden |
+| A Foundation contract looks wrong mid-generation | **Stop and report.** Unit 1 is approved; five units depend on it |
+| The closed title vocabulary mis-files an unusual heading | Accepted at the design gate: the cost is a re-labelled item, never lost content |
+| Real latency exceeds the NFR-404 budget | Step 14 measures it. A number that is bad is still the point of measuring |

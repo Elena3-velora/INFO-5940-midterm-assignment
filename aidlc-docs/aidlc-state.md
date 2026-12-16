@@ -232,7 +232,12 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
         Unit 1 contact-extractor bug class: C4's "≤5 words, no digit" title test would have
         deleted `Python, SQL` and `Analyst Intern, Example Co`. C4 now requires a closed
         vocabulary, and both lines are required tests
-  - [ ] Code Generation — **not started**, per the team's instruction
+  - [~] Code Generation
+    - [x] **Part 1 (plan) COMPLETE 2026-12-16T19:27:55Z** — 14 steps, 31 new files, 8 modified,
+          ordered by dependency depth so the suite runs from Step 2. Includes the real step 1 and
+          step 2 screens (no placeholders), the transferred contact endpoint, and one real API
+          call against a made-up resume as Step 14. **Awaiting plan approval**
+    - [ ] Part 2 (generation) — not started
 
 **Route ownership RESOLVED 2026-12-16T19:22:30Z** (team's decision). Foundation's
 `business-logic-model.md` §7 declared two routes that Unit 1 **never implemented and never

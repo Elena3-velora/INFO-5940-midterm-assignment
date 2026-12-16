@@ -1975,3 +1975,60 @@ a neutral omission.
 **Code plan NOT started**, per instruction.
 
 ---
+
+## Resume Pipeline — Code Generation Part 1 (Planning), approval prompt
+**Timestamp**: 2026-12-16T19:27:55Z
+**User Input**: "Using AI-DLC, continue from where we left off. Go to aidlc-docs/aidlc-state.md, find the first unchecked item, and write the Code Generation plan for Unit 5 (Resume Pipeline). Follow all standing rules in aidlc-state.md. Include the real step 1 and step 2 screens and the contact endpoint, not placeholders. The last step should be one real API call that parses a made-up sample resume and reports how long it took. The key is already in backend/.env. Never open that file, and never print, log or commit the key. Show us the plan for approval before writing code."
+**AI Response**: "First unchecked actionable item confirmed as Unit 5 Code Generation (aidlc-state.md line 235). Plan written: 14 steps, 31 new files, 8 modified. Awaiting approval before any code is written."
+**Context**: Construction / Unit 5 Resume Pipeline / Code Generation — Part 1 planning complete, approval prompt logged per code-generation.md Step 6.
+
+### Position confirmed
+
+`aidlc-state.md` line 235: `- [ ] Code Generation — **not started**, per the team's instruction`,
+under `- [~] *(build 2)* **Unit 5 — Resume Pipeline**`. Earlier unchecked lines (149, 213) are
+recorded SKIP decisions, not pending work.
+
+### Standing rules applied
+
+| Rule | Application |
+|---|---|
+| 1 — impact check | **No impact** on `requirements.md` or `stories.md`. FR-134 and the FR-114 amendment were applied and approved at the Functional Design gate; this plan implements what they already say. Recorded in plan §6 |
+| 2 — design decisions documented first | No new design decisions. Every step cites the approved Functional Design section it implements |
+| 3 — timestamps read, never assumed | `date -u` run immediately before this entry: 2026-12-16T19:27:55Z |
+| 4 — ask only what is unsettled | **No questions.** The design answered Q1-Q6 and seven corrections; nothing remained open. The two prior violations of this rule (session IDs, ID prefixes) were both caused by not searching first |
+
+### Plan shape
+
+14 steps, **ordered by dependency depth rather than architectural layer** — Unit 1's lesson, where
+that ordering made the suite runnable from Step 2 and caught the number-tokenizer defect within
+seconds. Pure functions (Steps 1-4), orchestration (5-7), HTTP (8), UI (9-12), docs (13), one real
+API call (14).
+
+Team instructions explicitly honoured:
+- **Real step 1 and step 2 screens** — Steps 10-12 build `ResumeUpload`, `ParsedResumeReview`,
+  `ContactPanel`, `ReviewNotice`, `ItemList`, `ItemRow`, and Step 12 removes the
+  "This step is provided by its own unit" placeholder from `WizardShell`
+- **The contact endpoint** — `PATCH /api/sessions/{sid}/contact` in Step 8, transferred to this
+  unit on 2026-12-16
+- **One real API call** — Step 14, marked `@pytest.mark.eval` so it is excluded from the default
+  run and executes only on `uv run pytest -m eval`
+
+### Key handling, recorded as a commitment
+
+`backend/.env` is **never opened, never read, never printed** at any point in Part 2. Nothing
+prints `settings.api_key`, `os.environ`, or any `Settings` instance — `app/config.py` already
+overrides `Settings.__repr__` so the key cannot reach a log or traceback. Step 14's output is
+limited to timings, counts and pass/fail: no key, no key prefix, no key length. `.env` stays
+git-ignored; only `.env.example` with an empty value is committed.
+
+### Honest scope limit flagged in the plan
+
+Step 14 is **one** made-up resume: a smoke check, **not NFR-505**, which requires 8-10 resume/JD
+pairs reviewed manually and remains unmet, belonging to Build and Test. Recorded in plan §3 Step 14
+so nobody ticks that box on the strength of one sample.
+
+**Approval prompt**: *Resume Pipeline code generation plan complete — 14 steps, 31 new files, 8
+modified. Ready to proceed to Part 2 (Generation)?* No code will be written until the team
+approves.
+
+---
