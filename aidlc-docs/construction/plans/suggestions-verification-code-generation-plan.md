@@ -28,11 +28,11 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-411, FR-444 (data), PBT-02, PBT-07
 
 ## Step 1 — `app/verification/terms.py` (FR-424, correction 2)
-- [ ] `extract_jd_terms()` (T1–T4, sentence starts), `COMMON_TOOLS` (79 names),
+- [x] `extract_jd_terms()` (T1–T4, sentence starts), `COMMON_TOOLS` (79 names),
       `find_unsupported_terms()`; re-export from `app.verification`
-- [ ] `verify_suggestion(..., *, jd_terms)` required keyword; Foundation tests pass
+- [x] `verify_suggestion(..., *, jd_terms)` required keyword; Foundation tests pass
       `jd_terms=frozenset()`
-- [ ] Tests T-a to T-l, including **"- Docker" at a line start**, **lowercase "pandas"**,
+- [x] Tests T-a to T-l, including **"- Docker" at a line start**, **lowercase "pandas"**,
       **"Kubernetes" absent from the JD**; properties P-SG-12, P-SG-14
 *Covers*: FR-424, FR-431, NFR-504, NFR-603, US-SUGGEST-02
 

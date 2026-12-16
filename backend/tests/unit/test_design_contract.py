@@ -60,7 +60,7 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
     (wrap_untrusted, ["tag", "text"], set()),
     (find_unsupported_numbers, ["proposed", "sources"], set()),
     (find_verb_inflation, ["proposed", "sources"], set()),
-    (verify_suggestion, ["proposed", "source_ids", "known"], set()),
+    (verify_suggestion, ["proposed", "source_ids", "known", "jd_terms"], {"jd_terms"}),
     (verify_match_evidence, ["status", "evidence_ids"], set()),
     # `requirement` added 2026-12-16 with the team's approval (Unit 2, decision 4).
     # Keyword-only and defaulted, so Unit 3's FR-330 call site is unaffected.

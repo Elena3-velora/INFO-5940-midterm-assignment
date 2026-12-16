@@ -25,74 +25,92 @@ KNOWN = {
 
 
 def test_a_number_copied_from_a_source_is_never_flagged() -> None:
-    assert verify_suggestion("Migrated 12 dashboards", ["exp1.b1"], KNOWN) == []
+    assert (
+        verify_suggestion("Migrated 12 dashboards", ["exp1.b1"], KNOWN, jd_terms=frozenset()) == []
+    )
 
 
 def test_a_suggestion_identical_to_its_source_has_no_flags() -> None:
-    assert verify_suggestion(KNOWN["exp1.b1"], ["exp1.b1"], KNOWN) == []
+    assert verify_suggestion(KNOWN["exp1.b1"], ["exp1.b1"], KNOWN, jd_terms=frozenset()) == []
 
 
 @given(st.sampled_from(sorted(KNOWN)))
 def test_identity_is_always_unflagged(source_id: str) -> None:
-    assert verify_suggestion(KNOWN[source_id], [source_id], KNOWN) == []
+    assert verify_suggestion(KNOWN[source_id], [source_id], KNOWN, jd_terms=frozenset()) == []
 
 
 # --- FR-423: the short-circuit ---------------------------------------------
 
 
 def test_empty_source_ids_short_circuits() -> None:
-    assert verify_suggestion("Anything at all", [], KNOWN) == [INVALID_SOURCE_IDS]
+    assert verify_suggestion("Anything at all", [], KNOWN, jd_terms=frozenset()) == [
+        INVALID_SOURCE_IDS
+    ]
 
 
 def test_unknown_source_id_short_circuits() -> None:
-    assert verify_suggestion("Migrated 12 dashboards", ["exp9.b9"], KNOWN) == [INVALID_SOURCE_IDS]
+    assert verify_suggestion(
+        "Migrated 12 dashboards", ["exp9.b9"], KNOWN, jd_terms=frozenset()
+    ) == [INVALID_SOURCE_IDS]
 
 
 def test_one_bad_id_among_good_ones_short_circuits() -> None:
-    assert verify_suggestion("x", ["exp1.b1", "nope"], KNOWN) == [INVALID_SOURCE_IDS]
+    assert verify_suggestion("x", ["exp1.b1", "nope"], KNOWN, jd_terms=frozenset()) == [
+        INVALID_SOURCE_IDS
+    ]
 
 
 def test_short_circuit_returns_only_that_flag() -> None:
     """With no resolvable source there is nothing to check numbers or verbs
     against, so a longer flag list would be misleading."""
-    flags = verify_suggestion("Led 99% of 400 projects", [], KNOWN)
+    flags = verify_suggestion("Led 99% of 400 projects", [], KNOWN, jd_terms=frozenset())
     assert flags == [INVALID_SOURCE_IDS]
 
 
 def test_a_retired_id_is_treated_as_unknown() -> None:
     """P-ID-2 from the verification side: a retired ID resolves to nothing."""
-    assert verify_suggestion("text", ["exp1.b2"], KNOWN) == [INVALID_SOURCE_IDS]
+    assert verify_suggestion("text", ["exp1.b2"], KNOWN, jd_terms=frozenset()) == [
+        INVALID_SOURCE_IDS
+    ]
 
 
 # --- Combined flags ---------------------------------------------------------
 
 
 def test_number_and_verb_flags_combine() -> None:
-    flags = verify_suggestion("Led 40 dashboards", ["exp1.b1"], KNOWN)
+    flags = verify_suggestion("Led 40 dashboards", ["exp1.b1"], KNOWN, jd_terms=frozenset())
     assert any(f.startswith("unsupported_number:") for f in flags)
     assert any(f.startswith("verb_inflation:") for f in flags)
 
 
 def test_headings_are_citable_as_evidence() -> None:
     """FR-410 as amended: a job title is often the only source of a seniority claim."""
-    assert verify_suggestion("Senior Data Analyst at Acme", ["exp1.h"], KNOWN) == []
+    assert (
+        verify_suggestion("Senior Data Analyst at Acme", ["exp1.h"], KNOWN, jd_terms=frozenset())
+        == []
+    )
 
 
 def test_a_confirmed_fact_can_support_a_claim() -> None:
     """FR-432: a confirmed fact clears a flag the resume alone could not."""
-    assert verify_suggestion("Was the only person on the migration", ["fact1"], KNOWN) == []
+    assert (
+        verify_suggestion(
+            "Was the only person on the migration", ["fact1"], KNOWN, jd_terms=frozenset()
+        )
+        == []
+    )
 
 
 def test_flags_are_prefixed_exactly_once() -> None:
     """business-rules.md's snippet would double the prefix; the output must not."""
-    for flag in verify_suggestion("Led 40 dashboards", ["exp1.b1"], KNOWN):
+    for flag in verify_suggestion("Led 40 dashboards", ["exp1.b1"], KNOWN, jd_terms=frozenset()):
         assert flag.count("unsupported_number:") <= 1
         assert flag.count("verb_inflation:") <= 1
 
 
 @given(st.text(max_size=100))
 def test_verify_never_raises(proposed: str) -> None:
-    verify_suggestion(proposed, ["exp1.b1"], KNOWN)
+    verify_suggestion(proposed, ["exp1.b1"], KNOWN, jd_terms=frozenset())
 
 
 # --- RequirementMatch invariants (FR-222, FR-223) ---------------------------

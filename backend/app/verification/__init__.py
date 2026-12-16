@@ -10,16 +10,26 @@ from app.verification.matching import (
 )
 from app.verification.numbers import NumberToken, find_number_tokens, find_unsupported_numbers
 from app.verification.suggestions import INVALID_SOURCE_IDS, verify_suggestion
+from app.verification.terms import (
+    COMMON_TOOLS,
+    UNSUPPORTED_TERM,
+    extract_jd_terms,
+    find_unsupported_terms,
+)
 from app.verification.verbs import VERB_LEVEL, find_verb_inflation, max_level
 
 __all__ = [
+    "COMMON_TOOLS",
     "INVALID_SOURCE_IDS",
+    "UNSUPPORTED_TERM",
     "VERB_LEVEL",
     "NumberToken",
     "evidence_invariant_holds",
+    "extract_jd_terms",
     "find_invalid_evidence",
     "find_number_tokens",
     "find_unsupported_numbers",
+    "find_unsupported_terms",
     "find_verb_inflation",
     "max_level",
     "verify_match_evidence",
