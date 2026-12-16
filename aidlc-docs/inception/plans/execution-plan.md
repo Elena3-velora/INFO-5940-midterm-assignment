@@ -21,10 +21,10 @@ Not applicable — **greenfield** project (per Workspace Detection; no existing 
 - **Data model changes**: Yes — the core Pydantic models from `technical-environment.md` §5,
   as refined by `requirements.md` §7 (the `RequirementMatch.evidence_ids` invariants,
   including the `found`-requires-evidence rule added 2026-11-22, and the new
-  `ReorderSuggestion` type).
+  `ReorderSuggestion` type — the latter withdrawn by the 2026-12-16 scope cut).
 - **API changes**: Yes — new endpoints across every unit of work (session creation, resume
   upload/parsing, JD/matching, follow-up questions and confirmed facts, suggestions and
-  verification, reordering, cover letter, export).
+  verification, cover letter, export; reordering cut 2026-12-16).
 - **NFR impact**: Yes — extensive NFRs across privacy, security, reliability/LLM handling,
   performance/cost, testability, maintainability, and prohibited technologies
   (`requirements.md` §6).
@@ -245,8 +245,8 @@ artifacts. Functional Design and Code Generation still execute per unit, unchang
   - **Rationale**: Unchanged. Every unit involves new data models or non-trivial business
     logic — the truthfulness verification rules (`verify_suggestion`, flag types), the JD
     matching and evidence-status logic (including the 2026-11-22 `found`-requires-evidence
-    invariant), the follow-up-question rounds, and the reorder permutation check all need
-    detailed design before code generation. `requirements.md` §13 also defers prompt text,
+    invariant) and the follow-up-question rounds all need detailed design before code
+    generation. *(The reorder permutation check was also listed here; cut 2026-12-16.)* `requirements.md` §13 also defers prompt text,
     per-prompt schemas, and the PBT-01 "Testable Properties" sections to this stage, per unit.
 - [ ] Code Generation — **EXECUTE (ALWAYS, per unit)**
   - **Rationale**: Unchanged. Implementation planning and code generation needed for every
@@ -379,9 +379,11 @@ splitting or rebalancing.
 
 ## Success Criteria
 
-- **Primary Goal**: Construction proceeds unit by unit — foundation unit first, then the five
-  feature slices — producing working code that satisfies all 73 functional requirements and
-  26 user stories without violating the truthfulness rule (PR-1).
+- **Primary Goal**: Construction proceeds unit by unit, **one at a time by a single driver**
+  in the 2026-12-16 build order (Foundation → Resume Pipeline → JD & Matching → Suggestions &
+  Verification → Cover Letter → Export), producing working code that satisfies all **68 active
+  functional requirements and 24 user stories** without violating the truthfulness rule (PR-1).
+  *(Pre-2026-12-16: 73 requirements and 26 stories, built by three developers in parallel.)*
 - **Key Deliverables**: Application design doc (component boundaries + service signatures);
   unit decomposition and dependency map; per-unit functional designs; **one shared set of NFR
   requirements and NFR design artifacts, produced in Unit 1 and reused by Units 2 to 6** (as
@@ -391,11 +393,57 @@ splitting or rebalancing.
   `app/services` and `app/verification`; every truthfulness rule has at least one test proving
   a violation is caught (NFR-504); the enforced PBT properties (PBT-02/03/07/08/09) pass,
   including the two invariants added during requirements/story review (`not_found` ⟺ empty
-  `evidence_ids`, `found` ⟺ non-empty `evidence_ids`, and the reorder exact-permutation check).
+  `evidence_ids`, `found` ⟺ non-empty `evidence_ids`). *(The reorder exact-permutation check was
+  removed from this list by the 2026-12-16 scope cut.)*
 
 ---
 
 ## Revision History
+
+### 2026-12-16 — Scope cut and sequential construction (team-approved)
+
+**Change type**: `workflow-changes.md` §8 (removing scope from a unit) plus a construction-mode
+change. Taken after the NFR consolidation below, on the same day.
+
+**Change 1 — Bullet reordering cut.** US-SUGGEST-06, US-SUGGEST-07 and FR-501 to FR-505 are out
+of the MVP, with `ReorderSuggestion`, `verify_reorder()`, `services/reordering.py`,
+`api/reordering.py`, the `ReorderReview` screen and their tests. `app/verification/` ships 2
+modules instead of 3. Active totals: **68 functional requirements** (from 73) and **24 stories**
+(from 26). Both cut stories were **Could** priority — the lowest MoSCoW tier — so no Must or
+Should story was affected.
+
+**Change 2 — Sequential, single-driver construction.** Build order fixed as **Foundation →
+Resume Pipeline → JD & Matching → Suggestions & Verification → Cover Letter → Export**, one unit
+at a time by one driver, replacing the three-developer parallel model. Unit **numbers** are
+unchanged (Resume Pipeline remains Unit 5) so existing cross-references stay valid; build
+**order** and unit **number** are now separate things.
+
+**Team's stated reason**: "Cut bullet reordering … as agreed in `unit-of-work-plan.md`" and
+"Units are built one at a time with one driver, not in parallel", both so all six units can be
+finished on 2026-12-16.
+
+**Impact notes**:
+- *The cut was pre-agreed.* `unit-of-work-plan.md` Question 1 and Unit 3's tiered definition of
+  done both named US-SUGGEST-06/07 as the first thing to cut if the window proved tight. This
+  change executes that mitigation rather than inventing a new one.
+- *No effect on the truthfulness guarantee (PR-1).* Reordering was deliberately kept outside
+  `verify_suggestion` (`requirements.md` §7.2) because it changes no text, so removing it takes
+  nothing from the rewrite-verification path.
+- *The new build order is a dependency improvement.* Resume Pipeline now precedes JD & Matching,
+  which consumes the `ResumeItem` list it produces; Export stays last.
+- *Architecture held up.* `services/suggestions.py` and `services/reordering.py` were split in
+  Application Design (Q1) precisely so Reordering could be cut without touching Suggestions —
+  and the cut touched no suggestions code.
+- *Residual risk accepted*: after the cut there is no way, suggested or manual, to reorder
+  bullets within an entry (FR-130 covers edit/merge/split/delete only).
+
+**Artifacts affected**: `vision.md`, `requirements.md`, `stories.md`, `personas.md`,
+`components.md`, `component-methods.md`, `component-dependency.md`, `services.md`,
+`application-design.md`, `unit-of-work.md`, `unit-of-work-dependency.md`,
+`unit-of-work-story-map.md`, this file, `aidlc-state.md`,
+`construction/plans/foundation-functional-design-plan.md`, `audit.md`.
+
+---
 
 ### 2026-12-16 — NFR stages consolidated into Unit 1 (team-approved)
 

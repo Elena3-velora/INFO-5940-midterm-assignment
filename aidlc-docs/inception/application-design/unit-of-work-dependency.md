@@ -26,24 +26,54 @@ using the `POST /api/sessions/{sid}/facts` endpoint — is resolved through Foun
 
 ---
 
-## Build Sequencing
+## Build Sequencing (**amended 2026-12-16** — sequential, single driver)
 
-1. **Foundation's frozen interfaces** committed first (within the first few days of
-   Construction, per Question 2 of `unit-of-work-plan.md`).
-2. **Units 2–6 build in parallel**, each against the frozen interfaces with `FakeLLMClient`,
-   independent of each other and of Foundation's real implementation progress.
-3. **Foundation's real implementation** completes in parallel with step 2.
-4. **Each unit rebases** onto Foundation's real implementation as it lands.
-5. **Final integration** (Linghui Zhou) once all units have rebased.
+Units are built **one at a time by one driver**, in this fixed order:
 
-No unit in step 2 blocks another unit in step 2 — this is what makes genuine 3-developer
-parallelism possible within the ~3-week window from `execution-plan.md`.
+| # | Unit | Owner (accountable for content and review) |
+|---|---|---|
+| 1 | **Unit 1 — Foundation** | Linghui Zhou |
+| 2 | **Unit 5 — Resume Pipeline** | Linghui Zhou |
+| 3 | **Unit 2 — JD & Matching** | Xinyi Wang |
+| 4 | **Unit 3 — Suggestions & Verification** | Xinyi Wang |
+| 5 | **Unit 4 — Cover Letter** | Linghui Zhou |
+| 6 | **Unit 6 — Export** | Yunzhu Qiu |
+
+Then **final integration** (Linghui Zhou).
+
+**Unit numbers are identities, not positions.** They are deliberately left unchanged so the
+cross-references already embedded across the design documents (for example Unit 2's
+`api/facts.py` note naming Unit 3) stay valid. Read the `#` column for build order and the
+"Unit N" label for identity.
+
+**The new order is a strict improvement on dependency grounds**, even though the matrix above
+shows no feature-unit-to-feature-unit code edges:
+
+- **Resume Pipeline now precedes JD & Matching.** `services/matching.py::match_requirements()`
+  takes `items: list[ResumeItem]` — the list Resume Pipeline produces. Building the producer
+  before the consumer means matching can be exercised against really-parsed items rather than
+  only fixtures.
+- **Suggestions & Verification follows JD & Matching**, whose `RequirementMatch` records it
+  consumes.
+- **Export remains last**, after every unit whose output `assemble_export_content()` gathers.
+- **Cover Letter precedes Export**, since Export can include the cover letter draft (FR-802).
+
+*Superseded*: the original sequencing had Foundation's frozen interfaces committed first, Units
+2–6 then building **in parallel** against them with `FakeLLMClient`, Foundation's real
+implementation landing concurrently, and each unit rebasing onto it before final integration —
+which is what made genuine 3-developer parallelism possible within the ~3-week window. With one
+driver and a single day, there is no parallelism to enable and no rebase step: Foundation is
+finished before any feature unit begins.
 
 ---
 
 ## Dependency Diagram
 
 ### Mermaid Diagram
+
+**Note (2026-12-16)**: the arrows now show **build order** under sequential construction, not
+code dependencies. Code-wise every feature unit still depends on Unit 1 only — see the
+Dependency Matrix above, which is unchanged.
 
 ```mermaid
 flowchart TD
@@ -55,15 +85,11 @@ flowchart TD
     Export["Unit 6 Export - Yunzhu Qiu"]
     Integration["Final Integration - Linghui Zhou"]
 
-    Foundation --> Matching
-    Foundation --> Suggest
-    Foundation --> Cover
     Foundation --> Resume
-    Foundation --> Export
-    Matching --> Integration
-    Suggest --> Integration
-    Cover --> Integration
-    Resume --> Integration
+    Resume --> Matching
+    Matching --> Suggest
+    Suggest --> Cover
+    Cover --> Export
     Export --> Integration
 
     style Foundation fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
@@ -78,23 +104,31 @@ flowchart TD
 ### Text Alternative
 
 ```
-Unit 1 (Foundation, Linghui Zhou) is built first.
-  -> Unit 2 (JD & Matching, Xinyi Wang) depends only on Unit 1
-  -> Unit 3 (Suggestions & Verification, Xinyi Wang) depends only on Unit 1
-  -> Unit 4 (Cover Letter, Linghui Zhou) depends only on Unit 1
-  -> Unit 5 (Resume Pipeline, Linghui Zhou) depends only on Unit 1
-  -> Unit 6 (Export, Yunzhu Qiu) depends only on Unit 1
+Build order (amended 2026-12-16): one unit at a time, one driver.
 
-Units 2-6 run in parallel (no dependencies on each other).
-All of Units 2-6 feed into Final Integration (Linghui Zhou).
+  1. Unit 1 (Foundation, Linghui Zhou)        - built first and completely
+  2. Unit 5 (Resume Pipeline, Linghui Zhou)   - depends only on Unit 1
+  3. Unit 2 (JD & Matching, Xinyi Wang)       - depends only on Unit 1
+  4. Unit 3 (Suggestions & Verification, Xinyi Wang) - depends only on Unit 1
+  5. Unit 4 (Cover Letter, Linghui Zhou)      - depends only on Unit 1
+  6. Unit 6 (Export, Yunzhu Qiu)              - depends only on Unit 1
+  then Final Integration (Linghui Zhou).
+
+Every feature unit still depends on Unit 1 ONLY. The arrows above show build ORDER, not code
+dependencies - no feature unit imports another feature unit's code.
 ```
 
 ---
 
 ## Validation
 
-- Every unit's dependency is satisfied by the build sequencing above (Foundation's frozen
-  interfaces land before any feature unit needs them).
+- Every unit's dependency is satisfied by the build sequencing above — more strongly than
+  before, since under sequential construction Foundation is **complete**, not merely
+  interface-frozen, before any feature unit starts.
 - No circular dependencies.
 - The FR-330 cross-slice dependency has a named, non-circular resolution (shared Foundation
   function, not a Unit 2 ↔ Unit 3 edge).
+- **Re-validated 2026-12-16** after the bullet-reordering cut: the cut removed
+  `services/reordering.py`, `api/reordering.py` and `verification/reordering.py`, all of which
+  were leaf nodes within Unit 3 and Unit 1. No unit-level dependency edge changed, and no unit
+  lost a dependency it still needs.

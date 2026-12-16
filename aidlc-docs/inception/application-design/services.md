@@ -26,12 +26,14 @@ The called service function is itself responsible for:
 - Calling the LLM (via the injected `LLMClient`), if it needs to generate something.
 - Calling the relevant `app/verification/*` check **internally**, before returning anything
   the LLM proposed (Q4) — so there is no code path, anywhere in the system, that returns an
-  unverified `Suggestion`, `ReorderSuggestion`, or `found`-status `RequirementMatch`.
+  unverified `Suggestion` or `found`-status `RequirementMatch`.
 - Updating `SessionState` (storing the result, clearing/setting staleness flags).
 
-This keeps the API layer uniform across all five feature slices and the foundation unit, which
-matters for three developers building slices in parallel without needing to agree on
-per-slice conventions.
+This keeps the API layer uniform across all five feature slices and the foundation unit. It
+was originally motivated by three developers building slices in parallel without needing to
+agree on per-slice conventions; since the 2026-12-16 change to sequential single-driver
+construction, the same uniformity keeps each unit's endpoints predictable for whoever picks up
+the next unit in the build order.
 
 ---
 
@@ -61,9 +63,12 @@ per-slice conventions.
   Suggestions & Verification, so only that narrow piece delegates to the Foundation unit.
 
 ### Suggestions & Verification Services
-- **`services/suggestions.py`** and **`services/reordering.py`** are separate (Q1), so that
-  Suggestions (Must priority) and Reordering (Could priority) can be built, tested, and — if
-  time runs short — cut independently without touching each other's code.
+- **`services/suggestions.py`** is this unit's only service module as of the 2026-12-16 scope
+  cut. It and `services/reordering.py` were deliberately kept separate (Q1) so that Suggestions
+  (Must priority) and Reordering (Could priority) could be built, tested, and — if time ran
+  short — **cut independently without touching each other's code**. That is exactly what
+  happened: on 2026-12-16 `services/reordering.py` was cut with FR-501 to FR-505, and because
+  of this split the cut touched no suggestions code at all.
 - `confirm_flagged_suggestion_fact()` is the one function that reaches into `services/shared.py`
   for fact creation and then re-runs `verification/suggestions.py` on a single suggestion — the
   concrete implementation of the FR-330 cross-slice dependency's resolution (see

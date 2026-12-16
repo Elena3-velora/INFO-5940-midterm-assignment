@@ -1,16 +1,23 @@
 # User Stories: Storywell
 
 **Stage**: INCEPTION — User Stories
-**Date**: 2026-11-22
+**Date**: 2026-11-22; **amended 2026-12-16**
 **Basis**: `requirements.md` (approved 2026-11-22), per the approved
 `story-generation-plan.md`
+
+> **Amendment 2026-12-16**: US-SUGGEST-06 and US-SUGGEST-07 (bullet reordering) were **cut from
+> the MVP** by team decision, together with FR-501 to FR-505. Both were Could-priority; no Must
+> or Should story was affected. Totals are now 24 stories (22 Must, 2 Should, 0 Could). See
+> `requirements.md` §15 for the full change record. The group order below already matches the
+> 2026-12-16 build order (Foundation → Resume Pipeline → JD & Matching → Suggestions &
+> Verification → Cover Letter → Export).
 
 ## How to Read This Document
 
 - **Grouping**: one group per `requirements.md` §11 unit of work — the Foundation unit, then
   the five vertical feature slices (Resume Pipeline, JD & Matching, Suggestions &
-  Verification, Cover Letter, Export) — in that build order. Stories within a group are
-  ordered by wizard step (FR-902).
+  Verification, Cover Letter, Export) — in the 2026-12-16 build order. Stories within a group
+  are ordered by wizard step (FR-902).
 - **IDs**: slice-prefixed (`US-FOUNDATION-`, `US-RESUME-`, `US-MATCH-`, `US-SUGGEST-`,
   `US-COVER-`, `US-EXPORT-`), numbered sequentially within the slice; numbers are never reused.
 - **Persona**: the one primary persona the story most directly serves (see `personas.md`).
@@ -384,42 +391,22 @@ own.
 
 ---
 
-### US-SUGGEST-06 — Reorder bullets to highlight relevant experience
-**As a** user, **I want** to reorder the bullets within one resume entry, **so that** I can put
-my most relevant experience first for this particular job, without inventing anything new.
+### ~~US-SUGGEST-06 — Reorder bullets to highlight relevant experience~~ — **CUT 2026-12-16**
+### ~~US-SUGGEST-07 — Trust that a reorder never loses or duplicates a bullet~~ — **CUT 2026-12-16**
 
-- **Persona**: New Graduate
-- **Priority**: Could
-- **Covers**: FR-501, FR-502, FR-505
-- **Note**: suggesting which bullets to *drop* is out of MVP scope (FR-506) — I can already
-  delete items myself during US-RESUME-02.
+Both stories were **cut from the MVP on 2026-12-16** by team decision, together with FR-501 to
+FR-505 (`requirements.md` §5.5 and §15). They were the two **Could**-priority stories in this
+document — the tier defined above as "first to cut if time is short" — and the cut was
+pre-agreed in `unit-of-work-plan.md` Question 1 and recorded in Unit 3's tiered definition of
+done in `unit-of-work.md`.
 
-**Acceptance Criteria**
-1. Given a proposed reorder of bullets within one entry, When I review it, Then I can accept or
-   reject it.
-2. Given a reorder suggestion, When it's generated, Then it uses a separate `ReorderSuggestion`
-   record (entry ID, proposed order, rationale, status) and does not go through
-   `verify_suggestion`.
-3. Given an accepted reorder and accepted rewrites on the same entry, When I export, Then
-   bullets appear in the accepted order, each using its accepted text — the two are applied
-   independently.
+The story IDs are **retired, not reused** (per the ID rule in "How to Read This Document"), so
+US-SUGGEST-08 keeps its number and all existing cross-references stay resolvable. Their full
+text is preserved in git history at commit `87642b0` and in `requirements.md` §5.5.
 
----
-
-### US-SUGGEST-07 — Trust that a reorder never loses or duplicates a bullet
-**As a** user, **I want** any proposed reorder to be guaranteed to contain exactly my existing
-bullets, **so that** I never end up with a missing, duplicated, or foreign bullet from
-accepting a reorder.
-
-- **Persona**: New Graduate
-- **Priority**: Could
-- **Covers**: FR-503, FR-504
-
-**Acceptance Criteria**
-1. Given a proposed bullet order, When it's checked, Then it must be an exact permutation of
-   that entry's existing bullet IDs — no missing, duplicate, or foreign IDs.
-2. Given a proposed order fails that check, When it's evaluated, Then it is dropped before I
-   ever see it (this permutation rule is property-tested per FR-504).
+Nothing else in this document depended on them: no other story cross-references either one, and
+neither contributed an acceptance criterion to the truthfulness rule (PR-1), because reordering
+was deliberately routed outside `verify_suggestion`.
 
 ---
 
@@ -550,8 +537,9 @@ formatted ends up in what I submit.
 
 **Acceptance Criteria**
 1. Given my final resume content (accepted/edited suggestion text, original text for rejected,
-   pending, or unsuggested lines, and accepted reordering) and, if selected, the cover letter,
-   When I export, Then the files contain exactly that — nothing else.
+   pending, or unsuggested lines, bullets in their original parsed order) and, if selected, the
+   cover letter, When I export, Then the files contain exactly that — nothing else.
+   *(The "accepted reordering" clause was removed by the 2026-12-16 scope cut.)*
 2. Given both files are exported, When I open the cover letter, Then it uses the same font and
    plain business-letter layout as the resume (per US-COVER-03 / FR-705) — the two are one
    specification, not two conflicting ones.
@@ -579,16 +567,24 @@ what I want.
 
 ## Story Count Summary
 
+**As amended 2026-12-16** (US-SUGGEST-06 and US-SUGGEST-07 cut). Groups are listed in the
+2026-12-16 build order.
+
 | Group | Stories | Must | Should | Could |
 |---|---|---|---|---|
 | Foundation Unit | 4 | 4 | 0 | 0 |
 | Resume Pipeline | 2 | 2 | 0 | 0 |
 | JD & Matching | 5 | 5 | 0 | 0 |
-| Suggestions & Verification | 8 | 4 | 2 | 2 |
+| Suggestions & Verification | 6 | 4 | 2 | 0 |
 | Cover Letter | 3 | 3 | 0 | 0 |
 | Export | 4 | 4 | 0 | 0 |
-| **Total** | **26** | **22** | **2** | **2** |
+| **Total** | **24** | **22** | **2** | **0** |
+
+Before the 2026-12-16 cut the totals were 26 stories (22 Must, 2 Should, 2 Could). **No Must or
+Should story was affected** — the cut removed exactly the two Could-priority stories, so every
+story remaining in this document is one the flow needs or materially benefits from.
 
 Every functional and relevant non-functional requirement group in `requirements.md` §5–§6 is
 covered by at least one story above, or is explicitly named in "How to Read This Document" as
-internal-only and therefore out of scope for stories.
+internal-only and therefore out of scope for stories — with the single exception of §5.5
+(FR-501 to FR-505), which is no longer covered because it was cut from the MVP.

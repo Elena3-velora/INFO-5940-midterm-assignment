@@ -16,7 +16,7 @@ This document consolidates `components.md`, `component-methods.md`, `services.md
 | # | Decision | Answer |
 |---|---|---|
 | 1 | Module granularity within each feature slice | One module per distinct capability (e.g. `matching.py` + `follow_up.py` under JD & Matching), not one monolithic module per slice, and not one module per story |
-| 2 | `app/verification/` ownership | Shared, cross-slice package in the Foundation unit's contract — now covers all three deterministic checks: `verify_suggestion`, the reorder permutation check, and the `RequirementMatch` evidence invariant (added 2026-11-22) |
+| 2 | `app/verification/` ownership | Shared, cross-slice package in the Foundation unit's contract — covers `verify_suggestion` and the `RequirementMatch` evidence invariant (added 2026-11-22). *(The reorder permutation check was the third member of this package; cut 2026-12-16 with FR-501 to FR-505, leaving 2 modules.)* |
 | 3 | Cross-slice coupling | Shared-state-only — slices never call each other's `services/` modules; anything two+ slices need (confirmed facts, final resume content, style context) lives in the Foundation unit's `services/shared.py` |
 | 4 | Where verification is invoked | Inside each generation service, before it returns — route handlers never call `app/verification/` directly |
 | 5 | Export module granularity | One `services/export.py`: one content-assembly function, two renderers (`render_docx`, `render_pdf`), one `.zip` packager |
@@ -31,7 +31,7 @@ unit, called by both the JD & Matching and Suggestions & Verification slices.
 ## Components by Unit (summary — see `components.md` for full detail)
 
 - **Foundation**: `models/`, `store.py` (`SessionState`/`SessionStore`), `llm/client.py`,
-  `verification/` (3 modules: suggestions, reordering, matching), `services/shared.py`
+  `verification/` (**2 modules: suggestions, matching**), `services/shared.py`
   (confirmed-fact creation, final-resume-content assembly, style/writing-sample access),
   `main.py`/API contract, and the frontend wizard shell.
 - **Resume Pipeline**: `services/resume.py`, `api/resume.py`, `ResumeUpload`,
@@ -39,9 +39,8 @@ unit, called by both the JD & Matching and Suggestions & Verification slices.
 - **JD & Matching**: `services/matching.py`, `services/follow_up.py`,
   `api/requirements.py`, `api/facts.py`, `JDInput`, `RequirementListReview`,
   `RequirementChecklist`, `FollowUpQuestions`.
-- **Suggestions & Verification**: `services/suggestions.py`, `services/reordering.py`,
-  `api/suggestions.py`, `api/reordering.py`, `SuggestionsReview`, `ReorderReview`,
-  `StyleChoice`.
+- **Suggestions & Verification**: `services/suggestions.py`, `api/suggestions.py`,
+  `SuggestionsReview`, `StyleChoice`.
 - **Cover Letter**: `services/cover_letter.py`, `api/cover_letter.py`, `CoverLetterDraft`.
 - **Export**: `services/export.py`, `api/export.py`, `ExportStep`.
 
@@ -57,7 +56,7 @@ API route handler
   -> return the Pydantic response model
 ```
 
-Every generation-path service function (matching, suggestions, reordering) calls its
+Every generation-path service function (matching, suggestions) calls its
 corresponding `app/verification/*` check internally before returning, so **no code path in
 the system can return unverified LLM output** — the architectural guarantee behind PR-1.6.
 
@@ -84,7 +83,7 @@ exactly one component above:
 | FR-2xx (JD/matching) | `services/matching.py`, `verification/matching.py` |
 | FR-3xx (follow-ups/facts) | `services/follow_up.py`, `services/shared.py` |
 | FR-4xx (suggestions/verification) | `services/suggestions.py`, `verification/suggestions.py` |
-| FR-5xx (reordering) | `services/reordering.py`, `verification/reordering.py` |
+| FR-5xx (reordering) | **CUT 2026-12-16** — FR-501 to FR-505 removed from the MVP; FR-506 and FR-507 are scope exclusions needing no component |
 | FR-6xx (style) | `services/shared.py` (style context), consumed by `suggestions.py`/`cover_letter.py` |
 | FR-7xx (cover letter) | `services/cover_letter.py` |
 | FR-8xx (export) | `services/export.py` |

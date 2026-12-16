@@ -61,7 +61,7 @@ At maturity, the product could include these areas. This section is aspirational
 **Rule 1: Every statement must be based on real facts.**
 - Only use the original resume and information the user has clearly added and confirmed.
 - Never add new jobs, skills, certificates, duties, numbers, or skill levels.
-- Wording can be improved, order can change, and relevant experience can be highlighted, but nothing can be exaggerated. For example, "took part in a project" cannot become "led a project."
+- Wording can be improved, order can change, and relevant experience can be highlighted, but nothing can be exaggerated. For example, "took part in a project" cannot become "led a project." (This states what the truthfulness rule *permits*. Changing bullet order is permitted in principle but is not an MVP feature — see Features OUT.)
 - If the JD asks for a skill with no evidence in the resume, ask the user. If the user does not confirm it, it does not go into the resume or cover letter.
 - Every suggestion shows the original text or the user's added information it is based on.
 
@@ -84,6 +84,7 @@ At maturity, the product could include these areas. This section is aspirational
 | Scanned resume support (OCR) | Adds complexity. We only support text based PDFs | Future |
 | User accounts and saved history | Not needed to tailor one application. Avoids storing personal data | Future |
 | Keeping the original resume layout | Hard to do reliably. We export with one fixed template | Future |
+| Suggesting a new order for bullets within an entry | Cut from the MVP on 2026-12-16 to fit the build window. Rewrite suggestions deliver the core value; reordering was the lowest-priority feature and was deliberately kept outside the truthfulness verification path, so removing it costs nothing on Rule 1 | Future |
 
 ## 8. Risks and Open Questions
 

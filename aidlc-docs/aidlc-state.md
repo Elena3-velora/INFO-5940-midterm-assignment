@@ -9,9 +9,19 @@
   released: the user explicitly started Construction for the final project on 2026-12-16.
   **Next stage to execute**: Functional Design for Unit 1 (Foundation) — not yet started; the
   resume point is Step 1 of `construction/functional-design.md`.
-- **Workflow amendment 2026-12-16**: NFR Requirements and NFR Design run **once**, inside
+- **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
+- **Scope amendment 2026-12-16 (b)**: **bullet reordering cut from the MVP** — US-SUGGEST-06,
+  US-SUGGEST-07 and FR-501 to FR-505, with `ReorderSuggestion`, `verify_reorder()`,
+  `services/reordering.py`, `api/reordering.py`, `ReorderReview` and their tests. Active totals
+  are now **68 functional requirements** (from 73) and **24 stories** (from 26); both cut
+  stories were Could-priority, so no Must or Should story was affected. `app/verification/`
+  ships 2 modules, not 3.
+- **Construction-mode amendment 2026-12-16 (c)**: units are built **one at a time by a single
+  driver**, in the order **Foundation → Resume Pipeline → JD & Matching → Suggestions &
+  Verification → Cover Letter → Export** — not in parallel by three developers. Unit *numbers*
+  are unchanged identities; build *order* is separate (Resume Pipeline is Unit 5, built 2nd).
 - **Rule Details Directory**: `.aidlc-rule-details/`
 
 ## Standing Rules (Construction Phase)
@@ -54,8 +64,10 @@ Ownership of the five feature slices is deferred to Units Generation.
   has been satisfied: Units Generation was approved 2026-11-22, the session stopped there, and
   the user deliberately started Construction in a new session on 2026-12-16 for the final
   project. See `aidlc-docs/inception/plans/execution-plan.md` "Milestone Boundary" section.
-- Units Generation must size the five feature slices so three developers can each build
-  their slice in about three weeks.
+- ~~Units Generation must size the five feature slices so three developers can each build
+  their slice in about three weeks.~~ **VOID as of 2026-12-16** — Construction started on the
+  deadline date itself, and the team moved to sequential single-driver construction, so the
+  three-developer / three-week sizing basis no longer applies.
 
 ## Input Documents
 - `vision.md` — product vision for Storywell (problem, users, MVP scope in/out, product rules, risks)
@@ -131,11 +143,11 @@ stage; each skip is logged in `audit.md` per the conditional-enforcement require
   - [x] Contradiction/ambiguity validation — 5 conflicts found
   - [x] `requirements-clarification-questions.md` — 5 questions, all answered
   - [x] Re-validation after clarifications — no new conflicts
-  - [x] `requirements.md` — 73 FRs, 39 NFRs, 11 product-rule clauses, 5 assumptions
+  - [x] `requirements.md` — 73 FRs, 39 NFRs, 11 product-rule clauses, 5 assumptions *(68 FRs active after the 2026-12-16 cut of FR-501 to FR-505)*
   - [x] Change request from team review (5 changes) applied 2026-11-22 — see requirements.md §15
 - [x] User Stories — COMPLETE, APPROVED 2026-11-22
   - [x] Planning (Part 1): 8 questions answered, 1 clarification resolved, plan approved
-  - [x] Generation (Part 2): `personas.md` (3 personas) and `stories.md` (26 stories) created
+  - [x] Generation (Part 2): `personas.md` (3 personas) and `stories.md` (26 stories) created *(24 active after the 2026-12-16 cut of US-SUGGEST-06/07)*
   - [x] Change request (6 items) applied 2026-11-22 — personas broadened with named scenarios;
         US-SUGGEST-03/05 AC moved; FR-222/FR-223 evidence invariant added (requirements.md §15);
         PR-2 criteria added to US-SUGGEST-01/US-COVER-01; US-FOUNDATION-03 and US-MATCH-01
@@ -159,7 +171,7 @@ stage; each skip is logged in `audit.md` per the conditional-enforcement require
   - [x] 6 units defined — Foundation (Linghui Zhou, first), JD & Matching + Suggestions &
         Verification (Xinyi Wang), Cover Letter + Resume Pipeline (Linghui Zhou), Export
         (Yunzhu Qiu); workload asymmetry confirmed intentional/team-agreed
-  - [x] All 26 stories assigned, 1 unit each, no duplicates
+  - [x] All 26 stories assigned, 1 unit each, no duplicates *(re-checked 2026-12-16: 24 active stories, all still assigned to exactly one unit)*
   - [x] Change request (2 corrections) applied 2026-11-22 — Unit 2's facts.py cross-reference
         fixed to Unit 3 (was mislabeled Unit 4); Unit 6's definition of done trimmed to remove
         a clause duplicated in unit-of-work-dependency.md
@@ -173,7 +185,7 @@ only Functional Design and Code Generation, reusing Unit 1's NFR artifacts. See
 `execution-plan.md` → "Revision History" → 2026-12-16 for the full impact assessment, the
 mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 
-#### Unit 1: Foundation (owner: Linghui Zhou) — NFR stages run here, once
+#### Unit 1: Foundation (owner: Linghui Zhou) — build 1 of 6; NFR stages run here, once
 - [ ] Functional Design — **EXECUTE**
 - [ ] NFR Requirements — **EXECUTE ONCE** (covers all six units; must include the three
       Cross-Unit NFR Constraints from execution-plan.md)
@@ -188,11 +200,14 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 `aidlc-docs/construction/foundation/nfr-requirements/` and
 `aidlc-docs/construction/foundation/nfr-design/`. Infrastructure Design: SKIP, as above.)*
 
-- [ ] Unit 2 — JD & Matching (Xinyi Wang): Functional Design, Code Generation
-- [ ] Unit 3 — Suggestions & Verification (Xinyi Wang): Functional Design, Code Generation
-- [ ] Unit 4 — Cover Letter (Linghui Zhou): Functional Design, Code Generation
-- [ ] Unit 5 — Resume Pipeline (Linghui Zhou): Functional Design, Code Generation
-- [ ] Unit 6 — Export (Yunzhu Qiu): Functional Design, Code Generation
+Listed in the **2026-12-16 build order**. Unit numbers are identities, not positions.
+
+- [ ] *(build 2)* **Unit 5 — Resume Pipeline** (Linghui Zhou): Functional Design, Code Generation
+- [ ] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
+- [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
+      Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
+- [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
+- [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
@@ -220,5 +235,7 @@ collaboration (three developers owning vertical slices per requirements §11).
 These depart from `technical-environment.md` Section 5 as specified:
 1. `RequirementMatch.evidence_ids` — relaxed from "empty unless `found`" to "may be non-empty
    for `found` and `needs_confirmation`; must be empty only for `not_found`" (C3 = A).
-2. New type `ReorderSuggestion` — separate from `Suggestion`, outside `verify_suggestion`,
-   guarded by an exact-permutation check (C5 = A).
+2. ~~New type `ReorderSuggestion` — separate from `Suggestion`, outside `verify_suggestion`,
+   guarded by an exact-permutation check (C5 = A).~~ **WITHDRAWN 2026-12-16** — bullet
+   reordering cut from the MVP with FR-501 to FR-505; `ReorderSuggestion` is not implemented.
+   See `requirements.md` §7.2 and §15.

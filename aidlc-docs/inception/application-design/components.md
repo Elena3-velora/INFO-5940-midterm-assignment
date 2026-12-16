@@ -27,7 +27,7 @@ it.*
 ### `app/models/` — Pydantic Data Models
 **Purpose**: The single source of truth for every structured type used across the backend.
 **Responsibilities**: Define `ResumeItem`, `ConfirmedFact`, `RequirementMatch` (with the
-2026-11-22 evidence invariant), `Suggestion`, `ReorderSuggestion`, `StyleChoice`, and the
+2026-11-22 evidence invariant), `Suggestion`, `StyleChoice`, and the
 request/response models for every endpoint.
 **Interface**: Pure data definitions; no behavior. Imported by every other component.
 
@@ -37,7 +37,7 @@ the staleness rule from FR-903/904 (per **Q6**).
 **Responsibilities**:
 - `SessionStore`: create/get/expire sessions, keyed by `secrets.token_urlsafe(16)` (FR-101).
 - `SessionState`: the per-session data container (resume items, JD text, requirement matches,
-  confirmed facts, suggestions, reorder suggestions, cover letter draft, style choice, writing
+  confirmed facts, suggestions, cover letter draft, style choice, writing
   sample, and `stale` flags for `matches`/`suggestions`/`cover_letter`).
 - `SessionState.mark_dependents_stale()`: the single place the FR-903 dependency rule is
   defined — called by the Resume Pipeline and JD & Matching slices' edit endpoints.
@@ -52,19 +52,20 @@ swappable.
 `stop_reason`, raise `LLMError` on `refusal`/`max_tokens`. `FakeLLMClient` for tests
 (NFR-501).
 **Interface**: Injected via `Depends(get_llm_client)` into any service function that needs the
-LLM — matching, follow-up questions, suggestions, reordering, and the cover letter.
+LLM — matching, follow-up questions, suggestions, and the cover letter.
 
 ### `app/verification/` — Shared Deterministic Checks (per Q2)
 **Purpose**: Every deterministic truthfulness/safety check in the system, isolated from
 `services/` per NFR-603, and property-tested per PBT-03. Part of the Foundation unit's
 contract — used by, but not owned by, the slices below.
-**Responsibilities**:
+**Responsibilities** (**2 modules** as of the 2026-12-16 scope cut, previously 3):
 - `verification/suggestions.py`: `verify_suggestion()`, `find_unsupported_numbers()`,
   `find_verb_inflation()` (FR-420–423).
-- `verification/reordering.py`: the exact-permutation check (FR-503–504).
 - `verification/matching.py`: the `RequirementMatch` evidence invariants — `found` implies
   non-empty `evidence_ids`, `not_found` implies empty `evidence_ids` (FR-222–223, added
   2026-11-22).
+- ~~`verification/reordering.py`: the exact-permutation check (FR-503–504).~~ **Not created —
+  cut 2026-12-16** with FR-501 to FR-505.
 **Interface**: Pure functions — no LLM calls, no session store access — called internally by
 the generation services in JD & Matching and Suggestions & Verification (per **Q4**).
 
@@ -156,14 +157,14 @@ grouped separately (FR-411); call `verification/suggestions.py` internally befor
 `create_confirmed_fact()`, then re-verifies only that one suggestion (FR-331–332); call
 `mark_dependents_stale()`/`clear_stale("suggestions")` as appropriate.
 
-### `app/services/reordering.py`
-**Purpose**: Within-entry bullet reorder suggestions (FR-501–507).
-**Responsibilities**: Generate proposed orders; call `verification/reordering.py`'s
-permutation check internally before returning (per **Q4** and **Q2**); accept/reject.
+### ~~`app/services/reordering.py`~~ — **CUT 2026-12-16**
+Was: within-entry bullet reorder suggestions (FR-501–505). Cut with those requirements; the
+module, its endpoint, and its tests are not created. FR-506 and FR-507 survive as scope
+exclusions and need no code.
 
-### `app/api/suggestions.py`, `app/api/reordering.py`
+### `app/api/suggestions.py` *(`app/api/reordering.py` cut 2026-12-16)*
 
-### Frontend: `SuggestionsReview`, `ReorderReview`, `StyleChoice`
+### Frontend: `SuggestionsReview`, `StyleChoice` *(`ReorderReview` cut 2026-12-16)*
 
 ---
 
@@ -199,11 +200,19 @@ pending-suggestions count for the non-blocking notice (FR-808).
 
 ## Component Count Summary
 
+**As amended 2026-12-16** (bullet reordering cut). Rows are listed in the 2026-12-16 build
+order: Foundation → Resume Pipeline → JD & Matching → Suggestions & Verification → Cover
+Letter → Export.
+
 | Unit | Backend components | Frontend components |
 |---|---|---|
-| Foundation | `models/`, `store.py`, `llm/client.py`, `verification/` (3 modules), `services/shared.py`, `main.py`/`api/__init__.py` | Wizard shell |
+| Foundation | `models/`, `store.py`, `llm/client.py`, `verification/` (**2 modules**), `services/shared.py`, `main.py`/`api/__init__.py` | Wizard shell |
 | Resume Pipeline | `services/resume.py`, `api/resume.py` | `ResumeUpload`, `ParsedResumeReview` |
 | JD & Matching | `services/matching.py`, `services/follow_up.py`, `api/requirements.py`, `api/facts.py` | `JDInput`, `RequirementListReview`, `RequirementChecklist`, `FollowUpQuestions` |
-| Suggestions & Verification | `services/suggestions.py`, `services/reordering.py`, `api/suggestions.py`, `api/reordering.py` | `SuggestionsReview`, `ReorderReview`, `StyleChoice` |
+| Suggestions & Verification | `services/suggestions.py`, `api/suggestions.py` | `SuggestionsReview`, `StyleChoice` |
 | Cover Letter | `services/cover_letter.py`, `api/cover_letter.py` | `CoverLetterDraft` |
 | Export | `services/export.py`, `api/export.py` | `ExportStep` |
+
+**Removed by the 2026-12-16 cut**: `verification/reordering.py` (Foundation),
+`services/reordering.py`, `api/reordering.py`, and the `ReorderReview` screen (Suggestions &
+Verification).

@@ -1,7 +1,13 @@
 # Component Dependencies: Storywell
 
 **Stage**: INCEPTION — Application Design
-**Date**: 2026-11-22
+**Date**: 2026-11-22; **amended 2026-12-16**
+
+> **Amendment 2026-12-16**: `app/verification/reordering.py`, `app/services/reordering.py` and
+> `app/api/reordering.py` were **cut** with FR-501 to FR-505 and have been removed from the
+> dependency matrix, the Mermaid diagram, and the text alternative. The coupling rule below is
+> unaffected — the cut removed leaf nodes only and introduced no new edges. See
+> `requirements.md` §15.
 
 ---
 
@@ -30,16 +36,14 @@ Both slices' API layers call the same Foundation function; neither slice imports
 |---|---|---|
 | `app/models/` | — (leaf) | Everything |
 | `app/store.py` | `app/models/` | Every API route handler; every service that reads/writes session state |
-| `app/llm/client.py` | — (leaf, only `anthropic` import) | `matching.py`, `follow_up.py`, `suggestions.py`, `reordering.py`, `cover_letter.py` |
+| `app/llm/client.py` | — (leaf, only `anthropic` import) | `matching.py`, `follow_up.py`, `suggestions.py`, `cover_letter.py` |
 | `app/verification/suggestions.py` | — (pure, leaf) | `services/suggestions.py` |
-| `app/verification/reordering.py` | — (pure, leaf) | `services/reordering.py` |
 | `app/verification/matching.py` | — (pure, leaf) | `services/matching.py` |
 | `app/services/shared.py` | `app/store.py`, `app/models/` | `services/follow_up.py`, `services/suggestions.py`, `services/cover_letter.py`, `services/export.py` |
 | `services/resume.py` | `app/store.py`, `app/models/` | `api/resume.py` |
 | `services/matching.py` | `app/store.py`, `app/llm/client.py`, `verification/matching.py` | `api/requirements.py` |
 | `services/follow_up.py` | `app/store.py`, `app/llm/client.py`, `services/shared.py` | `api/facts.py` |
 | `services/suggestions.py` | `app/store.py`, `app/llm/client.py`, `verification/suggestions.py`, `services/shared.py` | `api/suggestions.py`, `api/facts.py` (FR-330, via the Foundation's shared fact creation) |
-| `services/reordering.py` | `app/store.py`, `app/llm/client.py`, `verification/reordering.py` | `api/reordering.py` |
 | `services/cover_letter.py` | `app/store.py`, `app/llm/client.py`, `services/shared.py` | `api/cover_letter.py` |
 | `services/export.py` | `app/store.py`, `services/shared.py` | `api/export.py` |
 
@@ -88,7 +92,6 @@ flowchart LR
 
     subgraph Suggest["Suggestions and Verification"]
         SuggestSvc["services suggestions"]
-        ReorderSvc["services reordering"]
     end
 
     subgraph Cover["Cover Letter"]
@@ -108,8 +111,6 @@ flowchart LR
     SuggestSvc --> LLM
     SuggestSvc --> Verify
     SuggestSvc --> Shared
-    ReorderSvc --> LLM
-    ReorderSvc --> Verify
     CoverSvc --> LLM
     CoverSvc --> Shared
     ExportSvc --> Shared
@@ -140,7 +141,6 @@ JD & Matching:
 
 Suggestions & Verification:
   services/suggestions.py -> llm/client.py, verification/suggestions.py, services/shared.py
-  services/reordering.py -> llm/client.py, verification/reordering.py
 
 Cover Letter:
   services/cover_letter.py -> llm/client.py, services/shared.py

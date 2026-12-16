@@ -2,8 +2,21 @@
 
 **Stage**: INCEPTION — Units Generation
 **Date**: 2026-11-22
-**Basis**: `requirements.md` §11, `stories.md` (26 stories), `application-design/` (approved),
-`unit-of-work-plan.md` (2 questions, answered, no blocking ambiguity)
+**Basis**: `requirements.md` §11, `stories.md` (24 stories as amended), `application-design/`
+(approved), `unit-of-work-plan.md` (2 questions, answered, no blocking ambiguity)
+
+> **Amendment 2026-12-16 (team-approved)** — two changes, recorded in full in
+> `requirements.md` §15:
+>
+> 1. **Bullet reordering cut.** US-SUGGEST-06, US-SUGGEST-07 and FR-501 to FR-505 are out of
+>    the MVP, along with `ReorderSuggestion`, `verify_reorder()`, `services/reordering.py`,
+>    `api/reordering.py`, the `ReorderReview` screen, and their tests.
+> 2. **Sequential, single-driver construction.** Units are built **one at a time, by one
+>    driver**, in this order: **Foundation → Resume Pipeline → JD & Matching → Suggestions &
+>    Verification → Cover Letter → Export.** Unit *numbers* below are unchanged, so the
+>    cross-references embedded across the design documents stay valid — **build order and unit
+>    number are now separate things.** The Build Sequencing and Workload Summary sections below
+>    are updated accordingly.
 
 **Definition** (per `units-generation.md`): Storywell is a **monolith** — one backend process,
 one frontend dev server (`technical-environment.md` §4). Each unit below is a **logical
@@ -17,8 +30,8 @@ module grouping** for development purposes, not an independently deployable serv
 
 **Responsibilities**: `app/models/`, `app/store.py` (`SessionState`/`SessionStore`,
 including the FR-903/904 staleness methods), `app/llm/client.py` (`LLMClient`,
-`FakeLLMClient`), `app/verification/` (all 3 shared check modules — `suggestions.py`,
-`reordering.py`, `matching.py`), `app/services/shared.py` (confirmed-fact creation,
+`FakeLLMClient`), `app/verification/` (**2 shared check modules — `suggestions.py`,
+`matching.py`**; `reordering.py` cut 2026-12-16), `app/services/shared.py` (confirmed-fact creation,
 final-resume-content assembly, style/writing-sample context), `app/main.py`/API contract,
 and the frontend wizard shell.
 
@@ -26,21 +39,28 @@ and the frontend wizard shell.
 `application-design.md` for why these specific stories sit here rather than in a feature
 slice): US-FOUNDATION-01, US-FOUNDATION-02, US-FOUNDATION-03, US-FOUNDATION-04.
 
-**Build sequencing** (per Question 2 of the plan — Interface-Frozen Early Start):
-1. Linghui commits the **frozen interfaces** first — Pydantic models, `SessionState`/
-   `SessionStore` method shapes, `LLMClient` interface + `FakeLLMClient`, and the
-   `services/shared.py` / `verification/*` function signatures from `component-methods.md` —
-   within the first few days of Construction.
-2. **Governance rule**: once committed, any change to a frozen interface must be agreed by
-   all three developers.
-3. Feature-slice developers start building and testing against the frozen interfaces
-   immediately, using `FakeLLMClient`.
-4. Linghui finishes the real Foundation implementations in parallel with the slices' work.
-5. Slices rebase onto the real implementations as they land, ahead of final integration.
+**Build sequencing** (**amended 2026-12-16** — sequential, single-driver):
+1. Foundation is built **first and completely**, interfaces and real implementations together:
+   Pydantic models, `SessionState`/`SessionStore`, `LLMClient` + `FakeLLMClient`, and the
+   `services/shared.py` / `verification/*` functions from `component-methods.md`.
+2. **Governance rule (retained)**: once committed, any change to a frozen interface must be
+   agreed by all three developers. Under sequential construction the driver will encounter
+   these interfaces again in each later unit; the rule now protects against *unilateral
+   mid-build redefinition* rather than against breaking five people's parallel work.
+3. Each later unit is built, in build order, against the finished Foundation — using
+   `FakeLLMClient` for its tests.
+4. No rebasing step is needed: Foundation's real implementations exist before any feature unit
+   starts, which is a strict simplification over the original Interface-Frozen Early Start.
+
+*Superseded*: the original plan (Question 2 of `unit-of-work-plan.md`) had Linghui commit
+frozen interfaces within the first few days, five slices then building in parallel against them
+with `FakeLLMClient`, Foundation's real implementation landing concurrently, and each slice
+rebasing onto it before final integration. That sequencing assumed three developers working at
+once over about three weeks.
 
 **Definition of done**: all 4 stories' acceptance criteria pass against the real (not fake)
-implementations, and every frozen interface signature is unchanged from what slice
-developers built against (or any change was agreed by all three, per the governance rule).
+implementations, and every frozen interface signature is unchanged from what later units were
+built against (or any change was agreed by all three, per the governance rule).
 
 ---
 
@@ -67,18 +87,21 @@ via `verification/matching.py`).
 **Owner**: Xinyi Wang (same owner as Unit 2 — her combined workload, agreed by the team,
 covers both the matching and truthfulness-enforcement core of the product).
 
-**Responsibilities**: `app/services/suggestions.py`, `app/services/reordering.py`,
-`app/api/suggestions.py`, `app/api/reordering.py`, `SuggestionsReview`, `ReorderReview`,
-`StyleChoice`.
+**Responsibilities** (**as amended 2026-12-16**): `app/services/suggestions.py`,
+`app/api/suggestions.py`, `SuggestionsReview`, `StyleChoice`.
+*Cut 2026-12-16*: `app/services/reordering.py`, `app/api/reordering.py`, `ReorderReview`.
 
-**Stories covered** (8): US-SUGGEST-01 through US-SUGGEST-08 — 4 Must (01–04), 2 Should
-(05, 08), 2 Could (06, 07).
+**Stories covered** (**6**): US-SUGGEST-01 through US-SUGGEST-05 and US-SUGGEST-08 — 4 Must
+(01–04), 2 Should (05, 08). US-SUGGEST-06 and US-SUGGEST-07 were cut 2026-12-16.
 
-**Definition of done — tiered by MoSCoW, per the team's agreed mitigation**:
-- **Required**: the 4 Must stories (01–04) and the 2 Should stories (05, 08) pass.
-- **Stretch**: the 2 Could stories (06, 07 — bullet reordering) are the **first to cut** if
-  the 3-week window is tight. The unit is still considered done without them; `ReorderReview`
-  and the reordering endpoints simply ship as a follow-up if time allows.
+**Definition of done** (**the MoSCoW mitigation below has now been executed**):
+- **Required**: the 4 Must stories (01–04) and the 2 Should stories (05, 08) pass. This is the
+  unit's full scope as of 2026-12-16.
+- **Executed mitigation**: the tiered definition of done originally marked the 2 Could stories
+  (06, 07 — bullet reordering) as the **first to cut** if the build window proved tight. On
+  2026-12-16 the team invoked exactly that mitigation and cut them. The "Required" tier above
+  is unchanged, so this unit's obligations are the same as they always were minus the stretch
+  tier — no Must or Should story was touched.
 
 ---
 
@@ -127,19 +150,25 @@ this unit.
 ## Workload Summary (team-agreed, per `unit-of-work-plan.md` Question 1 and the approval
 response)
 
+**As amended 2026-12-16.** Under sequential single-driver construction this table no longer
+describes concurrent workload; it records **who is accountable for each unit's content and
+review**.
+
 | Owner | Units | Must stories | Should | Could | Total |
 |---|---|---|---|---|---|
 | Linghui Zhou | Foundation, Resume Pipeline, Cover Letter (+ final integration) | 4+2+3=9 | 0 | 0 | 9 |
-| Xinyi Wang | JD & Matching, Suggestions & Verification | 5+4=9 | 2 | 2 | 13 |
+| Xinyi Wang | JD & Matching, Suggestions & Verification | 5+4=9 | 2 | 0 | **11** |
 | Yunzhu Qiu | Export | 4 | 0 | 0 | 4 |
+| **Total** | All six units | **22** | **2** | **0** | **24** |
 
-The asymmetry (Xinyi Wang: 13, Linghui Zhou: 9 + Foundation + integration, Yunzhu Qiu: 4) is
-**intentional and team-agreed**: per the team's explicit confirmation, the role labels in
-`README.md`/`aidlc-state.md`'s Team section describe responsibilities for the mid-semester
-AI-DLC documents, not Construction coding capacity — all three developers write code in
-Construction, and Xinyi Wang specifically agreed to own the two heaviest, most
-truthfulness-critical units. The agreed mitigation if the 3-week window is tight: cut
-US-SUGGEST-06/07 (bullet reordering, Could-priority) first — see Unit 3's definition of done.
+Xinyi Wang's total falls from 13 to 11 because both cut stories (US-SUGGEST-06, US-SUGGEST-07)
+were hers, in Unit 3. The original asymmetry (Xinyi Wang: 13, Linghui Zhou: 9 + Foundation +
+integration, Yunzhu Qiu: 4) was **intentional and team-agreed**: per the team's explicit
+confirmation, the role labels in `README.md`/`aidlc-state.md`'s Team section describe
+responsibilities for the mid-semester AI-DLC documents, not Construction coding capacity — all
+three developers write code in Construction, and Xinyi Wang specifically agreed to own the two
+heaviest, most truthfulness-critical units. **The agreed mitigation — cut US-SUGGEST-06/07
+first — was invoked on 2026-12-16 and is now executed**; see Unit 3's definition of done.
 
 ---
 
@@ -152,11 +181,11 @@ reopened here. **Flat module files within shared packages**, not per-unit subdir
 backend/
   app/
     main.py
-    api/            # resume.py, requirements.py, facts.py, suggestions.py, reordering.py,
+    api/            # resume.py, requirements.py, facts.py, suggestions.py,
                      # cover_letter.py, export.py — one file per unit's endpoints
-    services/        # resume.py, matching.py, follow_up.py, suggestions.py, reordering.py,
+    services/        # resume.py, matching.py, follow_up.py, suggestions.py,
                      # cover_letter.py, export.py, shared.py — one file per unit's logic
-    verification/    # suggestions.py, reordering.py, matching.py — Foundation-owned, shared
+    verification/    # suggestions.py, matching.py — Foundation-owned, shared
     llm/             # client.py (Foundation-owned)
     models/          # Foundation-owned
     store.py         # Foundation-owned
@@ -167,6 +196,9 @@ frontend/
     api/, components/, pages/       # one page/component group per unit, per components.md
 ```
 
-Each developer's unit maps to a **specific, named set of files** above — no two developers
-edit the same file, which keeps the 3 developers' parallel work from colliding even though
-everything lives in shared top-level packages rather than per-unit subdirectories.
+Each unit maps to a **specific, named set of files** above — no two units share a file. This
+was originally chosen so three developers' parallel work could not collide despite everything
+living in shared top-level packages. **Under the 2026-12-16 sequential, single-driver model the
+collision risk is gone, but the property is still worth keeping**: it means each unit in the
+build order touches only new files, so completing a unit cannot regress an earlier one, and the
+per-unit Code Generation gates stay cleanly separable.

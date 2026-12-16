@@ -76,8 +76,10 @@ part of the problem (`vision.md` §2).
 - A fast way to pick and reword their most relevant experience for each application
   (`vision.md` §3).
 - Go from upload to export in about 10 minutes (`vision.md` §4, success metric).
-- Highlight the experience most relevant to a given JD by reordering bullets, without inventing
-  anything new (`requirements.md` PR-1.3, FR-501).
+- Highlight the experience most relevant to a given JD by rewording bullets, without inventing
+  anything new (`requirements.md` PR-1.3). *(This goal originally also cited bullet reordering
+  via FR-501; reordering was cut from the MVP on 2026-12-16, so the goal is now served by
+  rewrite suggestions alone. The underlying user need is unchanged.)*
 
 **Pain points**:
 - Tailoring a resume and cover letter well for every job takes a lot of time, especially when
@@ -138,7 +140,7 @@ persona is primary for at least one story.
 | Persona | Primary stories |
 |---|---|
 | **Alex — Student Seeking an Internship** | US-FOUNDATION-03, US-FOUNDATION-04, US-RESUME-01, US-MATCH-03, US-MATCH-04, US-MATCH-05, US-SUGGEST-05, US-EXPORT-02 |
-| **Jordan — New Graduate** | US-FOUNDATION-01, US-FOUNDATION-02, US-MATCH-01, US-MATCH-02, US-SUGGEST-04, US-SUGGEST-06, US-SUGGEST-07, US-COVER-01, US-COVER-02, US-EXPORT-01, US-EXPORT-04 |
+| **Jordan — New Graduate** | US-FOUNDATION-01, US-FOUNDATION-02, US-MATCH-01, US-MATCH-02, US-SUGGEST-04, US-COVER-01, US-COVER-02, US-EXPORT-01, US-EXPORT-04 *(US-SUGGEST-06 and US-SUGGEST-07 removed — cut 2026-12-16)* |
 | **Sam — International Student** | US-RESUME-02, US-SUGGEST-01, US-SUGGEST-02, US-SUGGEST-03, US-SUGGEST-08, US-COVER-03, US-EXPORT-03 |
 
 This mapping reflects which persona's stated need each story most directly serves; it does not

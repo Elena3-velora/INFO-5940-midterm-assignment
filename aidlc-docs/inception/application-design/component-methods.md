@@ -55,12 +55,10 @@ def verify_suggestion(
     """Returns flags; empty list means the suggestion passed (FR-420-423)."""
 ```
 
-### `app/verification/reordering.py`
+### ~~`app/verification/reordering.py`~~ — **CUT 2026-12-16**
 
-```python
-def verify_reorder(proposed_order: list[str], existing_ids: list[str]) -> bool:
-    """True iff proposed_order is an exact permutation of existing_ids (FR-503-504)."""
-```
+Was `verify_reorder(proposed_order, existing_ids) -> bool` (FR-503–504). Cut with FR-501 to
+FR-505; the module is not created and `app/verification/` ships **2 modules**, not 3.
 
 ### `app/verification/matching.py`
 
@@ -179,20 +177,10 @@ async def confirm_flagged_suggestion_fact(
     (FR-331-332, FR-432)."""
 ```
 
-### `app/services/reordering.py`
+### ~~`app/services/reordering.py`~~ — **CUT 2026-12-16**
 
-```python
-async def generate_reorder_suggestions(
-    llm: LLMClient, entry_id: str, items: list[ResumeItem]
-) -> ReorderSuggestion | None:
-    """FR-501-502. Calls verification/reordering.py's verify_reorder() internally (Q4); returns
-    None (dropped) if the check fails (FR-503-504)."""
-
-def decide_reorder(
-    session: SessionState, reorder_id: str, decision: Literal["accept", "reject"]
-) -> ReorderSuggestion:
-    """FR-501."""
-```
+Was `generate_reorder_suggestions()` and `decide_reorder()` (FR-501–504). Cut with FR-501 to
+FR-505; neither the module nor `app/api/reordering.py` is created.
 
 ---
 

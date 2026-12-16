@@ -44,7 +44,7 @@ create session
   -> paste JD -> extract requirements -> USER REVIEWS AND EDITS REQUIREMENTS
   -> match evidence -> requirement checklist (found / needs_confirmation / not_found)
   -> follow-up questions in rounds of 3 -> ConfirmedFacts
-  -> generate rewrite + reorder suggestions -> deterministic verification
+  -> generate rewrite suggestions -> deterministic verification
   -> user accepts / rejects / edits each suggestion
   -> cover letter draft from accepted content + confirmed facts
   -> export (resume and/or cover letter, DOCX and/or PDF)
@@ -103,7 +103,9 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 > - the **accepted or edited text** of every suggestion the user accepted or edited (FR-440);
 > - the **original text** of every line whose suggestion was **rejected**, is still
 >   **pending**, or that never received a suggestion (FR-412);
-> - the **accepted bullet order** within each entry (FR-505).
+> - bullets in their **original parsed order** within each entry, as corrected by the user in
+>   FR-130. (Before the 2026-12-16 scope cut this bullet read "the accepted bullet order within
+>   each entry (FR-505)"; bullet reordering is no longer in the MVP — see §5.5 and §15.)
 >
 > `ConfirmedFact` entries are additional confirmed source material alongside the final resume
 > content. Both the cover letter (FR-701) and the export (FR-805) draw on final resume
@@ -114,7 +116,7 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | ID | Requirement | Source |
 |---|---|---|
 | FR-101 | The system shall create a session with a random ID (`secrets.token_urlsafe(16)`) via `POST /api/sessions`. | tech-env §4, §8 |
-| FR-102 | Session state shall hold: parsed resume items, JD text, extracted requirements, requirement matches, confirmed facts, suggestions and their statuses, reorder suggestions, cover letter draft, style choice, and writing sample. | tech-env §4 |
+| FR-102 | Session state shall hold: parsed resume items, JD text, extracted requirements, requirement matches, confirmed facts, suggestions and their statuses, cover letter draft, style choice, and writing sample. (Reorder suggestions removed by the 2026-12-16 scope cut — see §5.5.) | tech-env §4 |
 | FR-103 | Sessions shall expire after 2 hours of inactivity. Restarting the server shall clear all sessions. | tech-env §4 |
 | FR-110 | The system shall accept a resume as PDF upload, DOCX upload, or pasted plain text. | vision §6 |
 | FR-111 | Uploads shall be validated by both file extension and file signature (`%PDF` for PDF, ZIP header for DOCX). | tech-env §8 |
@@ -173,17 +175,35 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-440 | The user shall accept, reject, or edit each suggestion individually, with status tracked as `pending`/`accepted`/`rejected`/`edited`. | vision §6, tech-env §5 |
 | FR-441 | Text the user types themselves (an edit) is the user's own words and is therefore confirmed by authorship. | Q5 = X, C4 = A |
 
-### 5.5 Bullet Reordering (FR-5xx)
+### 5.5 Bullet Reordering (FR-5xx) — **CUT FROM MVP 2026-12-16**
+
+**FR-501 to FR-505 were cut from the MVP on 2026-12-16** by team decision (see §15). Bullet
+reordering is no longer built: the `ReorderSuggestion` type, `verify_reorder()`, the reordering
+service and endpoints, the `ReorderReview` screen, and their tests are all out of scope. The
+requirement IDs are retired, not renumbered, so existing traceability references remain
+resolvable.
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-501 | *(Was: suggest reordering bullets within a single entry, user accepts or rejects.)* | **CUT 2026-12-16** |
+| FR-502 | *(Was: reorder suggestions use a separate `ReorderSuggestion` type on its own endpoint, outside `verify_suggestion`.)* | **CUT 2026-12-16** |
+| FR-503 | *(Was: a proposed order must be an exact permutation of that entry's existing bullet IDs; failing suggestions dropped.)* | **CUT 2026-12-16** |
+| FR-504 | *(Was: the FR-503 permutation rule covered by a property-based test.)* | **CUT 2026-12-16** |
+| FR-505 | *(Was: reorders and rewrites independent; on export bullets appear in accepted order with accepted text.)* | **CUT 2026-12-16** |
+
+The two remaining FR-5xx requirements are **scope exclusions, not features**, and therefore
+stand unchanged — they describe what the system does *not* do, which is still accurate:
 
 | ID | Requirement | Source |
 |---|---|---|
-| FR-501 | The system shall be able to suggest **reordering bullets within a single entry**, which the user accepts or rejects. | Q8 = B, PR-1.3 |
-| FR-502 | **Reorder suggestions shall use a separate `ReorderSuggestion` type** (entry ID, proposed bullet-ID order, rationale, status) on its own endpoint, outside `verify_suggestion`, because a reorder changes no text. | C5 = A |
-| FR-503 | **A proposed order must be an exact permutation of that entry's existing bullet IDs** — no missing, duplicate, or foreign IDs. A reorder suggestion failing this check shall be dropped. | C5 = A |
-| FR-504 | The permutation rule in FR-503 shall be covered by a property-based test. | C5 = A |
-| FR-505 | Reorders and rewrites shall be independent: on export, bullets appear in the accepted order, each using its accepted text. | C5 = A |
 | FR-506 | Suggesting which bullets to **drop** is out of MVP scope; users delete items themselves during the FR-130 review. | Q8 = B |
 | FR-507 | Section order shall remain fixed, matching the export template. | Q8 = B, Q3 = A |
+
+**Consequence of the cut**: bullet order within an entry is fixed at the order produced by
+FR-120 parsing, as carried through the FR-130 review. FR-130 permits editing text, changing
+section labels, merging, splitting, and deleting — it does **not** include reordering, so after
+this cut there is no way, manual or suggested, to reorder bullets within the product. PR-1's
+allowance that "order can change" remains true in principle and may return post-MVP.
 
 ### 5.6 Writing Style (FR-6xx)
 
@@ -213,7 +233,7 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-802 | **When both are selected they shall be returned as two separate files in one `.zip`**, because application systems typically request them as separate uploads. | Q4 = D |
 | FR-803 | **The resume template shall be single-column, plain, and ATS-friendly**: name and contact at the top; fixed section order (Education, Experience, Projects, Skills); one font; bold section headers; no colour, no tables, no icons. | Q3 = A |
 | FR-804 | The cover letter export shall use the same font as the resume template and a standard plain business-letter format, **as specified in FR-705**: the user's name and contact details at the top, **no recipient address block, and no placeholders**. "Standard plain business-letter format" here means FR-705's layout — the two requirements describe the same format and must not be read as conflicting. | Q3 = A, Q10 = D, change request 2026-11-22 |
-| FR-805 | Export shall contain only confirmed content: the **final resume content** (see the defined term at the head of Section 5) and, if selected, the cover letter. Concretely: accepted and edited suggestions in their accepted text; original text for lines whose suggestion was rejected, is pending, or never received one; and accepted reorderings. | PR-1.1, FR-412, FR-505, change request 2026-11-22 |
+| FR-805 | Export shall contain only confirmed content: the **final resume content** (see the defined term at the head of Section 5) and, if selected, the cover letter. Concretely: accepted and edited suggestions in their accepted text; original text for lines whose suggestion was rejected, is pending, or never received one; bullets in their original parsed order. (The "and accepted reorderings" clause was removed by the 2026-12-16 scope cut.) | PR-1.1, FR-412, change request 2026-11-22, scope cut 2026-12-16 |
 | FR-808 | If any suggestions are still **pending** when the user reaches the export step, the UI shall display a notice before exporting — for example "N suggestions have not been reviewed". The notice is **informational and does not block export** (unlike the staleness block in FR-904); those lines export with their original text per FR-412. | change request 2026-11-22 |
 | FR-806 | DOCX shall be written with `python-docx` and PDF with `fpdf2`. Preserving the original upload's layout is out of scope. | tech-env §2, §7 |
 | FR-807 | Section reordering before export is **out of MVP scope** (future feature). | Q3 = A |
@@ -322,16 +342,23 @@ The original comment constrained `evidence_ids` to be "empty unless `found`". Th
 | `needs_confirmation` | **may be non-empty** (changed) | "partial evidence" |
 | `not_found` | **must be empty** (invariant, property-tested per FR-223) | — |
 
-### 7.2 New type: `ReorderSuggestion` (C5 = A)
+### 7.2 New type: `ReorderSuggestion` (C5 = A) — **WITHDRAWN 2026-12-16**
 
-Separate from `Suggestion`, carrying entry ID, proposed bullet-ID order, rationale, and
-status. It does **not** pass through `verify_suggestion` — a reorder changes no text, so the
-number and verb-inflation checks have nothing to examine. Safety comes instead from the
-exact-permutation check in FR-503, which is property-tested per FR-504.
+**This type is not implemented.** It was introduced to support FR-501 to FR-505, which were cut
+from the MVP on 2026-12-16 (see §5.5 and §15). `app/models/` defines no `ReorderSuggestion`,
+and `app/verification/reordering.py` is not created.
 
-**Rationale**: routing reorders through `verify_suggestion` would produce suggestions that
-pass verification while carrying no verifiable content, weakening the guarantee that a passing
-verification means something.
+The original decision is retained below for the record, since the reasoning stays valid if
+reordering returns post-MVP:
+
+> Separate from `Suggestion`, carrying entry ID, proposed bullet-ID order, rationale, and
+> status. It does **not** pass through `verify_suggestion` — a reorder changes no text, so the
+> number and verb-inflation checks have nothing to examine. Safety comes instead from the
+> exact-permutation check in FR-503, which is property-tested per FR-504.
+>
+> **Rationale**: routing reorders through `verify_suggestion` would produce suggestions that
+> pass verification while carrying no verifiable content, weakening the guarantee that a
+> passing verification means something.
 
 ### 7.3 Unchanged
 
@@ -377,8 +404,8 @@ labelled for human reviewers and is not a rule, so no AI-DLC artifact cites that
 | Rule | Status | Application |
 |---|---|---|
 | PBT-02 Round-trip | **Enforced** | Pydantic model serialization round-trips |
-| PBT-03 Invariants | **Enforced** | Verification invariants: "a number copied from a source is never flagged"; "a suggestion identical to its source has no flags"; "`not_found` implies empty `evidence_ids`" (FR-223); "`found` implies non-empty `evidence_ids`" (FR-223, change request 2026-11-22); "a proposed reorder is always an exact permutation of the entry's bullet IDs" (FR-504) |
-| PBT-07 Generator quality | **Enforced** | Domain generators required for `ResumeItem`, `ConfirmedFact`, `RequirementMatch`, `Suggestion`, `ReorderSuggestion` — not raw primitives; centralized as reusable test utilities |
+| PBT-03 Invariants | **Enforced** | Verification invariants: "a number copied from a source is never flagged"; "a suggestion identical to its source has no flags"; "`not_found` implies empty `evidence_ids`" (FR-223); "`found` implies non-empty `evidence_ids`" (FR-223, change request 2026-11-22). *(The reorder exact-permutation invariant, FR-504, was removed by the 2026-12-16 scope cut.)* |
+| PBT-07 Generator quality | **Enforced** | Domain generators required for `ResumeItem`, `ConfirmedFact`, `RequirementMatch`, `Suggestion` — not raw primitives; centralized as reusable test utilities. *(The `ReorderSuggestion` generator was removed by the 2026-12-16 scope cut.)* |
 | PBT-08 Shrinking and reproducibility | **Enforced, CI sub-requirement waived** (C1 = A) | Shrinking never disabled; Hypothesis prints the seed on every failure for replay. **Documented justification for the CI waiver**: no CI service in the MVP, per `technical-environment.md` Section 6. PBT-08's verification criteria permit exclusion from CI with documented justification |
 | PBT-09 Framework selection | **Enforced** | Hypothesis with pytest — matches PBT-09's recommended Python framework. Added as a dev dependency |
 | PBT-01, PBT-04, PBT-05, PBT-06, PBT-10 | **Advisory** (non-blocking in Partial mode) | PBT-06 stateful testing of the session store explicitly not required for the MVP |
@@ -405,33 +432,40 @@ labelled for human reviewers and is not a rule, so no AI-DLC artifact cites that
 Resume input (PDF/DOCX/paste); parsed-item review and correction; JD paste; requirement
 extraction with user editing; requirement checklist with three statuses and partial evidence;
 follow-up questions in rounds; confirmed facts (including user-initiated from the suggestions
-screen); rewrite suggestions with deterministic verification and flag handling; within-entry
-bullet reordering; accept/reject/edit; three writing styles with optional writing sample;
-cover letter draft; DOCX/PDF export with selectable contents.
+screen); rewrite suggestions with deterministic verification and flag handling;
+accept/reject/edit; three writing styles with optional writing sample; cover letter draft;
+DOCX/PDF export with selectable contents.
 
 ### Out of scope
 Resume from scratch (guided interview); auto-applying to jobs; scraping job sites; visa
 sponsorship filtering; mock interviews; OCR / scanned resumes; user accounts and saved
 history; preserving the original resume layout; section reordering before export (FR-807);
-drop-bullet suggestions (FR-506); stateful PBT of the session store; CI pipeline (NFR-508);
-cloud deployment.
+drop-bullet suggestions (FR-506); **within-entry bullet reordering (FR-501 to FR-505, cut
+2026-12-16)**; stateful PBT of the session store; CI pipeline (NFR-508); cloud deployment.
 
 ---
 
 ## 11. Development Organisation
 
 From Q12 = C with additions. This informs Units Generation.
+**Amended 2026-12-16**: parallel slice development replaced by sequential, single-driver
+construction (see §15).
 
 - **Team**: three developers, each using Claude Code — **Xinyi Wang** (xw785),
   **Linghui Zhou** (lz633), and **Yunzhu Qiu** (yq337), per `README.md` "Team Members".
-- **Decomposition**: a **shared foundation unit built first**, then **vertical feature slices
-  in parallel**, each slice covering both backend and frontend so one person owns it end to
-  end.
+- **Decomposition**: a **shared foundation unit built first**, then **vertical feature slices**,
+  each slice covering both backend and frontend. The slice structure is unchanged; what changed
+  on 2026-12-16 is *how* the slices are built — see "Construction mode" below.
+- **Construction mode (amended 2026-12-16)**: units are built **one at a time, in a fixed
+  order, by a single driver** — not in parallel by three developers. The build order is:
+  **Foundation → Resume Pipeline → JD & Matching → Suggestions & Verification → Cover Letter →
+  Export.** Unit ownership below is retained as the record of who is accountable for each
+  unit's content and review; it no longer describes concurrent work.
 - **Foundation unit** (built first): Pydantic data models, in-memory session store, LLM client
   wrapper, API contract, and the app shell with wizard navigation. **Owned by Linghui Zhou,
   who also owns final integration.**
 - **Feature slices**: resume pipeline; JD/matching; suggestions/verification; cover letter;
-  export. **Ownership of these five slices is deferred to Units Generation** (A-5).
+  export. Ownership was assigned in Units Generation (A-5 resolved); see `unit-of-work.md`.
 
 **Note for Units Generation**: the suggestions/verification slice depends on the
 `POST /api/sessions/{sid}/facts` endpoint (FR-330), which otherwise belongs to the
@@ -470,21 +504,77 @@ Storywell's requirements are shaped by one dominant constraint: **the LLM propos
 deterministic code verifies**. Everything else follows from protecting that boundary — the
 parsed-item review (FR-130) exists so source attribution is reliable; the flag-handling split
 (FR-430/FR-431) exists so an untraceable suggestion is never shown while a correctable one
-stays visible; the separate `ReorderSuggestion` type exists so passing verification keeps its
-meaning; and the 80% coverage floor targets precisely `app/services` and `app/verification`.
+stays visible; and the 80% coverage floor targets precisely `app/services` and
+`app/verification`.
 
 The clarification round resolved five conflicts, of which three were the same underlying
 issue: the product decisions extended past what the specified Pydantic model could express.
 Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxed, and
-`ReorderSuggestion` was added.
+`ReorderSuggestion` was added. *(The `ReorderSuggestion` type was subsequently withdrawn by
+the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
+feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (73 requirements), 7 non-functional groups
+**Counts**: 9 functional requirement groups (**68 active requirements**; 73 originally
+specified, less the 5 cut on 2026-12-16 — FR-501 to FR-505), 7 non-functional groups
 (39 requirements), 2 cross-cutting product rules (11 clauses), 5 assumptions (2 since
 resolved).
 
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 — Scope cut and construction-mode change (team-approved)
+
+Two team decisions taken at the start of the CONSTRUCTION phase, both driven by the final
+project being due the same day.
+
+**Change 1 — Bullet reordering cut from the MVP.**
+
+| Area | Change |
+|---|---|
+| §5 defined term | "accepted bullet order within each entry (FR-505)" replaced with bullets in their original parsed order |
+| §5.1 FR-102 | Reorder suggestions removed from the session-state contents list |
+| §5.5 | FR-501 to FR-505 marked **CUT**; IDs retired, not renumbered, so existing references stay resolvable. FR-506 and FR-507 retained — they are scope *exclusions*, which remain accurate |
+| §5.8 FR-805 | "and accepted reorderings" clause removed from the export contents |
+| §7.2 | `ReorderSuggestion` marked **WITHDRAWN**; the original decision retained as a quoted record for a post-MVP return |
+| §8.2 | PBT-03's reorder exact-permutation invariant (FR-504) and PBT-07's `ReorderSuggestion` generator removed from the enforced lists |
+| §10 | Within-entry bullet reordering moved from "In scope" to "Out of scope" |
+| §14 | Active requirement count 73 → 68; the `ReorderSuggestion` clause annotated |
+| Processing flow (§2) | "rewrite + reorder suggestions" → "rewrite suggestions" |
+
+**Team's stated reason**: "Cut bullet reordering (US-SUGGEST-06 and US-SUGGEST-07, FR-501 to
+FR-505), as agreed in `unit-of-work-plan.md`. This includes `ReorderSuggestion`,
+`verify_reorder` and their tests." The cut was pre-agreed as the first mitigation if the build
+window proved tight — see `unit-of-work-plan.md` Question 1 and Unit 3's tiered definition of
+done in `unit-of-work.md`. Both cut stories were **Could** priority, the lowest MoSCoW tier,
+defined in `stories.md` as "first to cut if time is short".
+
+**Impact on the truthfulness guarantee (PR-1): none.** Reordering was deliberately kept
+*outside* `verify_suggestion` (§7.2) precisely because it changes no text, so removing it takes
+nothing away from the rewrite-verification path. The remaining two verification modules
+(`suggestions.py`, `matching.py`) carry every check that bears on PR-1.
+
+**Consequence accepted**: after this cut there is no way, suggested or manual, to reorder
+bullets within an entry — FR-130's review permits editing, merging, splitting and deleting, but
+not reordering.
+
+**Change 2 — Sequential, single-driver construction.**
+
+Build order fixed as **Foundation → Resume Pipeline → JD & Matching → Suggestions &
+Verification → Cover Letter → Export**, with units built one at a time by a single driver
+rather than in parallel by three developers (§11).
+
+**Team's stated reason**: "Units are built one at a time with one driver, not in parallel", so
+all six units can be finished today.
+
+**Note on the new order**: it is a strict improvement on dependency grounds. Resume Pipeline now
+precedes JD & Matching, which consumes the `ResumeItem` list that Resume Pipeline produces; and
+Export remains last, after every unit whose output it assembles. Unit *numbers* are unchanged
+(Resume Pipeline remains Unit 5) so that the cross-references already embedded across the
+design documents stay valid; build **order** and unit **number** are now separate things, and
+every affected document states the order explicitly.
+
+---
 
 ### 2026-11-22 — Change request after team review (5 changes)
 
