@@ -60,9 +60,9 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-330–333, FR-432, US-SUGGEST-05
 
 ## Step 6 — Routes
-- [ ] `app/api/suggestions.py`: `POST /suggestions`, `PATCH /suggestions/{id}`; router in `main.py`
-- [ ] `app/api/facts.py`: `FactInput` becomes `{suggestion_id, answer}`, calls Step 5
-- [ ] API tests: 200 paths, 404 unknown session, 409 stale/busy, 422 messages, 502 with state kept
+- [x] `app/api/suggestions.py`: `POST /suggestions`, `PATCH /suggestions/{id}`; router in `main.py`
+- [x] `app/api/facts.py`: `FactInput` becomes `{suggestion_id, answer}`, calls Step 5
+- [x] API tests: 200 paths, 404 unknown session, 409 stale/busy, 422 messages, 502 with state kept
 *Covers*: NFR-602, NFR-310, NFR-804, SECURITY-05, SECURITY-08
 
 ## Step 7 — Frontend API layer

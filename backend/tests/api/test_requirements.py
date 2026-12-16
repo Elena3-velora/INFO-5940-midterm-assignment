@@ -363,36 +363,7 @@ async def test_no_with_an_answer_is_rejected(client: AsyncClient, llm: FakeLLMCl
     assert response.status_code == 422
 
 
-# --- POST /facts (FR-330, shared with Unit 3) ------------------------------------------
-
-
-async def test_creating_a_fact_from_the_suggestions_screen(
-    client: AsyncClient, llm: FakeLLMClient
-) -> None:
-    sid = await new_session(client)
-
-    response = await client.post(
-        f"/api/sessions/{sid}/facts",
-        json={"question": "Is this true?", "answer": "Yes, I led that project."},
-    )
-
-    assert response.status_code == 200
-    fact = response.json()["facts"][0]
-    assert fact["answer"] == "Yes, I led that project."
-    # No requirement: a fact from a suggestion is not raised against one.
-    assert fact["requirement"] is None
-
-
-async def test_a_fact_over_the_answer_cap_is_rejected(
-    client: AsyncClient, llm: FakeLLMClient
-) -> None:
-    sid = await new_session(client)
-
-    response = await client.post(
-        f"/api/sessions/{sid}/facts", json={"question": "?", "answer": "a" * 1_001}
-    )
-
-    assert response.status_code == 422
+# POST /facts moved to tests/api/test_suggestions.py with the Unit 3 F1 change.
 
 
 # --- Round trips: the server's own output must be acceptable back ------------------------
