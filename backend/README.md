@@ -73,7 +73,8 @@ app/
   llm/             client.py is the ONLY module importing anthropic (NFR-301)
   llm/prompts/     wrap_untrusted() plus one empty module per unit
   verification/    deterministic truthfulness checks, isolated per NFR-603
-  services/        shared.py (Foundation), resume.py + grouping.py (Unit 5)
+  services/        shared.py (Foundation), resume.py + grouping.py (Unit 5),
+                   matching.py + follow_up.py (Unit 2)
 ```
 
 ## Routes
@@ -86,10 +87,15 @@ app/
 | POST | `/api/sessions/{sid}/resume` | **Unit 5** | Multipart: `file` *or* `text`. One LLM call. **Replaces** any previous resume and retires its IDs |
 | PATCH | `/api/sessions/{sid}/items` | **Unit 5** | FR-130, FR-134 corrections. All or nothing |
 | PATCH | `/api/sessions/{sid}/contact` | **Unit 5** | FR-133. Marks nothing stale |
-| POST | `/api/sessions/{sid}/facts` | Unit 2 | **Not yet implemented** (known gap) |
+| POST | `/api/sessions/{sid}/jd` | **Unit 2** | One LLM call. JD ≤ **15,000** chars; returns ≤ **20** requirements. **Replaces** requirements, matches and questions; keeps facts |
+| PATCH | `/api/sessions/{sid}/requirements` | **Unit 2** | Edit batch. Every index is resolved against the list **as it was before the batch**. All or nothing. Requirement ≤ **300** chars, list ≤ **20**, no duplicates |
+| POST | `/api/sessions/{sid}/requirements/match` | **Unit 2** | One LLM call. Button-driven, never automatic. On success retires the old questions and marks suggestions and the cover letter stale |
+| POST | `/api/sessions/{sid}/questions` | **Unit 2** | One LLM call — **or none**, when no gap needs asking about. Button-driven |
+| POST | `/api/sessions/{sid}/questions/{qid}/answer` | **Unit 2** | `answer` / `no` / `skip`. Answer ≤ **1,000** chars. Only `answer` creates a fact. Never changes a match status |
+| POST | `/api/sessions/{sid}/facts` | **Unit 2** | FR-330. Foundation's service unchanged; `requirement` is optional, so a suggestion-screen fact carries none |
 
-All three Unit 5 routes return `SessionStateResponse`, so the browser stores one
-shape and a reload never loses `entries` or `grouping_failed`.
+Every route in this table returns `SessionStateResponse`, so the browser stores
+one shape and a reload never loses `entries`, `grouping_failed` or `questions`.
 
 ### Uploads
 
