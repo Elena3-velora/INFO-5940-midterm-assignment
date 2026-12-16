@@ -110,3 +110,26 @@ def test_shared_services_are_reachable_under_their_declared_names() -> None:
         "find_verb_inflation",
     ):
         assert hasattr(verification, name), name
+
+
+def test_session_state_response_carries_entries_and_grouping_failed() -> None:
+    """Added 2026-12-16 with the team's approval.
+
+    Both fields belong on the single read model. A per-unit response shape would
+    break WizardShell.onMutate's one SessionStateResponse slot, and because a
+    reload goes through GET, a field missing here is a field lost on reload --
+    the user would find the fallback warning gone and the Move control missing,
+    with nothing logged anywhere. Asserted so the next unit cannot drop them.
+    """
+    from app.models import SessionStateResponse
+
+    fields = SessionStateResponse.model_fields
+    assert "entries" in fields
+    assert "grouping_failed" in fields
+
+
+def test_session_state_exposes_entries_and_grouping_failed() -> None:
+    from app.store import SessionState
+
+    assert hasattr(SessionState, "entries")
+    assert "grouping_failed" in SessionState.__dataclass_fields__

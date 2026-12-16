@@ -63,23 +63,30 @@ sequence, so the model cannot invent an entry that no heading introduces.
 
 ---
 
-## 3. Response type
+## 3. Response type — `SessionStateResponse`, not a separate one
+
+**CORRECTED 2026-12-16 (team's code-plan review).** This section previously declared a
+`ParsedResumeReview` response model. That was wrong, and the team found why:
+`WizardShell.onMutate` stores every result in one state slot typed `SessionStateResponse`, so a
+second shape in that slot breaks the shell — and because `GET /api/sessions/{sid}` carried
+neither `entries` nor `grouping_failed`, **a reload would have silently lost the Move list and the
+fallback notice.**
+
+All three Unit 5 routes therefore return **`SessionStateResponse`**, with two fields added to it
+by the team's approval (Foundation `domain-entities.md` §6.1):
 
 ```python
-class ParsedResumeReview(BaseModel):
-    """What step 2 renders. The server computes it; the UI renders it (P-FE-9)."""
-    items: list[ResumeItem]
-    contact: ContactInfo
-    entries: list[EntryRef]        # id + heading text, for the FR-134 "Move to" list
-    grouping_failed: bool          # true when the Q2 fallback fired
+entries: list[EntryRef] = []        # live headings, document order -- the FR-134 Move list
+grouping_failed: bool = False       # the FR-120 fallback fired; stored on SessionState
+
+class EntryRef(BaseModel):
+    id: str
+    heading_text: str
+    section: Section
 ```
 
-`entries` exists so the Move list is **server-computed**. Deriving it in the browser would let the
-UI offer a heading the server has retired.
-
-`grouping_failed` is a flag, not a message: the frontend owns the wording, as everywhere else.
-
----
+`ParsedResumeReview` is **withdrawn as a response type**. The name survives only as the React
+component that renders step 2.
 
 ## 4. Invariants
 

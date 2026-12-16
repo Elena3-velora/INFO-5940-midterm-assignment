@@ -100,6 +100,7 @@ class ResumeItem(BaseModel):
 | RI-3 | IDs are unique across the live list **and disjoint from the retired set** | `SessionState.retire_ids` (§7) |
 | RI-4 | `section` is identical for every item sharing an `entry_id` | Model-list validator |
 | RI-5 | `text` is non-empty after stripping | Model validator |
+| RI-6 | `SessionStateResponse.entries` contains exactly the live heading items, in document order (added 2026-12-16) |
 
 RI-2 is the one that bites: an FR-130 delete of a heading must either delete the whole entry or
 promote a bullet, never leave orphans. Specified in `business-rules.md` §3.
@@ -274,6 +275,31 @@ are safety properties, and NFR-210 puts safety properties on the server.
 `writing_sample` is deliberately **absent** from this response. It is accepted on the way in and
 never echoed back; there is no feature that needs to re-display it, and not returning it keeps
 one more piece of personal text out of the browser.
+
+---
+
+## 6.1 `SessionStateResponse` — two fields added 2026-12-16 (team's approval)
+
+**AMENDED at the Unit 5 code-plan review**, with the team's explicit approval to change the
+Foundation models.
+
+| Field | Type | Why |
+|---|---|---|
+| `entries` | `list[EntryRef]` | The FR-134 "Move to" list. Computed server-side from the live heading items, so the UI can never offer a heading the server has retired |
+| `grouping_failed` | `bool` | Whether the FR-120 fallback fired. Stored on `SessionState`, not derived, because "every item is `other`" is also what a genuinely flat resume looks like |
+
+**The problem these solve.** `WizardShell.onMutate` stores every result as a
+`SessionStateResponse`. Unit 5's design had its three routes returning a separate
+`ParsedResumeReview`, which would have put a different shape into that slot — and because
+`GET /api/sessions/{sid}` carries neither field, **a page reload would silently lose the Move list
+and the fallback notice.** The user would reload and find the warning gone and the Move control
+missing, with no error anywhere.
+
+The fix is the one the team specified: both fields live on the single read model, and **all three
+Unit 5 routes return `SessionStateResponse`.** `ParsedResumeReview` is withdrawn as a response
+type. One response shape, one state slot, and a reload restores everything.
+
+`EntryRef` is `{id: str, heading_text: str, section: Section}` — the minimum the Move list needs.
 
 ---
 

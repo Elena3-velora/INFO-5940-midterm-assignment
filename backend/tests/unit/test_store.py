@@ -12,7 +12,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from app.errors import InvalidInputError, SessionNotFound, StaleResultError
-from app.models import ContactInfo
+from app.models import ContactInfo, ResumeItem
 from app.store import SessionState, SessionStore
 
 T0 = datetime(2026, 12, 16, 12, 0, 0, tzinfo=UTC)
@@ -379,3 +379,46 @@ def test_response_omits_writing_sample_even_when_set() -> None:
     dumped = s.to_response().model_dump()
     assert "writing_sample" not in dumped
     assert "a paragraph the user pasted" not in str(dumped)
+
+
+# --- entries and grouping_failed (added 2026-12-16, team's approval) ---------
+
+
+def test_entries_are_exactly_the_live_headings_in_document_order() -> None:
+    """RI-6. Computed server-side so the Move list can never offer a retired heading."""
+    session = _state()
+    session.resume_items = [
+        ResumeItem(
+            id="edu1.h", entry_id="edu1", kind="heading", section="education", text="Cornell"
+        ),
+        ResumeItem(id="edu1.b1", entry_id="edu1", section="education", text="BA, 2025"),
+        ResumeItem(id="exp1.h", entry_id="exp1", kind="heading", section="experience", text="Acme"),
+        ResumeItem(id="skl1", section="skills", text="Python"),
+    ]
+    entries = session.entries()
+    assert [e.id for e in entries] == ["edu1.h", "exp1.h"]
+    assert [e.heading_text for e in entries] == ["Cornell", "Acme"]
+    assert [e.section for e in entries] == ["education", "experience"]
+
+
+def test_entries_is_empty_when_there_are_no_headings() -> None:
+    """Every FR-120 fallback case. The UI hides the Move control on exactly this."""
+    session = _state()
+    session.resume_items = [ResumeItem(id="oth1", section="other", text="A line")]
+    assert session.entries() == []
+    assert session.to_response().entries == []
+
+
+def test_grouping_failed_round_trips_through_the_response() -> None:
+    session = _state()
+    assert session.to_response().grouping_failed is False
+    session.grouping_failed = True
+    assert session.to_response().grouping_failed is True
+
+
+def test_grouping_failed_is_not_a_staleness_flag() -> None:
+    """It describes how the items were produced, not whether they are current."""
+    session = _state()
+    session.grouping_failed = True
+    assert session.stale_flags.matches is False
+    assert session.export_block_reasons() == ["Your name is required before export."]

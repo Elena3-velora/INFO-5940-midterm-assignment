@@ -105,6 +105,8 @@ When the Q2 fallback fired, the fallback message is shown **in addition**, not i
 
 ## 6. Endpoints (ADDED 2026-12-16, team review)
 
+**All three return `SessionStateResponse`** (corrected 2026-12-16 — see `domain-entities.md` §3).
+
 | Method | Path | Effect on staleness |
 |---|---|---|
 | POST | `/api/sessions/{sid}/resume` | **Replaces** all items, retires every old ID, `mark_dependents_stale(changed="resume")` |

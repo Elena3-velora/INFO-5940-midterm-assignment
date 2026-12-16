@@ -44,10 +44,29 @@ of it being written. Pure functions first, orchestration next, HTTP after, UI la
 
 ## 3. Steps
 
+### Step 0 — Foundation model change *(team-approved, added 2026-12-16)*
+
+The team found that returning a separate `ParsedResumeReview` would break
+`WizardShell.onMutate`'s single `SessionStateResponse` state slot, and that because `GET` carries
+neither `entries` nor `grouping_failed`, **a reload would silently lose the Move list and the
+fallback notice**. Approved fix, touching Foundation:
+
+- [ ] `backend/app/models/api.py` *(modify)* — `SessionStateResponse` gains
+      `entries: list[EntryRef]` and `grouping_failed: bool`
+- [ ] `backend/app/store.py` *(modify)* — `SessionState.grouping_failed: bool = False`;
+      `to_response()` returns both (entries computed from the live headings)
+- [ ] `backend/tests/unit/test_design_contract.py` *(modify)* — assert both fields exist on
+      `SessionStateResponse`, so the next unit cannot drop them
+- [ ] `backend/tests/unit/test_store.py` *(modify)* — `entries` is exactly the live headings in
+      document order (RI-6); `grouping_failed` round-trips through `to_response()`
+
+**All three Unit 5 routes return `SessionStateResponse`.** `ParsedResumeReview` survives only as
+the React component name.
+
 ### Step 1 — Models
 
 - [ ] `backend/app/models/resume.py` *(modify)* — add `ResumeUpload`, `ContactUpdate`,
-      `ResumeItemEdit`, `EntryRef`, `ParsedResumeReview`
+      `ResumeItemEdit`, `EntryRef`
 - [ ] `backend/app/models/parsing.py` *(new)* — `ProposedItem`, `ParsedGrouping` (the LLM schema)
 - [ ] `backend/app/models/__init__.py` *(modify)* — re-export
 
@@ -58,6 +77,7 @@ of it being written. Pure functions first, orchestration next, HTTP after, UI la
 - [ ] RP-6: `section` operation never targets a bullet with an `entry_id`
 - [ ] `ParsedGrouping` has **no text field** — asserted by field introspection, so the
       invariant cannot be removed silently
+- [ ] `EntryRef` carries `id`, `heading_text`, `section`
 - [ ] `ProposedItem.lines` rejects an empty list
 
 *Covers*: domain-entities.md §1–§3, RP-1 to RP-7.
@@ -224,13 +244,18 @@ of it being written. Pure functions first, orchestration next, HTTP after, UI la
 - [ ] `frontend/src/api/types.ts` *(modify)* — `ParsedResumeReview`, `EntryRef`,
       `ResumeItemEdit`, `ContactUpdate`
 - [ ] `frontend/src/api/client.ts` *(modify)* — `uploadResume`, `pasteResume`, `patchItems`,
-      `patchContact`
+      `patchContact`, and **the `FormData` Content-Type fix** (team addition 2): `request()`
+      unconditionally set `Content-Type: application/json`, which breaks a multipart upload — the
+      browser must set the header itself so it carries the boundary. The header is now omitted
+      when the body is `FormData`
 
 **Tests** — `frontend/src/api/client.test.ts` *(modify)*
 - [ ] `uploadResume` sends `FormData`, not JSON
 - [ ] A 422 keeps the server's message (`CODES_WITH_OWN_MESSAGE`)
 - [ ] A 404 raises `SessionEndedError`
 - [ ] The 150 s timeout applies to the upload call
+- [ ] **A `FormData` body sends no `Content-Type` header** (team addition 2)
+- [ ] A JSON body still sends `Content-Type: application/json`
 
 ---
 
@@ -274,17 +299,26 @@ of it being written. Pure functions first, orchestration next, HTTP after, UI la
 
 ---
 
-### Step 12 — Wire into the wizard
+### Step 12 — Wire into the wizard, and the Continue gate
 
 - [ ] `frontend/src/components/WizardShell.tsx` *(modify)* — replace the
       "This step is provided by its own unit" placeholder with the real step 1 and step 2
       bodies, routed by `currentStep`
+- [ ] `frontend/src/state/reducer.ts` *(modify)* — **team addition 3**: `STEP_GATES` and
+      `canAdvance(state)`, in **one place** so Units 2-6 add a row rather than scattering guards.
+      Step 1 and step 2 both gate on `resume_items` being non-empty — the server's state is the
+      only authority on whether a resume exists (P-FE-9), and the FR-120 fallback always produces
+      at least one item, so a fallback parse correctly lets the user continue
 
 **Tests** — `frontend/src/components/WizardShell.test.tsx` *(modify)*
 - [ ] Step 1 renders `ResumeUpload`; step 2 renders `ParsedResumeReview`
 - [ ] A successful upload advances to step 2 and persists it (FR-905)
 - [ ] The retry contract still holds for an upload failure (Unit 1's `lastAttempt`)
 - [ ] No placeholder text remains anywhere in the shell
+- [ ] **P-RPF-9: Continue disabled on step 1 until a resume is submitted**
+- [ ] **P-RPF-10: Continue disabled on step 2 until there is at least one item**
+- [ ] **P-RPF-11: a step with no gate entry is never blocked** — so Units 2-6 are unaffected
+      until they add their own row
 
 ---
 
@@ -296,6 +330,12 @@ of it being written. Pure functions first, orchestration next, HTTP after, UI la
 - [ ] `aidlc-docs/aidlc-state.md`, `audit.md` *(modify)*
 
 ---
+
+### Step 13.5 — Manual walkthrough *(team's instruction, added 2026-12-16)*
+
+- [ ] Start the backend and the frontend, and go through steps 1 and 2 once by hand with
+      **three inputs built from the made-up sample**: pasted text, a PDF, and a DOCX
+- [ ] Report anything that does not work, without smoothing it over
 
 ### Step 14 — One real API call *(the team's instruction)*
 
@@ -331,13 +371,13 @@ measured latency figure for the NFR-404 budget.
 
 ---
 
-## 4. Files: 31 new, 8 modified
+## 4. Files: 31 new, 12 modified
 
 | Area | New | Modified |
 |---|---|---|
-| Backend source | `models/parsing.py`, `services/resume.py`, `services/grouping.py`, `api/resume.py` | `models/resume.py`, `models/__init__.py`, `llm/prompts/resume.py`, `main.py`, `errors.py`\* |
-| Backend tests | 7 files (Steps 1–8) | — |
-| Frontend source | 6 components + 6 CSS modules | `api/types.ts`, `api/client.ts`, `WizardShell.tsx` |
+| Backend source | `models/parsing.py`, `services/resume.py`, `services/grouping.py`, `api/resume.py` | `models/resume.py`, `models/__init__.py`, `models/api.py`, `store.py`, `llm/prompts/resume.py`, `main.py`, `errors.py`\* |
+| Backend tests | 7 files (Steps 1–8) | `test_design_contract.py`, `test_store.py` |
+| Frontend source | 6 components + 6 CSS modules | `api/types.ts`, `api/client.ts`, `WizardShell.tsx`, `state/reducer.ts` |
 | Frontend tests | 2 files | `client.test.ts`, `WizardShell.test.tsx` |
 | Eval | `tests/eval/sample_resume.py`, `tests/eval/test_parse_smoke.py` | — |
 | Docs | `resume-pipeline/code/code-summary.md` | `backend/README.md`, `aidlc-state.md`, `audit.md` |
@@ -358,7 +398,13 @@ each major step. Report **real** results, including anything that fails.
 
 ## 6. Standing Rule 1 — impact assessment
 
-**No impact on `requirements.md` or `stories.md`.** FR-134 and the FR-114 amendment were applied
+**Still no impact on `requirements.md` or `stories.md`** after the three team additions. All three
+are implementation-level: a response-shape correction, an HTTP header fix, and a UI gate. None
+adds or changes a requirement or an acceptance criterion. The Foundation **model** change is
+approved by the team and documented in Foundation's `domain-entities.md` §6.1 and
+`business-logic-model.md` §1.
+
+**Original assessment:** FR-134 and the FR-114 amendment were applied
 and approved at the Functional Design gate; this plan implements what those documents already say
 and introduces no new requirement. Should generation reveal a genuine gap, Standing Rule 1 applies
 and I will stop and prompt before changing either document.
@@ -373,3 +419,18 @@ and I will stop and prompt before changing either document.
 | A Foundation contract looks wrong mid-generation | **Stop and report.** Unit 1 is approved; five units depend on it |
 | The closed title vocabulary mis-files an unusual heading | Accepted at the design gate: the cost is a re-labelled item, never lost content |
 | Real latency exceeds the NFR-404 budget | Step 14 measures it. A number that is bad is still the point of measuring |
+
+
+---
+
+## 8. Team additions, 2026-12-16 — all three verified against the code
+
+| # | Claim | Verified | Applied in |
+|---|---|---|---|
+| 1 | `onMutate` stores everything as `SessionStateResponse`; the new routes returned `ParsedResumeReview`; `GET` carries neither `entries` nor `grouping_failed`, so a reload loses them | **Confirmed.** `WizardShell.tsx:31` dispatches `session-loaded` with whatever the operation returns, and `AppState.session` is typed `SessionStateResponse`. `models/api.py:31-45` has neither field | **Step 0** (new), Foundation `domain-entities.md` §6.1, `business-logic-model.md` §1, Unit 5 `domain-entities.md` §3 |
+| 2 | `request()` always sends `Content-Type: application/json`, breaking multipart | **Confirmed.** `client.ts:58` sets it unconditionally; a `FormData` body needs the browser to set the header so it carries the multipart boundary | **Step 9** |
+| 3 | Continue is not gated on content | **Confirmed.** `WizardShell.tsx` passes `canGoNext={step < TOTAL_STEPS}` — purely positional | **Step 12**, Unit 5 `frontend-components.md` §5 |
+
+Addition 1 is the one that would have been hardest to find later: nothing errors, nothing logs, and
+the symptom is a user reloading step 2 to find the fallback warning gone and the Move control
+missing.

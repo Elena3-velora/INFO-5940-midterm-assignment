@@ -12,7 +12,7 @@ from app.models.api import (
 )
 from app.models.export import ExportContent
 from app.models.matching import ConfirmedFact, FollowUpQuestion, MatchStatus, RequirementMatch
-from app.models.resume import ContactInfo, ItemKind, ResumeItem, Section
+from app.models.resume import ContactInfo, EntryRef, ItemKind, ResumeItem, Section
 from app.models.suggestions import (
     StyleChoice,
     Suggestion,
@@ -23,6 +23,7 @@ from app.models.suggestions import (
 __all__ = [
     "ConfirmedFact",
     "ContactInfo",
+    "EntryRef",
     "CreateSessionResponse",
     "ErrorBody",
     "ErrorEnvelope",

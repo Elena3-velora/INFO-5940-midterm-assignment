@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.models.matching import ConfirmedFact, RequirementMatch
-from app.models.resume import ContactInfo, ResumeItem
+from app.models.resume import ContactInfo, EntryRef, ResumeItem
 from app.models.suggestions import StyleChoice, Suggestion
 
 
@@ -43,6 +43,17 @@ class SessionStateResponse(BaseModel):
     stale: StaleFlags = Field(default_factory=StaleFlags)
     export_blocked: bool = False
     export_block_reasons: list[str] = Field(default_factory=list)
+
+    # Added 2026-12-16 with the team's approval (Unit 5 code-plan review). Both
+    # belong on the single read model rather than on a per-unit response: the
+    # shell stores every mutation result in one SessionStateResponse slot, and a
+    # reload goes through GET, so a field missing here is a field lost on reload.
+    #: Live headings in document order - the FR-134 "Move to" list (RI-6).
+    entries: list[EntryRef] = Field(default_factory=list)
+    #: The FR-120 fallback fired. STORED, not derived: "every item is `other`" is
+    #: also what a genuinely unstructured resume looks like, so deriving it would
+    #: show a failure notice to a user whose parse succeeded.
+    grouping_failed: bool = False
 
 
 class CreateSessionResponse(BaseModel):

@@ -39,6 +39,19 @@ class ResumeItem(BaseModel):
         return self
 
 
+class EntryRef(BaseModel):
+    """One live entry, for the FR-134 "Move to" list.
+
+    Server-computed and returned on SessionStateResponse so the browser can never
+    offer a heading the server has retired, and so a reload restores the list
+    (added 2026-12-16 at the team's instruction).
+    """
+
+    id: str
+    heading_text: str
+    section: Section
+
+
 class ContactInfo(BaseModel):
     """The user's contact block.
 

@@ -22,6 +22,7 @@ from app.log import LogEvent, log_event
 from app.models import (
     ConfirmedFact,
     ContactInfo,
+    EntryRef,
     FollowUpQuestion,
     RequirementMatch,
     ResumeItem,
@@ -67,6 +68,11 @@ class SessionState:
     style: StyleChoice | None = None
     # NFR-101: accepted on the way in, never echoed back.
     writing_sample: str | None = None
+    #: The FR-120 fallback produced the current items (Unit 5). Stored rather
+    #: than derived: an all-`other` item list is also what a genuinely
+    #: unstructured resume parses to, so deriving this would warn a user whose
+    #: parse in fact succeeded. Added 2026-12-16 with the team's approval.
+    grouping_failed: bool = False
 
     # Staleness bookkeeping. A flag is "absent" until its result is generated.
     _generated: set[str] = field(default_factory=set)
@@ -176,6 +182,18 @@ class SessionState:
 
     # --- Read model ---------------------------------------------------------
 
+    def entries(self) -> list[EntryRef]:
+        """Live headings in document order - the FR-134 "Move to" list (RI-6).
+
+        Computed here, not in the browser, so the list can never offer a heading
+        the server has retired.
+        """
+        return [
+            EntryRef(id=item.id, heading_text=item.text, section=item.section)
+            for item in self.resume_items
+            if item.kind == "heading"
+        ]
+
     def to_response(self) -> SessionStateResponse:
         return SessionStateResponse(
             session_id=self.session_id,
@@ -193,6 +211,8 @@ class SessionState:
             stale=self.stale_flags,
             export_blocked=self.export_blocked,
             export_block_reasons=self.export_block_reasons(),
+            entries=self.entries(),
+            grouping_failed=self.grouping_failed,
         )
 
 

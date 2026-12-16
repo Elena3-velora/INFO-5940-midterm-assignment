@@ -48,7 +48,7 @@ Every field has a programmatically associated label (NFR-802).
 
 | Prop | Purpose |
 |---|---|
-| `review: ParsedResumeReview` | Server state, rendered as given (P-FE-9) |
+| `session: SessionStateResponse` | Server state, rendered as given (P-FE-9). **Corrected 2026-12-16**: was a separate `ParsedResumeReview`, which would have broken `onMutate`'s single state slot and lost `entries`/`grouping_failed` on reload |
 | `onEdit(edit: ResumeItemEdit)` | One callback for all six operations |
 | `busy` | — |
 
@@ -58,7 +58,7 @@ Always rendered, unconditionally, with no threshold:
 
 > Please check that every line is correct and in the right place.
 
-When `review.grouping_failed` is true it additionally shows:
+When `session.grouping_failed` is true it additionally shows:
 
 > We could not group your resume automatically. Please check each line, or go back and submit it
 > again.
@@ -72,7 +72,7 @@ When `review.grouping_failed` is true it additionally shows:
 | Merge | `merge` | Disabled across entries — the server's 422 is the authority, this is only a hint |
 | Split | `split` | |
 | Delete | `delete` | |
-| **"Move to" select** | `move` | **New (FR-134).** Options come from `review.entries` — existing headings only. **Hidden when `review.entries` is empty**, which is every fallback case: there are no headings to move to |
+| **"Move to" select** | `move` | **New (FR-134).** Options come from `session.entries` — existing headings only. **Hidden when `session.entries` is empty**, which is every fallback case: there are no headings to move to |
 
 The Move list is populated from server state, never derived in the browser, so it can never offer a
 heading the server has retired. The moved bullet takes the destination's section (RI-4), so the
@@ -88,9 +88,40 @@ predict it. Headings render above their own bullets, using `entry_id`
 |---|---|
 | P-RPF-1 | The review notice renders on every visit to step 2, whatever the parse produced |
 | P-RPF-2 | The fallback message renders if and only if `grouping_failed` is true |
-| P-RPF-3 | The "Move to" options are exactly `review.entries`, minus the bullet's current entry |
+| P-RPF-3 | The "Move to" options are exactly `session.entries`, minus the bullet's current entry |
 | P-RPF-4 | A 422 on upload renders the server's message verbatim, never the uniform one |
 | P-RPF-5 | Every item is rendered under its own entry's heading, in server order |
 | P-RPF-6 | No contact field is ever sent to a parse or suggestion endpoint (NFR-106, UI side) |
 | P-RPF-7 | No section control renders on a bullet that has an `entry_id` (RI-4) |
-| P-RPF-8 | No "Move to" control renders when `review.entries` is empty |
+| P-RPF-8 | No "Move to" control renders when `session.entries` is empty |
+
+---
+
+## 5. The Continue gate (ADDED 2026-12-16, team's instruction)
+
+`StepFrame.canGoNext` was `step < TOTAL_STEPS` — purely positional, so a user could press Continue
+on an empty upload screen and land on a review screen with nothing to review.
+
+The check lives in **one place**, `state/reducer.ts`, so the five remaining units add their own
+rule to the same table rather than scattering guards through their components:
+
+```ts
+/** Per-step content gate. Units 2-6 add their own entries; the default is "no gate". */
+export const STEP_GATES: Record<number, (s: AppState) => boolean> = {
+  1: (s) => (s.session?.resume_items.length ?? 0) > 0,   // a resume has been submitted
+  2: (s) => (s.session?.resume_items.length ?? 0) > 0,   // at least one item to review
+}
+
+export const canAdvance = (s: AppState): boolean =>
+  (STEP_GATES[currentStep(s)] ?? (() => true))(s)
+```
+
+Step 1's gate reads `resume_items` rather than a separate "submitted" flag because the server's
+state is the only authority on whether a resume exists (P-FE-9) — and after the FR-120 fallback
+there is always at least one item, so a fallback parse correctly lets the user continue.
+
+| Property | |
+|---|---|
+| P-RPF-9 | Continue is disabled on step 1 until `resume_items` is non-empty |
+| P-RPF-10 | Continue is disabled on step 2 until `resume_items` is non-empty |
+| P-RPF-11 | A step with no gate entry is never blocked |

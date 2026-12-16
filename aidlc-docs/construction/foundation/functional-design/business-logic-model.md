@@ -49,6 +49,18 @@ blocked from exporting one they never asked for.
 
 ---
 
+### `grouping_failed` — added 2026-12-16 (team's approval, Unit 5 code-plan review)
+
+`SessionState.grouping_failed: bool = False`. Set by Unit 5 when the FR-120 fallback fires,
+cleared on every successful parse. **Stored rather than derived**: "every item is in section
+`other`" is also exactly what a genuinely unstructured resume looks like, so deriving the flag
+would show a failure notice to a user whose parse succeeded.
+
+Returned by `to_response()`, so a reload restores it. Not a staleness flag and not in
+`StaleFlags` — it describes how the current items were produced, not whether they are current.
+
+---
+
 ## 2. Session lifecycle (Question 8 = A, lazy expiry)
 
 ```
