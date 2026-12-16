@@ -21,7 +21,7 @@ from app.llm.prompts.resume import PARSE_SYSTEM, numbered_lines, parse_prompt
 from app.log import LogEvent, log_event
 from app.models.api import ResumeItemEdit
 from app.models.parsing import ParsedGrouping
-from app.models.resume import ResumeItem
+from app.models.resume import ContactInfo, ContactUpdate, ResumeItem
 from app.services.grouping import (
     SECTION_PREFIX,
     AssembledItem,
@@ -427,3 +427,52 @@ def _move(session: SessionState, edit: ResumeItemEdit) -> None:
         default=index,
     )
     items.insert(last + 1, moved)
+
+
+def replace_resume(
+    session: SessionState,
+    items: list[ResumeItem],
+    contact: ContactInfo,
+    *,
+    grouping_failed: bool = False,
+) -> None:
+    """A submission REPLACES the resume; it never appends (§5).
+
+    Retiring the old IDs first is what keeps RI-3 true: a match or suggestion
+    from Units 2 or 3 that still cites `exp1.b2` then fails FR-423 loudly rather
+    than silently resolving to a bullet from a different resume. That is the
+    whole purpose of the retired set.
+    """
+    session.retire_ids(*(item.id for item in session.resume_items))
+    session.resume_items = list(items)
+    session.contact = contact
+    session.grouping_failed = grouping_failed
+    session.mark_dependents_stale(changed="resume")
+    log_event(
+        LogEvent.resume_replaced,
+        session_id=session.session_id,
+        count=len(items),
+    )
+
+
+def save_contact(session: SessionState, update: ContactUpdate) -> None:
+    """Save the contact panel (FR-133). Marks NOTHING stale (P-RP-12).
+
+    `ContactInfo` never reaches the LLM (NFR-106), so no generated result
+    depends on it -- the same reasoning as set_current_step() (FR-905). Routing
+    this through staleness would invalidate the cover letter every time the user
+    fixed a typo in their phone number.
+
+    Export gating is unaffected: export_block_reasons() reads contact.has_name
+    live, so clearing the name blocks export immediately with no flag to keep in
+    sync (NFR-210).
+    """
+    # exclude_unset: a field the panel did not send is a field the user did not
+    # touch. Without it, saving an edited phone number would blank the name.
+    changes = update.model_dump(exclude_unset=True)
+    session.contact = session.contact.model_copy(update=changes)
+    log_event(
+        LogEvent.contact_saved,
+        session_id=session.session_id,
+        count=len(changes),
+    )

@@ -291,17 +291,34 @@ code was correct.
 
 ### Step 7 — Re-submission and contact saving
 
-- [ ] `backend/app/services/resume.py` *(modify)* — `replace_resume(session, items, contact)`,
+- [x] `backend/app/services/resume.py` *(modify)* —
+      `replace_resume(session, items, contact, *, grouping_failed=False)`,
       `save_contact(session, update)`
 
-**Tests** — `backend/tests/unit/test_resume_replace.py`
-- [ ] A second submission **replaces** items, it does not append
-- [ ] **Every old ID is retired** (P-RP-11, RI-3) — a stale citation then fails FR-423 loudly
-- [ ] `mark_dependents_stale(changed="resume")` fires
-- [ ] Only *generated* results are marked (FR-903.2)
-- [ ] **P-RP-12: saving contact changes no staleness flag**
-- [ ] Clearing the name blocks export immediately via `export_block_reasons()`, with no flag
-- [ ] A partial `ContactUpdate` leaves unset fields alone
+**Tests** — `backend/tests/unit/test_resume_replace.py` — 13 tests
+- [x] A second submission **replaces** items, it does not append
+- [x] **Every old ID is retired** (P-RP-11, RI-3) — a stale citation then fails FR-423 loudly
+- [x] `mark_dependents_stale(changed="resume")` fires
+- [x] Only *generated* results are marked (FR-903.2)
+- [x] **P-RP-12: saving contact changes no staleness flag** — as a property over every
+      combination of contact fields, not just one
+- [x] Clearing the name blocks export immediately via `export_block_reasons()`, with no flag
+- [x] A partial `ContactUpdate` leaves unset fields alone, and an explicit `None` *does* clear —
+      unset and explicitly-null are different, or a user could never clear their own email
+- [x] `grouping_failed` is recorded on submission and cleared by the next one
+- [x] The contact block is replaced on re-submission, and `links` are replaced rather than merged
+
+**`replace_resume` takes `grouping_failed`.** Addition 1 of the code-plan approval put the flag on
+the session; the value is decided by `parse_resume` and committed by `replace_resume`, so it
+belongs in the same call rather than in a separate assignment the route could forget.
+
+**`save_contact` uses `exclude_unset=True`.** A field the panel did not send is a field the user
+did not touch; without it, saving an edited phone number would blank the name. An explicitly-sent
+`None` still clears, which is the distinction `exclude_unset` preserves and `exclude_none` would
+have destroyed.
+
+**One test-side error of mine**: `SessionState.stale_flags` is a property returning `StaleFlags`,
+not a callable returning a dict. Same class of mistake as Step 6's `retired_ids`.
 
 *Covers*: FR-133, FR-903, business-logic-model.md §5.
 

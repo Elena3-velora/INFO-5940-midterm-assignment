@@ -2092,3 +2092,17 @@ approves.
 2. **One test-side error of mine**: `SessionState.retired_ids` is a property and I called it. The code under test was correct.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 7 complete
+**Timestamp**: 2026-12-16T19:53:43Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 7 (re-submission and contact saving) complete. `replace_resume()` retires every old ID before installing the new items; `save_contact()` marks nothing stale. 13 new tests. **625 backend tests pass** (+13 since Step 6), ruff and mypy clean."
+**Context**: Step 7 of 14. Two decisions and one error of mine:
+
+1. **`replace_resume` takes `grouping_failed`.** Addition 1 of the code-plan approval put the flag on the session; its value is decided by `parse_resume` and committed by `replace_resume`, so it belongs in that same call rather than in a separate assignment a route could forget.
+
+2. **`save_contact` uses `exclude_unset=True`, not `exclude_none`.** A field the panel did not send is a field the user did not touch — without this, saving an edited phone number would blank the name. But an explicitly-sent `None` still clears the field, because a user clearing their own email box must be able to. `exclude_none` would have made that impossible. Both behaviours are tested.
+
+3. **One test-side error of mine**: `SessionState.stale_flags` is a property returning a `StaleFlags` model, not a callable returning a dict — the same class of mistake as Step 6's `retired_ids`. The code under test was correct both times. Worth noting the pattern: I am writing tests against a remembered API shape rather than the one in `store.py`.
+
+---
