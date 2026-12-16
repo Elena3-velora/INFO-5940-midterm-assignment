@@ -206,8 +206,10 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
       re-validated, 6 SDK/model claims verified against primary sources). At the gate the team
       **adopted NFR-309** (server-side refusal fallback) and directed that all nine new NFRs be
       added to `requirements.md` §6.
-- [ ] NFR Design — **IN PROGRESS, EXECUTE ONCE** (covers all six units; patterns stated as a
-      binding contract inherited by Units 2 to 6)
+- [x] NFR Design — **COMPLETE 2026-12-16T17:48:00Z**, awaiting approval (executed once for all
+      six units; 10 patterns, P5 per-session mutation lock and P6 commit-after-success new in this
+      stage; 7 logical components, C2 session dependency and C7 `log_event()` new; 7 new
+      properties; 9-item inherited-constraints checklist binding Units 2 to 6)
 - [ ] Infrastructure Design — **SKIP** (no cloud/infra; local-only per
       technical-environment.md)
 - [ ] Code Generation — EXECUTE (Part 1 Planning, Part 2 Generation)
@@ -229,7 +231,26 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: **NFR Design for Unit 1** — executed once, covering all six units.
+**Current resume point**: **NFR Design for Unit 1 is COMPLETE** and awaiting approval (2-option
+completion message presented 2026-12-16T17:48:00Z). Next stage on approval: **Code Generation for
+Unit 1** (Part 1 Planning, Part 2 Generation).
+
+**Open prompt at the NFR Design approval gate (Standing Rule 1)**: the per-session mutation lock
+and the new `SESSION_BUSY` 409 are externally observable API behaviour, and the team's direction
+one stage ago was that "requirements match what we build". **Recommended: add NFR-310
+(concurrency control) to `requirements.md` §6.3.** Not applied — awaiting the team's decision.
+`stories.md` is **not** impacted; US-FOUNDATION-04's uniform-message guarantee concerns
+`LLM_UNAVAILABLE` (502), a different condition. Story count remains 24.
+
+NFR Design artifacts: `construction/foundation/nfr-design/nfr-design-patterns.md` and
+`logical-components.md`. Q1 was asked on a **false premise** — session ID generation was already
+settled by FR-101, NFR-204, X-5 and tech-env §8; the team caught it and the plan is corrected in
+place. Q2 = A with three additions (distinct `SESSION_BUSY` code, lock always released, commit
+after success with no `await` mid-write). Also applied: two backend run commands in
+`technical-environment.md` §4 (demo omits `--reload`), `README.md` §3.1, `SessionBusyError` in
+`business-logic-model.md` §6, and `ErrorBanner` 409 branching in `frontend-components.md`.
+
+*(Superseded resume note)* NFR Design for Unit 1 — executed once, covering all six units.
 NFR Requirements was **APPROVED 2026-12-16T17:39:19Z**; Functional Design was **APPROVED
 2026-12-16T17:07:53Z**.
 
