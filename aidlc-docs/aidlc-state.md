@@ -231,7 +231,13 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
-**UNIT 1 (FOUNDATION) IS COMPLETE.** The contracts five other units build against are frozen:
+**UNIT 1 (FOUNDATION) IS COMPLETE AND APPROVED 2026-12-16T18:58:12Z**, after a team code review
+that found 6 defects, a full comparison against `component-methods.md` that found 3 more, and 4
+stale-document differences. All resolved; **485 tests pass (429 backend + 56 frontend), 0
+failures**; ruff, mypy, eslint and tsc clean; coverage 98%. ESLint was never installed before the
+review, so NFR-503's frontend half had reported nothing for the whole of code generation.
+
+The contracts five other units build against are frozen:
 `SessionState`/`SessionStore`, the Pydantic model set, `LLMClient.structured()`/`FakeLLMClient`,
 `wrap_untrusted()`, `verification/`, `services/shared.py`, the `StorywellError` hierarchy and the
 error envelope, and `log_event()`. The 9-item inherited-constraints checklist in

@@ -368,11 +368,16 @@ regression tests (`test_contact_extraction.py`).
 |---|---|---|
 | `name = "EDUCATION"`, that line deleted | The name was "the first line with no contact field and no digits". The header line had digits, so it was skipped, and the first clean line left was the section heading | The name is the first *unconsumed segment* of that same line — `Alex Chen` — and `EDUCATION` is excluded twice over: it is a heading word and it ends the window |
 
-**Recorded open item** (team's direction, 2026-12-16): `execution-plan.md` describes Unit 5's
-parsing as an LLM call, while `component-methods.md` declares `parse_resume(content, source)`
-with no `llm` parameter. One is wrong. It is **not blocking for Foundation** — contact extraction
-precedes that call and is deterministic either way — and the team asked to settle it in the
-Resume Pipeline Functional Design.
+**Open item — CLOSED 2026-12-16** (team's decision, Unit 1 code review). `execution-plan.md`
+described Unit 5's parsing as an LLM call while `component-methods.md` declared
+`parse_resume(content, source)` with no `llm` parameter. The execution plan was right: parsing
+**is** an LLM call, and the signature was the stale side. `component-methods.md` now declares
+`parse_resume(session, text, *, llm)` plus a deterministic `extract_text()` that precedes it.
+
+Nothing in Foundation changes. `extract_contact_block()` was always deterministic and always ran
+before parsing, so NFR-106 held either way — which is why this was recorded rather than treated as
+blocking. The team's three verification rules for the LLM's grouping (text copied verbatim, no
+line lost, unplaceable lines kept under "other") are Unit 5's to implement.
 
 ### `create_confirmed_fact(session, question, answer) -> ConfirmedFact` (FR-320, FR-330)
 

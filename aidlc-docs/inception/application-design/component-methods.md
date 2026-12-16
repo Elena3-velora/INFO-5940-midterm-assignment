@@ -204,15 +204,40 @@ def validate_upload(filename: str, content: bytes) -> None:
     """Raises UploadRejected on bad extension/signature/size/page-count/likely-scanned-PDF
     (FR-111-114)."""
 
-def parse_resume(content: bytes | str, source: Literal["pdf", "docx", "text"]) -> list[ResumeItem]:
-    """FR-120. Operates on the text REMAINING after Foundation's extract_contact_block()
-    (FR-132), so no contact detail can reach a prompt (NFR-106). Items now carry entry_id
-    and kind (requirements.md §7.3).
+def extract_text(content: bytes | str, source: Literal["pdf", "docx", "text"]) -> str:
+    """Deterministic text extraction: pdfplumber, python-docx, or the string as given.
+    No LLM. Its output is what extract_contact_block() then runs on."""
 
-    OPEN ITEM, deferred to Resume Pipeline Functional Design at the team's direction
-    (2026-12-16): execution-plan.md describes this parsing as an LLM call, but this signature
-    has no `llm` parameter. One of the two is wrong. Not blocking for Foundation — contact
-    extraction is deterministic and precedes the call either way.
+async def parse_resume(
+    session: SessionState, text: str, *, llm: SupportsStructured
+) -> list[ResumeItem]:
+    """FR-120. Group the resume's lines into entries and bullets.
+
+    RESOLVED 2026-12-16 (team's decision, Unit 1 code review): **the LLM groups, code
+    verifies.** `execution-plan.md` was right that this is an LLM call; this signature was
+    the stale side, and now carries `llm`.
+
+    Runs on the text REMAINING after Foundation's extract_contact_block() (FR-132), so no
+    contact detail can reach the prompt (NFR-106). Items carry entry_id and kind
+    (requirements.md §7.3).
+
+    Three deterministic checks on the model's output, per the team's decision, in the spirit
+    of PR-1 ("the LLM proposes, deterministic code verifies"):
+
+    1. Every item's `text` is copied VERBATIM from a line of the input. Anything the model
+       paraphrased, merged, or invented is rejected -- a parsed bullet is later cited as a
+       verification source, so a reworded one would corrupt every check downstream.
+    2. NO LINE IS LOST. Every non-empty input line appears in exactly one item.
+    3. Lines the model could not place are kept under section "other" rather than dropped.
+
+    Check 2 is the one that makes the feature safe to ship: a grouping model that quietly
+    omits a bullet produces a resume the user never notices is short. The OPEN ITEM this
+    docstring used to carry is closed.
+
+    Historical note, kept so the resolution has its question attached: the open item read
+    "execution-plan.md describes this parsing as an LLM call, but this signature has no `llm`
+    parameter. One of the two is wrong. Not blocking for Foundation -- contact extraction is
+    deterministic and precedes the call either way."
     """
 
 def apply_corrections(

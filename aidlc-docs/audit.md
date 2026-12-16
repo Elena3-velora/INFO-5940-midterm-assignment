@@ -1739,3 +1739,46 @@ body). That defect was introduced and removed within the same change.
 `.env.example` with an empty value is committed.
 
 ---
+
+## Unit 1 Approval + Unit 5 Functional Design (Part 1)
+**Timestamp**: 2026-12-16T18:58:12Z
+**User Input**: (the Change Request entry at 2026-12-16T18:40:13Z — complete raw input logged there — closed with: "If everything passes and no other difference remains, we approve Unit 1. Then start Unit 5 (Resume Pipeline) Functional Design. Our decision on the open item: parse_resume() uses an LLM call to group lines into entries, after the contact block is removed. Code must check that every item's text is copied from the resume and that no line is lost. Lines that cannot be placed are kept under \"other\". Update component-methods.md to match.")
+**AI Response**: "Everything passes (485 tests, 0 failures; ruff, mypy, eslint, tsc clean) and no difference remains, so Unit 1 is approved under the team's stated condition. Unit 5 open item closed per their decision and applied to component-methods.md. Unit 5 Functional Design Part 1 plan created with 6 questions."
+**Context**: Construction — Unit 1 Code Generation APPROVED; Unit 5 Functional Design Part 1 started.
+
+### Unit 1 approval
+
+Approved on the team's own condition. Final measured state: **485 tests pass (429 backend + 56
+frontend), 0 failures**; `ruff check`, `ruff format --check`, `mypy app`, `eslint src` and
+`tsc --noEmit` all clean; coverage 98% against an 80% floor. 10 defects found and fixed in total
+(4 during generation, 6 reported by the team), plus 3 found by the full `component-methods.md`
+comparison and 4 stale-document differences resolved.
+
+### Unit 5 open item — CLOSED
+
+`parse_resume()` **is** an LLM call. `execution-plan.md` was right; the `component-methods.md`
+signature was the stale side. Now declared as `parse_resume(session, text, *, llm)` with a
+deterministic `extract_text()` before it, and the team's three verification rules recorded:
+text copied verbatim, no line lost, unplaceable lines under `other`. Closed in
+`component-methods.md`, `business-logic-model.md` §5 and `code-summary.md` §5.
+
+### Unit 5 Functional Design — Part 1
+
+Plan at `aidlc-docs/construction/plans/resume-pipeline-functional-design-plan.md`. 14 decisions
+recorded as already settled, with sources, so none is re-opened. 6 questions asked, each with a
+recommendation per Standing Rule 4:
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | What the LLM returns from the parse call | A — line indices, so verbatim copying is structurally impossible to violate |
+| Q2 | What happens when parsing fails | C — one retry, then a deterministic line-per-item fallback, clearly signposted |
+| Q3 | Entry and item ID shape | A — section-based prefixes (`exp1.b3`), readable in downstream failure messages |
+| Q4 | Can a bullet move between entries | A — Foundation's own 422 message already promises it, and Q2's fallback needs it |
+| Q5 | Who assigns the section label | A — the model, constrained by the output schema's enum |
+| Q6 | Is a thin parse a failure | C — no special case, but warn on the review screen |
+
+**Q4 = A would change `requirements.md` and `stories.md`** (a new FR, FR-130 amended, a new
+US-RESUME-02 acceptance criterion). Per Standing Rule 1 the impact is stated in plan §6 and **no
+document has been changed**.
+
+---

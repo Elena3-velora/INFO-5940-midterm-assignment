@@ -253,7 +253,10 @@ FR-808, FR-901, FR-902, FR-903, FR-903.1, FR-903.2, FR-904, **FR-905**.
 4. **`uv` was not installed on the machine used for generation** and was installed via `pip
    install --user uv` to run the documented commands. Nothing in the committed project depends on
    how `uv` got there.
-5. **Unit 5 open item**: `execution-plan.md` describes resume parsing as an LLM call, but
-   `component-methods.md` declares `parse_resume(content, source)` with no `llm` parameter. Settled
-   at Unit 5's Functional Design. If parsing does become an LLM call, it is a mutating flow and is
-   bound by P5 and P6 like any other.
+5. **Unit 5 open item — CLOSED 2026-12-16** by the team's decision at this review:
+   `parse_resume()` **is** an LLM call. `execution-plan.md` was right and the
+   `component-methods.md` signature was the stale side; it now reads
+   `parse_resume(session, text, *, llm)` with a deterministic `extract_text()` before it, and
+   three deterministic checks on the model's output (text copied verbatim, no line lost,
+   unplaceable lines kept under "other"). Parsing is a mutating flow, so it is bound by P5 and
+   P6 like any other. Nothing in Foundation changes.
