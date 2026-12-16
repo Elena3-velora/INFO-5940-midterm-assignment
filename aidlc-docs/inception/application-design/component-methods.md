@@ -112,11 +112,20 @@ def find_unsupported_numbers(proposed: str, sources: list[str]) -> list[str]: ..
 def max_level(text: str) -> int: ...
 def find_verb_inflation(proposed: str, sources: list[str]) -> list[str]: ...
 
+# NEW 2026-12-16 (Unit 3 FD decision 4, FR-424). In the shared package so Unit 4 can reuse it.
+# app/verification/terms.py
+def extract_jd_terms(jd_text: str, requirements: list[str]) -> frozenset[str]: ...
+def find_unsupported_terms(
+    proposed: str, sources: list[str], jd_terms: frozenset[str]
+) -> list[str]: ...
+
 # app/verification/suggestions.py
+# CHANGED 2026-12-16 (Unit 3 FD): `jd_terms` added, keyword-only and REQUIRED. A default of
+# frozenset() would let a caller forget it and the term check would silently never run.
 def verify_suggestion(
-    proposed: str, source_ids: list[str], known: dict[str, str]
+    proposed: str, source_ids: list[str], known: dict[str, str], *, jd_terms: frozenset[str]
 ) -> list[str]:
-    """Returns flags; empty list means the suggestion passed (FR-420-423)."""
+    """Returns flags; empty list means the suggestion passed (FR-420-424)."""
 ```
 
 Everything is re-exported from `app.verification`, so a caller writes
@@ -195,9 +204,7 @@ def build_final_resume_content(session: SessionState) -> list[ResumeItem]:
 def extract_contact_block(raw_text: str) -> tuple[ContactInfo, str]:
     """FR-132."""
 
-def get_style_context(session: SessionState) -> tuple[StyleChoice, str | None]:
-    """Returns (style, writing_sample) for prompt construction (FR-601-604); used by
-    Suggestions & Verification and Cover Letter."""
+# REMOVED 2026-12-16: get_style_context() -- writing style cut with FR-601 to FR-604.
 ```
 
 ---
@@ -366,16 +373,17 @@ def record_answer(
 # Without `facts`, no FR-320 follow-up answer could ever be cited as a source, even though
 # FR-330 adds fact IDs to source_ids. The old `list[Suggestion]` return also contradicted this
 # function's own docstring, which already promised the withheld count (FR-430).
-async def generate_suggestions(
-    llm: LLMClient, items: list[ResumeItem], matches: list[RequirementMatch],
-    facts: list[ConfirmedFact], style: StyleChoice, writing_sample: str | None
-) -> SuggestionBatch:
+# CHANGED AGAIN 2026-12-16 (Unit 3 FD): takes the session. It needs items, matches, facts,
+# jd_text and requirements (FR-424 terms) and must allocate and retire IDs (FR-440), so five
+# parameters became one -- the same change Unit 2 made to generate_follow_up_questions().
+# `style` and `writing_sample` removed with FR-601 to FR-604.
+async def generate_suggestions(llm: LLMClient, session: SessionState) -> SuggestionBatch:
     """FR-401, FR-410-411. Targets kind="bullet" items ONLY — headings are never rewritten
     (FR-410 as amended), though a heading may be cited as a source. Calls
     verification/suggestions.py's verify_suggestion() on every candidate internally (Q4);
     drops invalid_source_ids candidates (FR-430). Returns
-    SuggestionBatch(suggestions, withheld_count). Caller must have called
-    session.require_fresh("matches") first (Q7)."""
+    SuggestionBatch(suggestions, withheld_count) and commits it to the session after the
+    await (P6). Caller must have called session.require_fresh("matches") first (Q7)."""
 
 def decide_suggestion(
     session: SessionState, suggestion_id: str, decision: Literal["accept", "reject", "edit"],
@@ -383,8 +391,10 @@ def decide_suggestion(
 ) -> Suggestion:
     """FR-440-441, FR-412."""
 
-async def confirm_flagged_suggestion_fact(
-    llm: LLMClient, session: SessionState, suggestion_id: str, supporting_detail: str
+# CHANGED 2026-12-16 (Unit 3 FD): `llm` removed and now synchronous. Re-verification is
+# deterministic (FR-331, FR-332); nothing here calls the model.
+def confirm_flagged_suggestion_fact(
+    session: SessionState, suggestion_id: str, supporting_detail: str
 ) -> Suggestion:
     """FR-330-333. Calls services/shared.py's create_confirmed_fact(), adds the new fact's id
     to the suggestion's source_ids, then re-runs verify_suggestion() on only that suggestion
@@ -406,8 +416,8 @@ FR-505; neither the module nor `app/api/reordering.py` is created.
 async def draft_cover_letter(
     llm: LLMClient, session: SessionState, company: str | None, role_title: str | None
 ) -> str:
-    """FR-701-706. Calls services/shared.py's build_final_resume_content() and
-    get_style_context(); never infers company/role_title if not supplied (FR-703); generic
+    """FR-701-706. Calls services/shared.py's build_final_resume_content() (get_style_context()
+    was removed with FR-601 to FR-604, 2026-12-16); never infers company/role_title if not supplied (FR-703); generic
     opening fallback if absent (FR-704).
 
     CHANGED 2026-12-16 (Foundation FD CQ2): returns the letter BODY only. ContactInfo is never

@@ -42,7 +42,7 @@ the next unit in the build order.
 ### Foundation Unit Services
 - **`services/shared.py`** — the cross-slice shared logic named in Q3: confirmed-fact
   creation (used by two different slices' endpoints), final-resume-content assembly (used by
-  two different slices), and style/writing-sample access (used by two different slices). This
+  two different slices). *(Style/writing-sample access was a third, cut 2026-12-16.)* This
   module has no endpoint of its own; it exists purely to be called by other slices' services,
   which is why it lives in the Foundation unit rather than being owned by whichever slice
   happens to need it most.
@@ -76,7 +76,7 @@ the next unit in the build order.
 
 ### Cover Letter Service
 - **`services/cover_letter.py`** is a thin orchestrator by design: almost everything it needs
-  (final resume content, style context) comes from `services/shared.py`. Its own logic is
+  (final resume content) comes from `services/shared.py`. Its own logic is
   narrow — the company/role-title "never infer" rule (FR-703) and the generic-opening fallback
   (FR-704).
 

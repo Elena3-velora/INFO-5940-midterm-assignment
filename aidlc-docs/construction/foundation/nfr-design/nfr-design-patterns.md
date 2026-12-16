@@ -211,7 +211,7 @@ difference between a lock that protects writers and a design that is also safe t
 ### P7 — Untrusted-input envelope
 
 `wrap_untrusted(tag, text)` wraps every untrusted block — `resume`, `job_description`,
-`writing_sample` — in its own XML tag (NFR-206). The helper stays in Foundation (Functional
+`requirements`, `confirmed_facts` (`writing_sample` removed 2026-12-16) — in its own XML tag (NFR-206). The helper stays in Foundation (Functional
 Design Q11) so all five other units call one implementation. Size limits are enforced **before**
 wrapping, per Cross-Unit Constraint 2.
 

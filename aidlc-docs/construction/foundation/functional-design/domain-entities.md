@@ -26,7 +26,6 @@ flowchart TD
     Match["RequirementMatch - requirement, status, evidence_ids"]
     Sugg["Suggestion - id, original_id, source_ids, flags, status"]
     Batch["SuggestionBatch - suggestions, withheld_count"]
-    Style["StyleChoice - natural, professional, keep_my_voice"]
     State["SessionState - holds all of the above"]
 
     State --> Contact
@@ -51,7 +50,7 @@ flowchart TD
 
 ```
 SessionState holds every other entity: ContactInfo (one), ResumeItem (many), ConfirmedFact
-(many), RequirementMatch (many), SuggestionBatch (one), StyleChoice (one).
+(many), RequirementMatch (many), SuggestionBatch (one). *(StyleChoice removed 2026-12-16 with FR-601 to FR-604 (writing style cut).)*
 
 A resume entry is a GROUPING KEY, not a type. ResumeItem.entry_id carries it.
 
@@ -191,10 +190,7 @@ class RequirementMatch(BaseModel):
     status: Literal["found", "needs_confirmation", "not_found"]
     evidence_ids: list[str]
 
-class StyleChoice(StrEnum):
-    natural = "natural"
-    professional = "professional"
-    keep_my_voice = "keep_my_voice"
+# StyleChoice: removed 2026-12-16 with FR-601 to FR-604 (writing style cut)
 ```
 
 `RequirementMatch.evidence_ids` follows `requirements.md` §7.1: non-empty for `found`, may be
@@ -257,7 +253,7 @@ class SessionStateResponse(BaseModel):
     suggestions: list[Suggestion]
     withheld_suggestion_count: int
     cover_letter_body: str | None
-    style: StyleChoice | None
+    # style: removed 2026-12-16 with FR-601 to FR-604 (writing style cut)
     stale: StaleFlags
     export_blocked: bool
     export_block_reasons: list[str]
@@ -272,9 +268,8 @@ class StaleFlags(BaseModel):
 render. The browser is never asked to decide whether export is permitted — FR-904 and FR-133
 are safety properties, and NFR-210 puts safety properties on the server.
 
-`writing_sample` is deliberately **absent** from this response. It is accepted on the way in and
-never echoed back; there is no feature that needs to re-display it, and not returning it keeps
-one more piece of personal text out of the browser.
+*(`writing_sample` was deliberately absent from this response. Both it and `style` were
+removed 2026-12-16 with FR-601 to FR-604 (writing style cut).)*
 
 ---
 

@@ -6,7 +6,6 @@ export type Section = 'education' | 'experience' | 'project' | 'skills' | 'other
 export type ItemKind = 'heading' | 'bullet'
 export type MatchStatus = 'found' | 'needs_confirmation' | 'not_found'
 export type SuggestionStatus = 'pending' | 'accepted' | 'rejected' | 'edited'
-export type StyleChoice = 'natural' | 'professional' | 'keep_my_voice'
 
 export interface ResumeItem {
   id: string
@@ -129,8 +128,6 @@ export interface StaleFlags {
   cover_letter: boolean
 }
 
-// Note: no `writing_sample`. It is accepted on the way in and never echoed back
-// (NFR-101).
 export interface SessionStateResponse {
   session_id: string
   current_step: number
@@ -145,7 +142,6 @@ export interface SessionStateResponse {
   suggestions: Suggestion[]
   withheld_suggestion_count: number
   cover_letter_body: string | null
-  style: StyleChoice | null
   stale: StaleFlags
   export_blocked: boolean
   export_block_reasons: string[]

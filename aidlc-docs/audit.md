@@ -2405,3 +2405,38 @@ The comment's claim that a failed save leaves the session object unchanged was c
 **Context**: CONSTRUCTION — Unit 2 (JD & Matching) approved. Next stage: Unit 3 Functional Design, not started.
 
 ---
+
+## Unit 3 (Suggestions & Verification) — Functional Design started, with scope cut
+**Timestamp**: 2026-12-16T22:24:52Z
+**User Input**: "Using AI-DLC, continue from aidlc-docs/aidlc-state.md with Unit 3 (Suggestions & Verification) Functional Design. Follow all standing rules.
+
+First apply a scope cut: remove writing style choice (US-SUGGEST-08, FR-601 to FR-604), including StyleChoice, writing_sample and get_style_context(). All writing uses one natural, clear style. Reason: it is a Should story, time is limited, and the full flow works without it. Update requirements.md, stories.md, vision.md, README.md, the unit documents and the existing code and tests.
+
+The team has already decided:
+1. One LLM call at high effort, started by a button. For each bullet it returns the bullet ID, proposed text, source IDs and a short reason. Headings are never rewritten.
+2. Code keeps at most one suggestion per bullet, drops unknown bullets and unchanged text, and always adds the original bullet as a source. If the model gives no suggestion for an evidence bullet, show no suggestion. Update FR-410 to allow this.
+3. Add a group field set by code: "jd" if the bullet is evidence for a requirement, otherwise "wording" (FR-411).
+4. Add a deterministic check, unsupported_term: a tool or skill name that appears in the job description or requirements and in the proposed text, but in none of the cited sources, is flagged and handled like FR-431. This covers NFR-504, which the number and verb checks do not. Example: adding "AWS" when no source mentions it. Avoid flagging ordinary words that are only capitalized at the start of a sentence. Add it as a new requirement.
+5. A confirmed fact may be used only in a bullet or skills line it clearly belongs to. If a suggestion cites a fact, show "Uses your answer. Check that it belongs here."
+6. A user edit is accepted as the user's own words (FR-441) and clears the flags, but saving flagged text unchanged is rejected.
+7. "This is true, let me confirm it" adds the fact as a source and re-checks only that suggestion (FR-331, FR-332).
+8. Decisions can be changed later. Any change marks only the cover letter stale. Regenerating replaces all suggestions, retires their IDs and resets decisions.
+9. Continue is allowed once generation has run, even with pending suggestions.
+
+Ask only if something is still open. Otherwise write short design documents, commit and push, then stop for our approval."
+**AI Response**: "Resumed from aidlc-state.md (Units 1, 5, 2 approved; Unit 3 Functional Design not started). Loaded functional-design.md. Read the Unit 3 definition, story map, US-SUGGEST-01..05/08, component-methods.md, requirements.md §5.3-5.6, and the built code: models/suggestions.py, verification/suggestions.py, store.py, api/facts.py, services/shared.py, prompts/__init__.py, reducer.ts STEP_GATES. Applying the scope cut first, then writing the design."
+**Context**: CONSTRUCTION — Unit 3 Functional Design, Step 1. Resiliency Baseline: skipped (opted out, rules file never loaded).
+
+---
+
+## Unit 3 (Suggestions & Verification) — Scope cut applied and Functional Design complete, approval requested
+**Timestamp**: 2026-12-16T22:34:18Z
+**User Input**: *(same message as the entry above)*
+**AI Response**: "**Scope cut (writing style) applied.** requirements.md §5.6 FR-601 to FR-604 marked CUT (IDs retired), with FR-102, FR-113, FR-401, NFR-101, NFR-206, §7.5, §10, §14 and §15 updated. stories.md: US-SUGGEST-08 cut, US-COVER-01 note updated, 24 to 23 stories (22 Must, 1 Should). Also updated: personas.md, unit-of-work.md, unit-of-work-story-map.md, components.md, component-methods.md, application-design.md, services.md, component-dependency.md, vision.md, README.md, technical-environment.md, and the Foundation and Unit 2 design documents (dated notes; plans and audit left as history). Code: StyleChoice, SessionState.style and writing_sample, SessionStateResponse.style, get_style_context(), the writing_sample tag, cap and message, and the frontend type and fixtures removed. 15 style tests removed, 1 guard test added. Gates clean: 856 backend, 183 frontend, ruff, ruff format, mypy, tsc, eslint, npm run build.
+
+**Functional Design**: 4 artifacts in construction/suggestions-verification/functional-design/ and the plan. No questions raised. The nine decisions and the approved documents settle every open item. 6 findings from the built code (F1 POST /facts re-checks no suggestion; F2 verify_suggestion cannot see JD terms; F3 the response cannot tell generated-empty from never-generated; F4 Suggestion has no group; F5 confirm is async with an unused llm; F6 LogEvent needs 3 members) and 9 design choices (D-1 to D-9) reported for approval. New requirements FR-334, FR-413, FR-424, FR-444; amended FR-330, FR-401, FR-410, FR-411, FR-431, FR-440, FR-441. Functional count unchanged at 74.
+
+**Document-change impact check (standing rule 1)**: IMPACT on both requirements.md and stories.md, all applied at the team's explicit direction in this message (the cut, FR-410, FR-411, the new term requirement) or derived directly from the nine decisions (FR-334, FR-413, FR-444, the FR-440 and FR-441 amendments, and the US-SUGGEST-01 to 05 criteria). D-1 keeps FR-330's 'existing endpoint' wording true. D-2 (the step 7 gate also needs current suggestions) is the one reading of a decision that goes beyond its words. It is presented at the approval gate for the team to confirm."
+**Context**: CONSTRUCTION — Unit 3 Functional Design complete, awaiting approval. Security Baseline: compliant (see completion message). PBT Partial: SI-1 to SI-12 with P-SG-1 to P-SG-12; PBT-02 round-trips named. Resiliency Baseline: skipped (opted out, rules file never loaded).
+
+---

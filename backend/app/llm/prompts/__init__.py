@@ -18,7 +18,6 @@ from app.errors import InvalidInputError
 UntrustedTag = Literal[
     "resume",
     "job_description",
-    "writing_sample",
     # Added 2026-12-16 for Unit 2 (correction 7). A requirement is UNTRUSTED even
     # though the model wrote it: it is job-description text that made a round trip
     # through the model and the user, who can type anything into a requirement
@@ -33,7 +32,6 @@ UntrustedTag = Literal[
 SIZE_LIMITS: Final[dict[str, int]] = {
     "resume": 20_000,
     "job_description": 15_000,
-    "writing_sample": 3_000,
     # 20 requirements x 300 chars (R7) plus separators.
     "requirements": 8_000,
     # Answers are capped at 1,000 each (A6); this bounds the whole block.
@@ -44,9 +42,6 @@ _LIMIT_MESSAGE: Final[dict[str, str]] = {
     "resume": "That resume is too long. Please shorten it to 20,000 characters or fewer.",
     "job_description": (
         "That job description is too long. Please shorten it to 15,000 characters or fewer."
-    ),
-    "writing_sample": (
-        "That writing sample is too long. Please shorten it to 3,000 characters or fewer."
     ),
     "requirements": (
         "That requirement list is too long. Please shorten it to 8,000 characters or fewer."

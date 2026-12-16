@@ -11,10 +11,9 @@ layout, each component is a module or small package.
 
 A note on two applied rules that recur below: per **Q3** of the plan, anything two or more
 slices both need is placed in the Foundation unit rather than duplicated or owned by one
-slice; this is applied not only to the two examples the plan named explicitly (confirmed-fact
-creation, final-resume-content assembly) but consistently to writing style/sample as well,
-since both the Suggestions & Verification slice (FR-604) and the Cover Letter slice need the
-same style choice. Per **Q2**, `app/verification/` is a shared package, not owned by any one
+slice; this is applied to the two examples the plan named explicitly (confirmed-fact
+creation, final-resume-content assembly). *(It was also applied to writing style/sample, which
+was cut on 2026-12-16 with FR-601 to FR-604.)* Per **Q2**, `app/verification/` is a shared package, not owned by any one
 slice.
 
 ---
@@ -27,7 +26,7 @@ it.*
 ### `app/models/` — Pydantic Data Models
 **Purpose**: The single source of truth for every structured type used across the backend.
 **Responsibilities**: Define `ResumeItem`, `ConfirmedFact`, `RequirementMatch` (with the
-2026-11-22 evidence invariant), `Suggestion`, `StyleChoice`, and the
+2026-11-22 evidence invariant), `Suggestion` (`StyleChoice` removed 2026-12-16), and the
 request/response models for every endpoint.
 **Interface**: Pure data definitions; no behavior. Imported by every other component.
 
@@ -37,8 +36,7 @@ the staleness rule from FR-903/904 (per **Q6**).
 **Responsibilities**:
 - `SessionStore`: create/get/expire sessions, keyed by `secrets.token_urlsafe(16)` (FR-101).
 - `SessionState`: the per-session data container (resume items, JD text, requirement matches,
-  confirmed facts, suggestions, cover letter draft, style choice, writing
-  sample, and `stale` flags for `matches`/`suggestions`/`cover_letter`).
+  confirmed facts, suggestions, cover letter draft, and `stale` flags for `matches`/`suggestions`/`cover_letter`).
 - `SessionState.mark_dependents_stale()`: the single place the FR-903 dependency rule is
   defined — called by the Resume Pipeline and JD & Matching slices' edit endpoints.
 - `SessionState.clear_stale(flag)`: called by each slice's own regeneration function.
@@ -77,8 +75,7 @@ slice's module.
   and by Suggestions & Verification (FR-330, confirming a flagged suggestion is true).
 - `build_final_resume_content()`: assembles the "final resume content" defined term
   (`requirements.md` §5) — used by Cover Letter (FR-701) and Export (FR-805).
-- Style/writing-sample access helpers (FR-601–604) — used by Suggestions & Verification
-  (rewrite generation) and Cover Letter (draft generation), applying the Q3 rule by extension.
+- ~~Style/writing-sample access helpers (FR-601–604)~~ *(cut 2026-12-16 with FR-601 to FR-604)*
 **Interface**: Plain functions operating on `SessionState`; imported by the three slices named
 above. This is also the named resolution of the FR-330 cross-slice dependency flagged in
 `requirements.md` §11 and `stories.md` US-SUGGEST-05 — both the JD & Matching and Suggestions
@@ -168,7 +165,7 @@ exclusions and need no code.
 
 ### `app/api/suggestions.py` *(`app/api/reordering.py` cut 2026-12-16)*
 
-### Frontend: `SuggestionsReview`, `StyleChoice` *(`ReorderReview` cut 2026-12-16)*
+### Frontend: `SuggestionsReview` *(`ReorderReview` and `StyleChoice` cut 2026-12-16)*
 
 ---
 
@@ -176,8 +173,7 @@ exclusions and need no code.
 
 ### `app/services/cover_letter.py`
 **Purpose**: Cover letter drafting (FR-701–706).
-**Responsibilities**: Call `services/shared.py`'s `build_final_resume_content()` and the
-style/writing-sample helpers; draft via the LLM; never infer company/role (FR-703); apply the
+**Responsibilities**: Call `services/shared.py`'s `build_final_resume_content()`; draft via the LLM; never infer company/role (FR-703); apply the
 generic-opening fallback (FR-704).
 
 ### `app/api/cover_letter.py`
@@ -213,7 +209,7 @@ Letter → Export.
 | Foundation | `models/`, `store.py`, `llm/client.py`, `verification/` (**2 modules**), `services/shared.py`, `main.py`/`api/__init__.py` | Wizard shell |
 | Resume Pipeline | `services/resume.py`, `api/resume.py` | `ResumeUpload`, `ParsedResumeReview` |
 | JD & Matching | `services/matching.py`, `services/follow_up.py`, `api/requirements.py`, `api/facts.py` | `JDInput`, `RequirementListReview`, `RequirementChecklist`, `FollowUpQuestions` |
-| Suggestions & Verification | `services/suggestions.py`, `api/suggestions.py` | `SuggestionsReview`, `StyleChoice` |
+| Suggestions & Verification | `services/suggestions.py`, `api/suggestions.py` | `SuggestionsReview` |
 | Cover Letter | `services/cover_letter.py`, `api/cover_letter.py` | `CoverLetterDraft` |
 | Export | `services/export.py`, `api/export.py` | `ExportStep` |
 

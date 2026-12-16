@@ -32,7 +32,7 @@ module grouping** for development purposes, not an independently deployable serv
 including the FR-903/904 staleness methods), `app/llm/client.py` (`LLMClient`,
 `FakeLLMClient`), `app/verification/` (**2 shared check modules — `suggestions.py`,
 `matching.py`**; `reordering.py` cut 2026-12-16), `app/services/shared.py` (confirmed-fact creation,
-final-resume-content assembly, style/writing-sample context), `app/main.py`/API contract,
+final-resume-content assembly; style context cut 2026-12-16), `app/main.py`/API contract,
 and the frontend wizard shell.
 
 **Stories covered** (4, all Must — see `component-dependency.md`'s coupling rule and
@@ -88,14 +88,16 @@ via `verification/matching.py`).
 covers both the matching and truthfulness-enforcement core of the product).
 
 **Responsibilities** (**as amended 2026-12-16**): `app/services/suggestions.py`,
-`app/api/suggestions.py`, `SuggestionsReview`, `StyleChoice`.
-*Cut 2026-12-16*: `app/services/reordering.py`, `app/api/reordering.py`, `ReorderReview`.
+`app/api/suggestions.py`, `app/verification/terms.py` (FR-424), `SuggestionsReview`.
+*Cut 2026-12-16*: `app/services/reordering.py`, `app/api/reordering.py`, `ReorderReview`; then the
+`StyleChoice` screen with FR-601 to FR-604.
 
-**Stories covered** (**6**): US-SUGGEST-01 through US-SUGGEST-05 and US-SUGGEST-08 — 4 Must
-(01–04), 2 Should (05, 08). US-SUGGEST-06 and US-SUGGEST-07 were cut 2026-12-16.
+**Stories covered** (**5**): US-SUGGEST-01 through US-SUGGEST-05 — 4 Must (01–04), 1 Should (05).
+US-SUGGEST-06, US-SUGGEST-07 and US-SUGGEST-08 were cut 2026-12-16.
 
 **Definition of done** (**the MoSCoW mitigation below has now been executed**):
-- **Required**: the 4 Must stories (01–04) and the 2 Should stories (05, 08) pass. This is the
+- **Required**: the 4 Must stories (01–04) and the Should story 05 pass. (08 was cut 2026-12-16,
+  a second use of the same mitigation, applied to a Should story.) This is the
   unit's full scope as of 2026-12-16.
 - **Executed mitigation**: the tiered definition of done originally marked the 2 Could stories
   (06, 07 — bullet reordering) as the **first to cut** if the build window proved tight. On

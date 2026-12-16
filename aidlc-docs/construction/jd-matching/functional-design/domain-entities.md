@@ -109,7 +109,7 @@ satisfied without extending the set:
 
 ```python
 UntrustedTag = Literal[
-    "resume", "job_description", "writing_sample",
+    "resume", "job_description",  # "writing_sample" removed 2026-12-16 (FR-603 cut)
     "requirements",      # NEW
     "confirmed_facts",   # NEW
 ]

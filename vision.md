@@ -49,10 +49,9 @@ At maturity, the product could include these areas. This section is aspirational
 | Resume input | Upload a PDF (text based only) or DOCX file, or paste plain text | Users need a way to give us their real experience |
 | JD input | Paste the job description as text | Tailoring is not possible without the target job |
 | JD requirement check | List each requirement from the JD and label it "found", "needs confirmation", or "not found", with the matching resume evidence | Shows the user where they match and where the gaps are, instead of a single match score |
-| Rewrite suggestions | Line by line suggestions shown next to the original line, with the source of each change. Before a suggestion is shown, our own code checks that its sources exist and that it adds no new numbers or inflated verbs | This is the main value of the product, and the checks make sure it follows our truthfulness rule |
+| Rewrite suggestions | Line by line suggestions shown next to the original line, with the source of each change, all written in one natural, clear style. Before a suggestion is shown, our own code checks that its sources exist and that it adds no new numbers, inflated verbs, or tools and skills that no source mentions | This is the main value of the product, and the checks make sure it follows our truthfulness rule |
 | Accept, reject, or edit | The user accepts, rejects, or edits each suggestion one by one | Keeps the user in control of their own resume |
 | Follow up questions | When the JD asks for something the resume does not show, the assistant asks the user before using it. Unconfirmed information is never added | This is how we enforce the truthfulness rule. The LLM judges which requirements lack evidence and need a question, and the user's answers become confirmed facts that later steps can use |
-| Writing style choice | The user picks a style: natural and clear, professional, or keep my voice. For keep my voice, the user can paste a short writing sample (up to 3,000 characters) | Different users and jobs need different tones, and a sample helps the output sound like the user |
 | Cover letter draft | A cover letter draft built only from accepted resume content and confirmed facts, which the user can edit | A cover letter is usually needed with the resume for the same JD, so it reuses the same confirmed facts |
 | Export | Export the confirmed resume content and cover letter as DOCX or PDF | Users need a file they can actually submit |
 
@@ -85,6 +84,7 @@ At maturity, the product could include these areas. This section is aspirational
 | User accounts and saved history | Not needed to tailor one application. Avoids storing personal data | Future |
 | Keeping the original resume layout | Hard to do reliably. We export with one fixed template | Future |
 | Suggesting a new order for bullets within an entry | Cut from the MVP on 2026-12-16 to fit the build window. Rewrite suggestions deliver the core value; reordering was the lowest-priority feature and was deliberately kept outside the truthfulness verification path, so removing it costs nothing on Rule 1 | Future |
+| Choosing a writing style, or pasting a writing sample to keep my voice | Cut from the MVP on 2026-12-16. It was a Should feature, time is limited, and the full flow works without it. All writing uses one natural, clear style | Future |
 
 ## 8. Risks and Open Questions
 
@@ -96,7 +96,7 @@ At maturity, the product could include these areas. This section is aspirational
 | Resumes contain personal information | Privacy concern | Keep resume text in memory only and clear it when the session ends. Never write it to disk or logs. Tell users their text is sent to the Anthropic API. Keep the API key out of the repository |
 | PDF text extraction is messy | Bad input leads to bad suggestions | Support text based PDFs only (up to 5 MB and 4 pages). If almost no text is found, ask the user to paste their resume instead |
 | API cost | Running a large model on every request could get expensive | Switch to a smaller Claude model with one config change if our budget gets tight |
-| Output sounds generic or AI written | Users will not trust or use it | Style options, specific wording rules, and user review of every change |
+| Output sounds generic or AI written | Users will not trust or use it | One natural, clear style, specific wording rules, and user review of every change |
 
 ### Open questions
 

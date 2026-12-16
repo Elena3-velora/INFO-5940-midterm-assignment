@@ -17,7 +17,6 @@ const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse
     suggestions: [],
     withheld_suggestion_count: 0,
     cover_letter_body: null,
-    style: null,
     stale: { matches: false, suggestions: false, cover_letter: false },
     export_blocked: true,
     export_block_reasons: [],

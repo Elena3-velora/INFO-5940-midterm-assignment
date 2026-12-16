@@ -28,7 +28,6 @@ from app.models import (
     ResumeItem,
     SessionStateResponse,
     StaleFlags,
-    StyleChoice,
     Suggestion,
 )
 
@@ -65,9 +64,6 @@ class SessionState:
     suggestions: list[Suggestion] = field(default_factory=list)
     withheld_suggestion_count: int = 0
     cover_letter_body: str | None = None
-    style: StyleChoice | None = None
-    # NFR-101: accepted on the way in, never echoed back.
-    writing_sample: str | None = None
     #: The FR-120 fallback produced the current items (Unit 5). Stored rather
     #: than derived: an all-`other` item list is also what a genuinely
     #: unstructured resume parses to, so deriving this would warn a user whose
@@ -224,7 +220,6 @@ class SessionState:
             suggestions=list(self.suggestions),
             withheld_suggestion_count=self.withheld_suggestion_count,
             cover_letter_body=self.cover_letter_body,
-            style=self.style,
             stale=self.stale_flags,
             export_blocked=self.export_blocked,
             export_block_reasons=self.export_block_reasons(),

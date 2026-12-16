@@ -425,7 +425,7 @@ used to exist" — which is also what keeps X-1 from leaking session history.
 | V-4 | `print()` is prohibited for diagnostics | NFR-103 |
 | V-5 | Uploads are read into `BytesIO` and never written to disk or temp files | FR-115, NFR-102 |
 | V-6 | `sessionStorage` holds the session ID and nothing else | Q9 + team |
-| V-7 | The writing sample is returned to prompts only for `keep_my_voice`, and never echoed in any response | FR-601–604 |
+| ~~V-7~~ | *Writing sample rule — removed 2026-12-16 with FR-601 to FR-604 (writing style cut)* | — |
 
 V-1 is enforced **by order of operations**, not by review: `extract_contact_block()` runs before
 any text reaches the LLM, `ContactInfo` is not a parameter of any function in `app/llm/`, and

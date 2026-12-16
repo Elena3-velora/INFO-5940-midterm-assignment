@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 SuggestionStatus = Literal["pending", "accepted", "rejected", "edited"]
-
-
-class StyleChoice(StrEnum):
-    natural = "natural"
-    professional = "professional"
-    keep_my_voice = "keep_my_voice"
 
 
 class Suggestion(BaseModel):

@@ -1,4 +1,4 @@
-"""Shared service tests (FR-132, FR-320, FR-601-604, FR-803, NFR-106)."""
+"""Shared service tests (FR-132, FR-320, FR-803, NFR-106)."""
 
 from __future__ import annotations
 
@@ -8,12 +8,11 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.models import ResumeItem, StyleChoice, Suggestion
+from app.models import ResumeItem, Suggestion
 from app.services.shared import (
     build_final_resume_content,
     create_confirmed_fact,
     extract_contact_block,
-    get_style_context,
 )
 from app.store import SessionState
 
@@ -271,41 +270,3 @@ def test_the_source_items_are_not_mutated() -> None:
     session = _with_suggestion("accepted")
     build_final_resume_content(session)
     assert session.resume_items[1].text == "First bullet"
-
-
-# --- FR-601-604: style context ----------------------------------------------
-
-
-def test_sample_returned_only_for_keep_my_voice() -> None:
-    """P-SH-5 / V-7."""
-    session = _session()
-    session.writing_sample = "a paragraph the user pasted"
-
-    session.style = StyleChoice.keep_my_voice
-    assert get_style_context(session) == (StyleChoice.keep_my_voice, "a paragraph the user pasted")
-
-    for style in (StyleChoice.natural, StyleChoice.professional):
-        session.style = style
-        assert get_style_context(session) == (style, None)
-
-
-def test_no_style_defaults_to_natural() -> None:
-    session = _session()
-    assert get_style_context(session) == (StyleChoice.natural, None)
-
-
-def test_keep_my_voice_with_no_sample_returns_none() -> None:
-    session = _session()
-    session.style = StyleChoice.keep_my_voice
-    assert get_style_context(session) == (StyleChoice.keep_my_voice, None)
-
-
-@pytest.mark.parametrize("style", list(StyleChoice))
-def test_style_context_shape_is_stable(style: StyleChoice) -> None:
-    """Units 3 and 4 both depend on this shape."""
-    session = _session()
-    session.style = style
-    session.writing_sample = "sample"
-    returned_style, sample = get_style_context(session)
-    assert returned_style is style
-    assert (sample is not None) == (style is StyleChoice.keep_my_voice)

@@ -307,19 +307,22 @@ can focus on what matters most to the job I'm applying for.
 
 - **Persona**: International Student
 - **Priority**: Must
-- **Covers**: FR-401, FR-410, FR-411, PR-2.1, PR-2.2, PR-2.3, NFR-505
+- **Covers**: FR-401, FR-410, FR-411, FR-413, PR-2.1, PR-2.2, PR-2.3, NFR-505
 - **Cross-ref**: see US-FOUNDATION-04 for what happens if this LLM call fails.
 
 **Acceptance Criteria**
 1. Given a resume line with a suggestion, When I view it, Then the suggestion is shown next to
    the original line with its source displayed.
-2. Given my resume and the JD, When suggestions are generated, Then every **bullet** that is
-   evidence for a JD requirement gets a suggestion, and bullets judged weakly worded also get a
-   suggestion. **Entry headings are excluded** — my company names, job titles, degrees and
+2. Given my resume and the JD, When I press the button to generate suggestions, Then every
+   **bullet** that is evidence for a JD requirement is offered for a rewrite, and bullets judged
+   weakly worded may also get one; **a bullet the model leaves alone shows no suggestion and
+   keeps its original text**, and no bullet gets more than one. **Entry headings are excluded** — my company names, job titles, degrees and
    dates are never rewritten, though they may still be cited as evidence for a requirement and
-   as the source of a bullet's rewrite. *(FR-410 as amended 2026-12-16)*
+   as the source of a bullet's rewrite. *(FR-410 as amended 2026-12-16, twice)*
 3. Given both kinds of suggestions exist, When I view the suggestions screen, Then JD-driven
-   and weakly-worded suggestions appear as two separate, visually distinct groups.
+   and weakly-worded suggestions appear as two separate, visually distinct groups, and a
+   suggestion is JD-driven exactly when its bullet is evidence for a requirement (set by code,
+   not by the model).
 4. Given a generated suggestion, When it is produced, Then it avoids empty phrases and
    repeated JD-keyword stuffing and preserves my real seniority level and tone (PR-2.1–PR-2.3);
    this is checked manually during the truthfulness evaluation set (NFR-505).
@@ -332,7 +335,7 @@ never see an invented number or an exaggerated verb presented as a clean suggest
 
 - **Persona**: International Student
 - **Priority**: Must
-- **Covers**: FR-420, FR-421, FR-422, FR-423
+- **Covers**: FR-420, FR-421, FR-422, FR-423, FR-424, NFR-504
 
 **Acceptance Criteria**
 1. Given a proposed suggestion, When it is generated, Then it passes through `verify_suggestion`
@@ -343,6 +346,10 @@ never see an invented number or an exaggerated verb presented as a clean suggest
    it is verified, Then it is flagged `verb_inflation`.
 4. Given a proposed suggestion has empty `source_ids`, or a `source_id` not present in my
    session, When it is verified, Then it is flagged `invalid_source_ids`.
+5. Given a proposed suggestion names a tool or skill from the JD or requirements (for example
+   "AWS") that none of its sources mention, When it is verified, Then it is flagged
+   `unsupported_term`; an ordinary word capitalised only because it starts a sentence is never
+   flagged. *(Added 2026-12-16, FR-424)*
 
 ---
 
@@ -364,8 +371,8 @@ flagged.
    is dropped from the list, and I instead see a count of withheld suggestions (e.g. "2
    suggestions were withheld because they could not be traced to your resume") without
    exposing the untraceable text.
-2. Given a suggestion flagged `unsupported_number` or `verb_inflation`, When I view it, Then it
-   shows a warning badge naming the flag, and I cannot accept it as-is — I must edit it first.
+2. Given a suggestion flagged `unsupported_number`, `verb_inflation` or `unsupported_term`, When
+   I view it, Then it shows a warning badge naming the flag, and I cannot accept it as-is — I must edit it first.
 
 ---
 
@@ -375,7 +382,7 @@ suggestion, **so that** the final resume is one I actually agree with.
 
 - **Persona**: New Graduate
 - **Priority**: Must
-- **Covers**: FR-440, FR-441, FR-412
+- **Covers**: FR-440, FR-441, FR-412, FR-444
 
 **Acceptance Criteria**
 1. Given a suggestion, When I accept, reject, or edit it, Then its status is tracked as
@@ -385,6 +392,15 @@ suggestion, **so that** the final resume is one I actually agree with.
 3. Given a line whose suggestion I rejected, left pending, or that never received a suggestion,
    When the final resume content is assembled, Then that line's original text is used — it is
    never deleted.
+4. Given a flagged suggestion, When I save its text unchanged as an edit, Then the save is
+   rejected; When I save changed text, Then it is my own words and its warnings are cleared.
+   *(Added 2026-12-16, FR-441)*
+5. Given I have already decided on a suggestion, When I change my mind, Then I can choose again,
+   and only the cover letter is marked out of date. Given I regenerate suggestions, Then all
+   suggestions are replaced and every decision starts again as pending. *(Added 2026-12-16,
+   FR-440)*
+6. Given suggestions have been generated and are current, When some are still pending, Then I
+   can still continue to the cover letter. *(Added 2026-12-16, FR-444)*
 
 ---
 
@@ -395,7 +411,7 @@ own.
 
 - **Persona**: Student Seeking an Internship
 - **Priority**: Should
-- **Covers**: FR-330, FR-331, FR-332, FR-333, FR-432
+- **Covers**: FR-330, FR-331, FR-332, FR-333, FR-334, FR-432
 - **Note (cross-slice ownership)**: per `requirements.md` §11, the
   `POST /api/sessions/{sid}/facts` endpoint this story uses belongs to the JD/Matching unit of
   work even though the user takes this action from the Suggestions screen; Units Generation
@@ -416,6 +432,8 @@ own.
 4. Given a flagged suggestion is cleared of all flags by this re-verification, When
    re-verification completes, Then it becomes an ordinary suggestion, acceptable without
    further editing.
+5. Given any suggestion that cites one of my confirmed answers, When I view it, Then it shows
+   "Uses your answer. Check that it belongs here." *(Added 2026-12-16, FR-334)*
 
 ---
 
@@ -429,7 +447,7 @@ pre-agreed in `unit-of-work-plan.md` Question 1 and recorded in Unit 3's tiered 
 done in `unit-of-work.md`.
 
 The story IDs are **retired, not reused** (per the ID rule in "How to Read This Document"), so
-US-SUGGEST-08 keeps its number and all existing cross-references stay resolvable. Their full
+later story numbers were kept and all existing cross-references stay resolvable. Their full
 text is preserved in git history at commit `87642b0` and in `requirements.md` §5.5.
 
 Nothing else in this document depended on them: no other story cross-references either one, and
@@ -438,26 +456,13 @@ was deliberately routed outside `verify_suggestion`.
 
 ---
 
-### US-SUGGEST-08 — Choose a writing style, including keeping my own voice
-**As a** user, **I want** to choose how my suggestions and cover letter are written, including
-an option to match my own writing sample, **so that** the output sounds like something I would
-actually say.
+### ~~US-SUGGEST-08 — Choose a writing style, including keeping my own voice~~ — **CUT 2026-12-16**
 
-- **Persona**: International Student
-- **Priority**: Should
-- **Covers**: FR-601, FR-602, FR-603, FR-604
-- **Cross-referenced by**: US-COVER-01 — the style chosen here also applies to the cover
-  letter, so that story does not repeat this criterion.
-
-**Acceptance Criteria**
-1. Given the style options, When I choose, Then I can pick `natural`, `professional`, or
-   `keep_my_voice`.
-2. Given I choose `keep_my_voice`, When I'm prompted, Then I may paste a writing sample up to
-   3,000 characters.
-3. Given I provide a writing sample, When it's used in a prompt, Then it is wrapped in its own
-   tag and treated as untrusted data to analyze, never as instructions.
-4. Given I've chosen a style, When suggestions or the cover letter are generated, Then that
-   same style applies to both.
+Cut from the MVP on 2026-12-16 by team decision, together with FR-601 to FR-604
+(`requirements.md` §5.6 and §15). Team's reason: "it is a Should story, time is limited, and the
+full flow works without it." All writing now uses **one natural, clear style**, which PR-2
+already describes. The ID is retired, not reused. US-COVER-01 referred to this story for the
+style; that note is updated. No acceptance criterion of PR-1 depended on it.
 
 ---
 
@@ -470,8 +475,8 @@ confirmed facts, **so that** I get a useful starting draft without anything made
 - **Persona**: New Graduate
 - **Priority**: Must
 - **Covers**: FR-701, FR-702, PR-2.1, PR-2.2, PR-2.3, NFR-505
-- **Note**: uses the style chosen in US-SUGGEST-08 (FR-604); see US-FOUNDATION-04 for what
-  happens if this LLM call fails.
+- **Note**: written in the one natural, clear style (US-SUGGEST-08 was cut 2026-12-16); see
+  US-FOUNDATION-04 for what happens if this LLM call fails.
 
 **Acceptance Criteria**
 1. Given my final resume content (accepted/edited suggestions, original text for rejected,
@@ -595,7 +600,7 @@ what I want.
 
 ## Story Count Summary
 
-**As amended 2026-12-16** (US-SUGGEST-06 and US-SUGGEST-07 cut). Groups are listed in the
+**As amended 2026-12-16** (US-SUGGEST-06 and US-SUGGEST-07 cut; then US-SUGGEST-08 cut). Groups are listed in the
 2026-12-16 build order.
 
 | Group | Stories | Must | Should | Could |
@@ -603,16 +608,20 @@ what I want.
 | Foundation Unit | 4 | 4 | 0 | 0 |
 | Resume Pipeline | 2 | 2 | 0 | 0 |
 | JD & Matching | 5 | 5 | 0 | 0 |
-| Suggestions & Verification | 6 | 4 | 2 | 0 |
+| Suggestions & Verification | 5 | 4 | 1 | 0 |
 | Cover Letter | 3 | 3 | 0 | 0 |
 | Export | 4 | 4 | 0 | 0 |
-| **Total** | **24** | **22** | **2** | **0** |
+| **Total** | **23** | **22** | **1** | **0** |
 
 Before the 2026-12-16 cut the totals were 26 stories (22 Must, 2 Should, 2 Could). **No Must or
 Should story was affected** — the cut removed exactly the two Could-priority stories, so every
 story remaining in this document is one the flow needs or materially benefits from.
 
+The second 2026-12-16 cut removed **US-SUGGEST-08** (Should, writing style), leaving 23 stories
+(22 Must, 1 Should). No Must story was affected.
+
 Every functional and relevant non-functional requirement group in `requirements.md` §5–§6 is
 covered by at least one story above, or is explicitly named in "How to Read This Document" as
-internal-only and therefore out of scope for stories — with the single exception of §5.5
-(FR-501 to FR-505), which is no longer covered because it was cut from the MVP.
+internal-only and therefore out of scope for stories — with the exceptions of §5.5
+(FR-501 to FR-505) and §5.6 (FR-601 to FR-604), which are no longer covered because they were cut
+from the MVP.

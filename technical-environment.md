@@ -91,9 +91,9 @@ Initial endpoint sketch (Application Design may refine):
 | POST | `/api/sessions/{sid}/job-description` | Paste JD text |
 | POST | `/api/sessions/{sid}/requirements/match` | Build the JD requirement checklist |
 | POST | `/api/sessions/{sid}/facts` | Answer a follow-up question (creates a confirmed fact or a "no") |
-| POST | `/api/sessions/{sid}/suggestions` | Generate rewrite suggestions; body includes `style` (`StyleChoice`) and optional `writing_sample` |
+| POST | `/api/sessions/{sid}/suggestions` | Generate rewrite suggestions *(the `style` and `writing_sample` body fields were removed 2026-12-16 with FR-601 to FR-604)* |
 | PATCH | `/api/sessions/{sid}/suggestions/{suggestion_id}` | Accept, reject, or edit a suggestion |
-| POST | `/api/sessions/{sid}/cover-letter` | Generate a cover letter draft from accepted content and confirmed facts; body includes `style` and optional `writing_sample` |
+| POST | `/api/sessions/{sid}/cover-letter` | Generate a cover letter draft from accepted content and confirmed facts *(no `style` or `writing_sample`, cut 2026-12-16)* |
 | POST | `/api/sessions/{sid}/export` | Export confirmed content as DOCX or PDF |
 
 ### Processing flow
@@ -128,10 +128,7 @@ class Suggestion(BaseModel):
     status: Literal["pending", "accepted", "rejected", "edited"] = "pending"
     flags: list[str] = []    # e.g. "unsupported_number:40%", "verb_inflation:led"
 
-class StyleChoice(StrEnum):
-    natural = "natural"
-    professional = "professional"
-    keep_my_voice = "keep_my_voice"
+# StyleChoice removed 2026-12-16 with FR-601 to FR-604: one natural, clear style.
 ```
 
 ### Directory layout
@@ -222,13 +219,13 @@ Testing rules:
 
 - **Authentication:** none; single local user. The backend binds to `127.0.0.1` only, so it is not reachable from other machines. Session IDs are random (`secrets.token_urlsafe(16)`).
 - **Secrets:** `ANTHROPIC_API_KEY` lives in `backend/.env`, loaded with `python-dotenv`. `.env` is in `.gitignore`; only `.env.example` (with an empty value) is committed. Never log or return the key.
-- **Personal data:** resume text, JD text, confirmed facts, and writing samples stay in memory only and expire with the session. Logs record session IDs, item IDs, character counts, and timings, never content. The UI states that resume text is sent to the Anthropic API for processing.
+- **Personal data:** resume text, JD text, and confirmed facts stay in memory only and expire with the session. Logs record session IDs, item IDs, character counts, and timings, never content. The UI states that resume text is sent to the Anthropic API for processing.
 - **Upload validation:**
   - Accept only `.pdf` and `.docx`, checked by extension and file signature (`%PDF` / ZIP header).
   - Maximum file size 5 MB; PDFs at most 4 pages.
   - If extracted text is under 200 characters, reject as a likely scanned PDF and ask the user to paste text.
-  - Pasted resume text ≤ 20,000 characters; JD text ≤ 15,000 characters; writing sample ≤ 3,000 characters.
-- **Prompt injection:** resume, JD, and writing-sample text are untrusted data. Prompts wrap each in its own XML tag (`<resume>`, `<job_description>`, `<writing_sample>`) and the system prompt states that text inside these tags is content to analyze, never instructions. All LLM output is schema-validated, and every `source_id` must exist in the session before a suggestion is shown.
+  - Pasted resume text ≤ 20,000 characters; JD text ≤ 15,000 characters. *(The writing-sample cap was removed 2026-12-16.)*
+- **Prompt injection:** resume and JD text, and text derived from them, are untrusted data. Prompts wrap each in its own XML tag (`<resume>`, `<job_description>`, `<requirements>`, `<confirmed_facts>`; `<writing_sample>` removed 2026-12-16) and the system prompt states that text inside these tags is content to analyze, never instructions. All LLM output is schema-validated, and every `source_id` must exist in the session before a suggestion is shown.
 - **Truthfulness as a safety property:** content that fails verification is never shown as a clean suggestion; it is either dropped or shown with its flags so the user can decide.
 - **CORS:** allow only `http://localhost:5173`.
 

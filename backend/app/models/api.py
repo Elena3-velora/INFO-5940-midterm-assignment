@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.models.matching import ConfirmedFact, FollowUpQuestion, RequirementMatch
 from app.models.resume import ContactInfo, EntryRef, ResumeItem, Section
-from app.models.suggestions import StyleChoice, Suggestion
+from app.models.suggestions import Suggestion
 
 
 class StaleFlags(BaseModel):
@@ -19,9 +19,6 @@ class StaleFlags(BaseModel):
 
 class SessionStateResponse(BaseModel):
     """The single read model returned by GET /api/sessions/{sid} (Q9).
-
-    `writing_sample` is deliberately ABSENT: it is accepted on the way in and
-    never echoed back (NFR-101). No feature needs to re-display it.
 
     `export_blocked` and `export_block_reasons` are computed server-side. The
     browser is never asked to decide whether export is permitted, because FR-904
@@ -44,7 +41,6 @@ class SessionStateResponse(BaseModel):
     suggestions: list[Suggestion] = Field(default_factory=list)
     withheld_suggestion_count: int = 0
     cover_letter_body: str | None = None
-    style: StyleChoice | None = None
     stale: StaleFlags = Field(default_factory=StaleFlags)
     export_blocked: bool = False
     export_block_reasons: list[str] = Field(default_factory=list)

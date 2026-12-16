@@ -38,7 +38,6 @@ from app.models.resume import (
     Section,
 )
 from app.models.suggestions import (
-    StyleChoice,
     Suggestion,
     SuggestionBatch,
     SuggestionStatus,
@@ -75,7 +74,6 @@ __all__ = [
     "SessionStateResponse",
     "SetStepRequest",
     "StaleFlags",
-    "StyleChoice",
     "Suggestion",
     "SuggestionBatch",
     "SuggestionStatus",

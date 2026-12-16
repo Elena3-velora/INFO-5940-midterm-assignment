@@ -327,7 +327,7 @@ four inputs have **no tag today**, so Foundation's tag set must be extended:
 ```python
 # app/llm/prompts/__init__.py
 UntrustedTag = Literal[
-    "resume", "job_description", "writing_sample",
+    "resume", "job_description",  # "writing_sample" removed 2026-12-16 (FR-603 cut)
     "requirements",      # NEW — model-extracted, then user-edited
     "confirmed_facts",   # NEW — user-typed, verbatim
 ]

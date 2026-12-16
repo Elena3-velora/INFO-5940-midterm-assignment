@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from app.models import ConfirmedFact, ContactInfo, ResumeItem, StyleChoice
+from app.models import ConfirmedFact, ContactInfo, ResumeItem
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle guard
     from app.store import SessionState
@@ -467,18 +467,3 @@ def build_final_resume_content(session: SessionState) -> list[ResumeItem]:
         text = latest.get(item.id) if item.kind != "heading" else None
         final.append(item if text is None else item.model_copy(update={"text": text}))
     return final
-
-
-def get_style_context(session: SessionState) -> tuple[StyleChoice, str | None]:
-    """Return (style, writing_sample) for prompt construction (FR-601 to FR-604).
-
-    Used by Suggestions & Verification and by Cover Letter.
-
-    The sample is returned ONLY for keep_my_voice (V-7). Returning it for every
-    style would quietly send the user's writing to the model on requests where
-    they never asked for voice matching.
-    """
-    style = session.style or StyleChoice.natural
-    if style is not StyleChoice.keep_my_voice:
-        return style, None
-    return style, session.writing_sample

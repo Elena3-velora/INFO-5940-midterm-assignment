@@ -7,9 +7,9 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Next stage to execute** (updated 2026-12-16T22:17:43Z): Functional Design for **Unit 3
-  (Suggestions & Verification)**, build 4 of 6. Not started. Units 1, 5 and 2 are complete and
-  approved. The resume point is Step 1 of `construction/functional-design.md`.
+  **Current stage** (updated 2026-12-16T22:33:41Z): Functional Design for **Unit 3
+  (Suggestions & Verification)**, build 4 of 6 — **artifacts complete, AWAITING TEAM APPROVAL**.
+  Units 1, 5 and 2 are complete and approved. Next after approval: Unit 3 Code Generation.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -23,6 +23,12 @@
   driver**, in the order **Foundation → Resume Pipeline → JD & Matching → Suggestions &
   Verification → Cover Letter → Export** — not in parallel by three developers. Unit *numbers*
   are unchanged identities; build *order* is separate (Resume Pipeline is Unit 5, built 2nd).
+- **Scope amendment 2026-12-16 (d)**: **writing style choice cut from the MVP** — US-SUGGEST-08 and
+  FR-601 to FR-604, with `StyleChoice`, `writing_sample`, `get_style_context()` and the
+  `writing_sample` prompt tag, removed from code and tests (856 backend tests after the cut).
+  All writing uses one natural, clear style. Stories **24 → 23** (22 Must, 1 Should).
+  Functional requirements stay at **74**: four cut, four added by Unit 3 (FR-334, FR-413, FR-424,
+  FR-444).
 - **Rule Details Directory**: `.aidlc-rule-details/`
 
 ## Standing Rules (Construction Phase)
@@ -434,9 +440,16 @@ directions. Foundation ships **three** routes.
         R, Tableau, pandas, scikit-learn and Git, so **AWS** and **Docker** are clean gaps.
         Four deviations from the approved design declared up front.
         Six gates clean at plan time: 696 backend, 131 frontend.
-- [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
-      Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
-      — **NEXT, NOT STARTED.** The team said not to start it in the session that approved Unit 2.
+- [~] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
+      Generation — **5 stories** after the 2026-12-16 cuts of US-SUGGEST-06/07 and US-SUGGEST-08
+  - [~] Functional Design — **ARTIFACTS COMPLETE 2026-12-16, AWAITING APPROVAL.** Started with the
+        writing-style scope cut (amendment (d)). 4 artifacts in
+        `construction/suggestions-verification/functional-design/`, plan at
+        `construction/plans/suggestions-verification-functional-design-plan.md`. Built from the
+        team's 9 decisions; **no questions raised**. **6 findings** from the built code (F1–F6)
+        and **9 design choices** (D-1–D-9) reported for approval. Pipeline S1–S7, term check
+        T1–T4 (FR-424), invariants SI-1–SI-12 with properties P-SG-1–P-SG-12.
+  - [ ] Code Generation
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
@@ -455,8 +468,11 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-16T22:17:43Z)**: Units 1, 5 and 2 are complete and approved.
-Next is **build 4 of 6, Unit 3 (Suggestions & Verification)**, Functional Design, not started.
+**Current resume point (2026-12-16T22:33:41Z)**: Units 1, 5 and 2 are complete and approved. Unit 3
+Functional Design artifacts are written and **await the team's approval**; do not start Code
+Generation before it.
+
+*(Previous resume point, 2026-12-16T22:17:43Z: Unit 3 Functional Design not started.)*
 The paragraph below is the historical resume point from after Unit 1.
 
 **Earlier resume point**: **Unit 1 (Foundation) is COMPLETE** — Functional Design, NFR

@@ -23,9 +23,6 @@ from app.store import SessionState, SessionStore
 
 #: Every SessionState field a screen reads. A field here but not on the response
 #: is a field lost on reload, because GET is the shell's only read path.
-#:
-#: `writing_sample` is deliberately excluded: NFR-101 accepts it on the way in and
-#: never echoes it back. That is the one field whose ABSENCE is the contract.
 READ_BY_A_SCREEN = {
     "session_id",
     "current_step",
@@ -39,7 +36,6 @@ READ_BY_A_SCREEN = {
     "suggestions",
     "withheld_suggestion_count",
     "cover_letter_body",
-    "style",
     "grouping_failed",
 }
 
@@ -63,7 +59,7 @@ def test_the_screen_read_set_matches_the_dataclass() -> None:
     checking a subset of reality.
     """
     actual = {f.name for f in dataclasses.fields(SessionState) if not f.name.startswith("_")}
-    unclassified = actual - READ_BY_A_SCREEN - {"last_touched", "writing_sample"}
+    unclassified = actual - READ_BY_A_SCREEN - {"last_touched"}
     assert not unclassified, f"new SessionState fields need classifying: {sorted(unclassified)}"
 
 

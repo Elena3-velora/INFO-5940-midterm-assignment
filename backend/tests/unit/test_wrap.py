@@ -10,7 +10,7 @@ from app.errors import InvalidInputError
 from app.llm.prompts import SIZE_LIMITS, validate_size, wrap_untrusted
 
 #: The FR-113 tags, whose caps that requirement fixes by number.
-FR_113_TAGS = ["resume", "job_description", "writing_sample"]
+FR_113_TAGS = ["resume", "job_description"]
 #: Added for Unit 2 (correction 7). Their caps are prompt-budget limits, not FR-113.
 UNIT_2_TAGS = ["requirements", "confirmed_facts"]
 TAGS = [*FR_113_TAGS, *UNIT_2_TAGS]
@@ -104,10 +104,9 @@ def test_text_over_the_limit_is_rejected(tag: str, limit: int) -> None:
 
 
 def test_the_documented_caps_are_the_fr_113_values() -> None:
-    """FR-113 fixes these three by number; a new tag must not change them."""
+    """FR-113 fixes these two by number; a new tag must not change them."""
     assert SIZE_LIMITS["resume"] == 20_000
     assert SIZE_LIMITS["job_description"] == 15_000
-    assert SIZE_LIMITS["writing_sample"] == 3_000
 
 
 def test_every_tag_has_a_cap_and_a_message() -> None:

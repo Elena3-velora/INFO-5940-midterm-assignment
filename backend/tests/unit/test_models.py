@@ -16,7 +16,6 @@ from app.models import (
     ResumeItem,
     SessionStateResponse,
     SetStepRequest,
-    StyleChoice,
     Suggestion,
     SuggestionBatch,
 )
@@ -212,11 +211,13 @@ def test_contact_fields_are_not_format_validated() -> None:
     assert c.email == "not-an-email"
 
 
-# --- SessionStateResponse excludes writing_sample (NFR-101) ----------------
+# --- Writing style cut from the MVP (2026-12-16) ----------------------------
 
 
-def test_response_never_carries_writing_sample() -> None:
-    """NFR-101: accepted on the way in, never echoed back."""
+def test_writing_style_is_gone_from_the_read_model() -> None:
+    """FR-601 to FR-604 were cut. Neither field may return by accident: a
+    writing sample on the response would also break NFR-101."""
+    assert "style" not in SessionStateResponse.model_fields
     assert "writing_sample" not in SessionStateResponse.model_fields
 
 
@@ -238,7 +239,3 @@ def test_valid_steps_accepted(step: int) -> None:
 def test_out_of_range_steps_rejected(step: int) -> None:
     with pytest.raises(ValidationError):
         SetStepRequest(step=step)
-
-
-def test_style_choice_values() -> None:
-    assert [s.value for s in StyleChoice] == ["natural", "professional", "keep_my_voice"]

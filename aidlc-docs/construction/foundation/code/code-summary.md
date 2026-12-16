@@ -206,7 +206,7 @@ search matched `log.py`'s own docstring, which says `print()` is prohibited.
 **Stories**: US-FOUNDATION-01, 02, 03, 04 (4 of 24). The other 20 are enabled, not implemented.
 
 **Functional**: FR-101, FR-102, FR-103, FR-110, FR-113, FR-130 (ID rules), FR-132, FR-133, FR-222,
-FR-223, FR-320, FR-410, FR-420, FR-421, FR-422, FR-423, FR-430, FR-431, FR-601–604, FR-803,
+FR-223, FR-320, FR-410, FR-420, FR-421, FR-422, FR-423, FR-430, FR-431, FR-803, *(FR-601–604 cut 2026-12-16; their code removed)*,
 FR-808, FR-901, FR-902, FR-903, FR-903.1, FR-903.2, FR-904, **FR-905**.
 
 **Non-functional**: NFR-101, 102, 103, 104, 106, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,

@@ -31,8 +31,7 @@ class SessionState:
     suggestions: list[Suggestion] = field(default_factory=list)
     withheld_suggestion_count: int = 0
     cover_letter_body: str | None = None
-    style: StyleChoice | None = None
-    writing_sample: str | None = None
+    # style, writing_sample: removed 2026-12-16 with FR-601 to FR-604 (writing style cut)
 
     _generated: set[str] = field(default_factory=set)   # "matches" | "suggestions" | "cover_letter"
     _stale: set[str] = field(default_factory=set)
@@ -421,11 +420,10 @@ Iteration follows the **original parsed order**. There is no accepted bullet ord
 bullet reordering was cut on 2026-12-16, and the stale phrase "in accepted bullet order" has been
 corrected in `component-methods.md`.
 
-### `get_style_context(session) -> tuple[StyleChoice, str | None]` (FR-601–604)
+### ~~`get_style_context(session)`~~ — removed 2026-12-16 with FR-601 to FR-604 (writing style cut)
 
-Returns `(style, writing_sample)`, with the sample returned **only** when
-`style == keep_my_voice` — the other two styles have no use for it, and not returning it keeps a
-third piece of personal text out of prompts that do not need it.
+All writing uses one natural, clear style, so there is nothing to look up. The function, its
+tests and P-SH-5 are gone.
 
 ---
 
@@ -531,7 +529,7 @@ the API never confirms whether a session ID exists.
 | P-SH-2 | For any resume text, `len(remaining) <= len(raw)` and no non-consumed line is lost |
 | P-SH-3 | `build_final_resume_content` returns exactly one entry per live `ResumeItem`, in input order |
 | P-SH-4 | A rejected or pending suggestion's item emits its **original** text (FR-412) |
-| P-SH-5 | `get_style_context` returns a non-`None` sample only when `style == keep_my_voice` |
+| ~~P-SH-5~~ | *removed 2026-12-16 with FR-601 to FR-604 (writing style cut)* |
 | P-SH-6 | `create_confirmed_fact` stores `answer` byte-identically |
 
 ### LLM client

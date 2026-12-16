@@ -31,7 +31,6 @@ from app.services.shared import (
     build_final_resume_content,
     create_confirmed_fact,
     extract_contact_block,
-    get_style_context,
 )
 from app.store import SessionState, SessionStore
 from app.verification import (
@@ -72,7 +71,6 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
     ),
     (build_final_resume_content, ["session"], set()),
     (extract_contact_block, ["raw_text"], set()),
-    (get_style_context, ["session"], set()),
 ]
 
 
@@ -106,7 +104,6 @@ def test_shared_services_are_reachable_under_their_declared_names() -> None:
         "create_confirmed_fact",
         "build_final_resume_content",
         "extract_contact_block",
-        "get_style_context",
     ):
         assert hasattr(shared, name), name
     for name in (

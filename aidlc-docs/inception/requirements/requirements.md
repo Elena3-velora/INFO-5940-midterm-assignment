@@ -116,12 +116,12 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | ID | Requirement | Source |
 |---|---|---|
 | FR-101 | The system shall create a session with a random ID (`secrets.token_urlsafe(16)`) via `POST /api/sessions`. | tech-env §4, §8 |
-| FR-102 | Session state shall hold: parsed resume items, **contact details (`ContactInfo`, FR-132)**, JD text, extracted requirements, requirement matches, confirmed facts, suggestions and their statuses, cover letter draft, style choice, and writing sample. (Reorder suggestions removed by the 2026-12-16 scope cut — see §5.5.) | tech-env §4 |
+| FR-102 | Session state shall hold: parsed resume items, **contact details (`ContactInfo`, FR-132)**, JD text, extracted requirements, requirement matches, confirmed facts, suggestions and their statuses, and cover letter draft. (Reorder suggestions removed by the 2026-12-16 scope cut — see §5.5. Style choice and writing sample removed by the second 2026-12-16 scope cut — see §5.6.) | tech-env §4 |
 | FR-103 | Sessions shall expire after 2 hours of inactivity. Restarting the server shall clear all sessions. | tech-env §4 |
 | FR-110 | The system shall accept a resume as PDF upload, DOCX upload, or pasted plain text. | vision §6 |
 | FR-111 | Uploads shall be validated by both file extension and file signature (`%PDF` for PDF, ZIP header for DOCX). | tech-env §8 |
 | FR-112 | Uploads shall be rejected above 5 MB; PDFs shall be rejected above 4 pages. | tech-env §8 |
-| FR-113 | Pasted resume text shall be capped at 20,000 characters; JD text at 15,000; writing sample at 3,000. | tech-env §8 |
+| FR-113 | Pasted resume text shall be capped at 20,000 characters; JD text at 15,000. (The 3,000-character writing-sample cap was removed with FR-602, 2026-12-16.) | tech-env §8 |
 | FR-114 | If text is under 200 characters, the system shall reject the input, **with a message matched to how it arrived**: an uploaded file is rejected as a likely scanned PDF and the user is told to paste text instead; **pasted text is rejected as too short to be a resume**. | tech-env §8, amended 2026-12-16 (Resume Pipeline FD review) |
 | FR-115 | Uploaded files shall be read into memory (`BytesIO`) and never written to disk or temp files. | tech-env §4, §7 |
 | FR-120 | The system shall parse the resume into `ResumeItem` records, each with a stable ID, a section label (`education`/`experience`/`project`/`skills`/`other`), text, **an entry identifier, and a heading/bullet discriminator** so each experience or project heading stays grouped with its own bullets (see §7.3). | tech-env §5, Foundation FD Q2 2026-12-16 |
@@ -155,28 +155,32 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-312 | A requirement that is skipped, or never asked because the user moved on, shall remain unconfirmed and shall not be used in the resume or cover letter. | Q2 = D, PR-1.4 |
 | FR-320 | A user answer shall be stored as a `ConfirmedFact` with the question asked and the user's answer **verbatim in their own words**. | tech-env §5 |
 | FR-321 | A user may answer "no" to a question; this shall be recorded and shall not create usable source material. | tech-env §5 endpoint sketch |
-| FR-330 | **A user shall be able to create a `ConfirmedFact` from the suggestions screen**, via a "this is true, let me confirm it" control on a flagged suggestion, typing the supporting detail in their own words. This uses the existing `POST /api/sessions/{sid}/facts` endpoint. | C4 = A |
+| FR-330 | **A user shall be able to create a `ConfirmedFact` from the suggestions screen**, via a "this is true, let me confirm it" control on a flagged suggestion, typing the supporting detail in their own words. This uses the existing `POST /api/sessions/{sid}/facts` endpoint. **The request names the suggestion, so the fact is created and that suggestion re-checked in one request** (FR-331). | C4 = A, amended 2026-12-16 (Unit 3 FD) |
 | FR-331 | On creating such a fact, **only the originating suggestion shall be re-verified**; no other suggestion shall be regenerated, so the user's existing accept/reject decisions are preserved. | C4 = A |
 | FR-332 | Re-verification under FR-331 shall add the new `ConfirmedFact` ID to that suggestion's `source_ids` before running `verify_suggestion`. | Derived from C4 = A |
 | FR-333 | A fact created under FR-330 shall be available to the cover letter step as ordinary confirmed source material. | C4 = A |
+| FR-334 | **A confirmed fact may be used only in a bullet or skills line it clearly belongs to**, and the suggestion prompt shall say so. Every suggestion that cites a confirmed fact shall show the note **"Uses your answer. Check that it belongs here."** | Unit 3 FD decision 5, 2026-12-16 |
 
 ### 5.4 Rewrite Suggestions and Verification (FR-4xx)
 
 | ID | Requirement | Source |
 |---|---|---|
-| FR-401 | The system shall generate line-by-line rewrite suggestions, each shown next to its original line with its source displayed. | vision §6, PR-1.5 |
-| FR-410 | **Suggestion scope**: every resume line that is evidence for a JD requirement shall receive a suggestion; additionally, lines the assistant judges to be weakly worded shall receive suggestions. **Entry headings are excluded** — a heading (company, job title, degree, dates) may be cited as matching evidence and as a suggestion source, but is never itself rewritten (see §7.3). | Q6 = C, amended 2026-12-16 |
-| FR-411 | The two kinds shall be presented as **separate, visually distinct groups**, so JD-related changes remain the focus. | Q6 = C |
+| FR-401 | The system shall generate line-by-line rewrite suggestions, each shown next to its original line with its source displayed. **Generation is one LLM call at `high` effort (NFR-306, NFR-405), started by a button.** For each bullet it rewrites, the model returns the bullet ID, the proposed text, the source IDs and a short reason. All writing uses **one natural, clear style** (FR-601 to FR-604 cut 2026-12-16). | vision §6, PR-1.5, amended 2026-12-16 (Unit 3 FD decision 1) |
+| FR-410 | **Suggestion scope**: every bullet that is evidence for a JD requirement shall be **offered to the model** for a suggestion, and bullets the model judges weakly worded may also receive one. **The model may return no suggestion for a bullet, evidence bullets included; that bullet then shows no suggestion and keeps its original text (FR-412).** **Entry headings are excluded** — a heading (company, job title, degree, dates) may be cited as matching evidence and as a suggestion source, but is never itself rewritten (see §7.3). | Q6 = C, amended 2026-12-16 (twice; second time Unit 3 FD decision 2) |
+| FR-411 | The two kinds shall be presented as **separate, visually distinct groups**, so JD-related changes remain the focus. **The group is set by code, never by the model**: `jd` if the bullet is in the `evidence_ids` of any requirement match, otherwise `wording`. | Q6 = C, amended 2026-12-16 (Unit 3 FD decision 3) |
 | FR-412 | A line shall carry its **original text** (as corrected in FR-130) into the final resume content when it received no suggestion, when its suggestion was **rejected**, or when its suggestion is still **pending**. Rejecting a suggestion keeps the original line; it does not delete it. | Q6 = C, change request 2026-11-22 |
+| FR-413 | Before verification, code shall keep **at most one suggestion per bullet**, drop suggestions for **unknown bullets or headings**, drop suggestions whose text is **unchanged** from the original, and **always add the original bullet's ID to `source_ids`**. | Unit 3 FD decision 2, 2026-12-16 |
 | FR-420 | Every suggestion shall be verified by `verify_suggestion(proposed, source_ids, known)` before reaching the UI. | tech-env §3, §9, PR-1.6 |
 | FR-421 | Verification shall flag numbers in the proposed text that appear in no source (`unsupported_number:<n>`). | tech-env §9 |
 | FR-422 | Verification shall flag verbs implying greater seniority than any source verb (`verb_inflation:<verb>`). | tech-env §9 |
 | FR-423 | Verification shall reject suggestions with empty `source_ids`, or any `source_id` not present in the session (`invalid_source_ids`). | tech-env §9 |
+| FR-424 | **Verification shall flag a tool or skill name that appears in the JD text or the requirement list and in the proposed text, but in none of the cited sources** (`unsupported_term:<term>`) — for example "AWS" added when no source mentions it. Detection is deterministic: a word is a term if it is all capitals (`AWS`), has an inner capital (`PostgreSQL`), contains a digit or `+ # .` inside it (`C++`, `S3`, `Node.js`), or is capitalised somewhere other than the start of a sentence or line — **unless it also appears in lowercase in the JD or requirements**. A word capitalised only at the start of a sentence is never a term. Sources are compared case-insensitively. | Unit 3 FD decision 4, 2026-12-16; closes the NFR-504 skill gap |
 | FR-430 | **Suggestions flagged `invalid_source_ids` shall be dropped from the list.** The UI shall display a count of withheld suggestions (e.g. "2 suggestions were withheld because they could not be traced to your resume") without exposing the untraceable text. | Q5 = X |
-| FR-431 | **Suggestions flagged `unsupported_number` or `verb_inflation` shall be shown with a warning badge naming the flag**, and **shall not be acceptable as-is** — the user must edit them first. | Q5 = X |
+| FR-431 | **Suggestions flagged `unsupported_number`, `verb_inflation` or `unsupported_term` (FR-424, added 2026-12-16) shall be shown with a warning badge naming the flag**, and **shall not be acceptable as-is** — the user must edit them first. | Q5 = X |
 | FR-432 | If a suggestion flagged under FR-431 is cleared of all flags by re-verification following FR-330/FR-332, it shall become an ordinary suggestion and shall be acceptable without further editing. | Derived from Q5 = X + C4 = A |
-| FR-440 | The user shall accept, reject, or edit each suggestion individually, with status tracked as `pending`/`accepted`/`rejected`/`edited`. | vision §6, tech-env §5 |
-| FR-441 | Text the user types themselves (an edit) is the user's own words and is therefore confirmed by authorship. | Q5 = X, C4 = A |
+| FR-440 | The user shall accept, reject, or edit each suggestion individually, with status tracked as `pending`/`accepted`/`rejected`/`edited`. **A decision may be changed later**; a change marks only the cover letter out of date (FR-903.1). **Regenerating replaces all suggestions, retires their IDs and resets every decision to `pending`.** | vision §6, tech-env §5, amended 2026-12-16 (Unit 3 FD decision 8) |
+| FR-441 | Text the user types themselves (an edit) is the user's own words and is therefore confirmed by authorship. **Saving an edit clears the suggestion's flags; saving a flagged suggestion's text unchanged (ignoring whitespace) shall be rejected.** | Q5 = X, C4 = A, amended 2026-12-16 (Unit 3 FD decision 6) |
+| FR-444 | **The user may continue past the suggestions step once suggestions have been generated and are not out of date, even with suggestions still pending** (FR-412, FR-808). | Unit 3 FD decision 9, 2026-12-16 |
 
 ### 5.5 Bullet Reordering (FR-5xx) — **CUT FROM MVP 2026-12-16**
 
@@ -208,14 +212,19 @@ section labels, merging, splitting, and deleting — it does **not** include reo
 this cut there is no way, manual or suggested, to reorder bullets within the product. PR-1's
 allowance that "order can change" remains true in principle and may return post-MVP.
 
-### 5.6 Writing Style (FR-6xx)
+### 5.6 Writing Style (FR-6xx) — **CUT FROM MVP 2026-12-16**
 
-| ID | Requirement | Source |
+**FR-601 to FR-604 were cut from the MVP on 2026-12-16** by team decision (see §15). There is no
+style choice and no writing sample: **all writing uses one natural, clear style**, which PR-2
+already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and the
+`<writing_sample>` prompt tag are removed from the code. The IDs are retired, not renumbered.
+
+| ID | Requirement | Status |
 |---|---|---|
-| FR-601 | The user shall choose a style: `natural`, `professional`, or `keep_my_voice` (`StyleChoice`). | vision §6, tech-env §5 |
-| FR-602 | For `keep_my_voice`, the user may paste a writing sample up to 3,000 characters. | vision §6, tech-env §8 |
-| FR-603 | The writing sample shall be treated as untrusted data, wrapped in its own `<writing_sample>` tag in the prompt. | tech-env §8 |
-| FR-604 | The style choice shall apply to both rewrite suggestions and the cover letter. | tech-env §5 endpoint sketch |
+| FR-601 | *(Was: the user chooses `natural`, `professional` or `keep_my_voice`.)* | **CUT 2026-12-16** |
+| FR-602 | *(Was: for `keep_my_voice`, the user may paste a writing sample of up to 3,000 characters.)* | **CUT 2026-12-16** |
+| FR-603 | *(Was: the writing sample is untrusted data in its own `<writing_sample>` tag.)* | **CUT 2026-12-16** |
+| FR-604 | *(Was: the style applies to both suggestions and the cover letter.)* | **CUT 2026-12-16** |
 
 ### 5.7 Cover Letter (FR-7xx)
 
@@ -261,7 +270,7 @@ allowance that "order can change" remains true in principle and may return post-
 
 | ID | Requirement | Source |
 |---|---|---|
-| NFR-101 | Resume text, JD text, confirmed facts, and writing samples shall live **in memory only** and expire with the session. | vision §8, tech-env §4, §8 |
+| NFR-101 | Resume text, JD text, and confirmed facts shall live **in memory only** and expire with the session. | vision §8, tech-env §4, §8 |
 | NFR-102 | No resume content shall be written to disk, temp files, or logs. | tech-env §7, §8 |
 | NFR-103 | Logs shall record session IDs, item IDs, character counts, and timings — **never content**. `print()` is prohibited for diagnostics. | tech-env §7, §8 |
 | NFR-104 | The UI shall state that resume text is sent to the Anthropic API for processing. | vision §8, tech-env §8 |
@@ -277,7 +286,7 @@ allowance that "order can change" remains true in principle and may return post-
 | NFR-203 | **An unknown or mismatched session ID shall always return 404**, so the API never confirms whether a session ID exists. | C2 = B, tech-env §9 |
 | NFR-204 | The session ID is treated as the session's **capability token**. This is a documented accepted risk, mitigated by `127.0.0.1` binding and `secrets.token_urlsafe(16)` IDs. | C2 = B |
 | NFR-205 | `ANTHROPIC_API_KEY` shall live in `backend/.env`, git-ignored; only `.env.example` with an empty value is committed. The key shall never be logged or returned. | tech-env §8 |
-| NFR-206 | Resume, JD, and writing-sample text are **untrusted data**. Prompts shall wrap each in its own XML tag (`<resume>`, `<job_description>`, `<writing_sample>`), and the system prompt shall state that text inside these tags is content to analyse, never instructions. | tech-env §8 |
+| NFR-206 | Resume and JD text, and text derived from them, are **untrusted data**. Prompts shall wrap each in its own XML tag (`<resume>`, `<job_description>`, `<requirements>`, `<confirmed_facts>`; the `<writing_sample>` tag was removed with FR-603 on 2026-12-16), and the system prompt shall state that text inside these tags is content to analyse, never instructions. | tech-env §8 |
 | NFR-207 | Every `source_id` shall be confirmed to exist in the session before a suggestion is shown. | tech-env §8, FR-423 |
 | NFR-208 | `eval()`, `exec()`, and `pickle` are prohibited. | tech-env §7 |
 | NFR-209 | Error responses shall not expose stack traces, internal paths, or framework versions. | SECURITY-09 |
@@ -442,8 +451,9 @@ stored them. Identified by the team as a gap on 2026-12-16.
 
 ### 7.5 Unchanged
 
-`ConfirmedFact`, `Suggestion`, and `StyleChoice` are used as specified in
-`technical-environment.md` Section 5. *(`ResumeItem` moved out of this list on 2026-12-16 —
+`ConfirmedFact` and `Suggestion` are used as specified in
+`technical-environment.md` Section 5, with the field changes recorded in the per-unit
+`domain-entities.md` documents. *(`StyleChoice` was removed with FR-601 on 2026-12-16.)* *(`ResumeItem` moved out of this list on 2026-12-16 —
 see §7.3.)*
 
 ---
@@ -485,7 +495,7 @@ labelled for human reviewers and is not a rule, so no AI-DLC artifact cites that
 | Rule | Status | Application |
 |---|---|---|
 | PBT-02 Round-trip | **Enforced** | Pydantic model serialization round-trips |
-| PBT-03 Invariants | **Enforced** | Verification invariants: "a number copied from a source is never flagged"; "a suggestion identical to its source has no flags"; "`not_found` implies empty `evidence_ids`" (FR-223); "`found` implies non-empty `evidence_ids`" (FR-223, change request 2026-11-22). *(The reorder exact-permutation invariant, FR-504, was removed by the 2026-12-16 scope cut.)* |
+| PBT-03 Invariants | **Enforced** | Verification invariants: "a number copied from a source is never flagged"; "a suggestion identical to its source has no flags"; "a term copied from a cited source is never flagged `unsupported_term`" (FR-424, added 2026-12-16); "`not_found` implies empty `evidence_ids`" (FR-223); "`found` implies non-empty `evidence_ids`" (FR-223, change request 2026-11-22). *(The reorder exact-permutation invariant, FR-504, was removed by the 2026-12-16 scope cut.)* |
 | PBT-07 Generator quality | **Enforced** | Domain generators required for `ResumeItem`, `ConfirmedFact`, `RequirementMatch`, `Suggestion` — not raw primitives; centralized as reusable test utilities. *(The `ReorderSuggestion` generator was removed by the 2026-12-16 scope cut.)* |
 | PBT-08 Shrinking and reproducibility | **Enforced, CI sub-requirement waived** (C1 = A) | Shrinking never disabled; Hypothesis prints the seed on every failure for replay. **Documented justification for the CI waiver**: no CI service in the MVP, per `technical-environment.md` Section 6. PBT-08's verification criteria permit exclusion from CI with documented justification |
 | PBT-09 Framework selection | **Enforced** | Hypothesis with pytest — matches PBT-09's recommended Python framework. Added as a dev dependency |
@@ -497,7 +507,7 @@ labelled for human reviewers and is not a rule, so no AI-DLC artifact cites that
 
 | Vision metric (§4) | Target | Requirements delivering it |
 |---|---|---|
-| Fabricated facts in output | 0 unsupported claims across 8–10 pairs | PR-1, FR-420 to FR-431, NFR-504, NFR-505 |
+| Fabricated facts in output | 0 unsupported claims across 8–10 pairs | PR-1, FR-420 to FR-431 (including FR-424), NFR-504, NFR-505 |
 | Suggestions with a visible source | 100% | PR-1.5, FR-401, FR-423 |
 | Verification catches violations | All invented numbers and inflated verbs in test cases | FR-421, FR-422, NFR-504, PBT-03 |
 | JD requirements checked | Every requirement labelled | FR-220, FR-224 |
@@ -514,7 +524,7 @@ Resume input (PDF/DOCX/paste); parsed-item review and correction; JD paste; requ
 extraction with user editing; requirement checklist with three statuses and partial evidence;
 follow-up questions in rounds; confirmed facts (including user-initiated from the suggestions
 screen); rewrite suggestions with deterministic verification and flag handling;
-accept/reject/edit; three writing styles with optional writing sample; cover letter draft;
+accept/reject/edit; one natural, clear writing style; cover letter draft;
 DOCX/PDF export with selectable contents.
 
 ### Out of scope
@@ -522,7 +532,7 @@ Resume from scratch (guided interview); auto-applying to jobs; scraping job site
 sponsorship filtering; mock interviews; OCR / scanned resumes; user accounts and saved
 history; preserving the original resume layout; section reordering before export (FR-807);
 drop-bullet suggestions (FR-506); **within-entry bullet reordering (FR-501 to FR-505, cut
-2026-12-16)**; **creating a new entry heading by hand on the review screen (FR-134 moves a bullet
+2026-12-16)**; **writing style choice and writing samples (FR-601 to FR-604, cut 2026-12-16)**; **creating a new entry heading by hand on the review screen (FR-134 moves a bullet
 between headings that already exist; a user whose resume has an entry the parser missed entirely
 must repurpose an existing heading's text — recorded 2026-12-16 at the team's instruction)**;
 stateful PBT of the session store; CI pipeline (NFR-508); cloud deployment.
@@ -601,7 +611,9 @@ feature it served is gone.)*
 **Counts**: 9 functional requirement groups (**74 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2, plus FR-905 from the Foundation
-code-plan review, plus FR-134 from Resume Pipeline Functional Design), **8** non-functional groups
+code-plan review, plus FR-134 from Resume Pipeline Functional Design, less the 4 cut with writing
+style (FR-601 to FR-604), plus 4 added by Unit 3 Functional Design: FR-334, FR-413, FR-424,
+FR-444), **8** non-functional groups
 (**51 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
 Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
 Foundation NFR Design, plus NFR-804 from the Foundation code-plan review), 2 cross-cutting
@@ -616,6 +628,44 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 (eighth change of the day) — Writing style cut, and Unit 3 Functional Design
+
+**Change 1 — Writing style choice cut from the MVP** (US-SUGGEST-08, FR-601 to FR-604).
+
+| Area | Change |
+|---|---|
+| §5.6 | FR-601 to FR-604 marked **CUT**; IDs retired, not renumbered |
+| §5.1 FR-102, FR-113 | Style choice, writing sample and its 3,000-character cap removed |
+| §5.4 FR-401 | One natural, clear style for all writing |
+| §6.1 NFR-101, §6.2 NFR-206 | Writing samples and the `<writing_sample>` tag removed |
+| §7.5 | `StyleChoice` removed |
+| §10 | Writing style choice moved to "Out of scope" |
+
+**Team's stated reason**: "it is a Should story, time is limited, and the full flow works without
+it." **Impact on PR-1: none** — style never touched verification. PR-2 is unaffected: it already
+asks for natural, specific writing that keeps the user's seniority and tone, which is now the only
+style. Code: `StyleChoice`, `SessionState.style`/`writing_sample`, `SessionStateResponse.style`,
+`get_style_context()`, the `writing_sample` prompt tag, cap and message, and their tests removed.
+
+**Change 2 — Unit 3 Functional Design**, from the team's nine decisions.
+
+| Area | Change |
+|---|---|
+| §5.3 FR-330 | The request names the suggestion, so fact creation and re-check are one request |
+| §5.3 FR-334 (new) | A fact is used only where it belongs; the "Uses your answer" note |
+| §5.4 FR-401 | One `high`-effort call, started by a button; the model's output fields |
+| §5.4 FR-410 | The model may return no suggestion for an evidence bullet |
+| §5.4 FR-411 | The group is set by code from `evidence_ids` |
+| §5.4 FR-413 (new) | One suggestion per bullet; unknown and unchanged dropped; original always a source |
+| §5.4 FR-424 (new) | `unsupported_term` check — closes NFR-504's "unconfirmed skill" gap |
+| §5.4 FR-431 | `unsupported_term` handled like the other two flags |
+| §5.4 FR-440, FR-441 | Decisions can change; regenerating resets; an unchanged flagged edit is rejected |
+| §5.4 FR-444 (new) | Continue once suggestions are generated and current, even with some pending |
+| §8.2 PBT-03 | Term invariant added |
+
+Active functional count is unchanged at **74**: four cut, four added.
+
 
 ### 2026-12-16 (fifth change of the day) — Foundation code-plan review (team-approved)
 

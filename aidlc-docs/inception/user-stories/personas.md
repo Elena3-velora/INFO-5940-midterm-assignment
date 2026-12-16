@@ -114,8 +114,8 @@ project'" (`vision.md` §6, Rule 1).
   (`vision.md` §3).
 - Keep their real seniority level and tone rather than being rewritten as more senior than they
   are (`requirements.md` PR-2.3).
-- Optionally preserve their own voice directly, by supplying a writing sample
-  (`requirements.md` FR-601, FR-602).
+- *(Was: optionally preserve their own voice by supplying a writing sample, FR-601 and FR-602.
+  Cut 2026-12-16; all writing now uses one natural, clear style, which serves the goals above.)*
 
 **Pain points**:
 - Writing in a second language is explicitly called out as harder than the general problem of
@@ -141,7 +141,7 @@ persona is primary for at least one story.
 |---|---|
 | **Alex — Student Seeking an Internship** | US-FOUNDATION-03, US-FOUNDATION-04, US-RESUME-01, US-MATCH-03, US-MATCH-04, US-MATCH-05, US-SUGGEST-05, US-EXPORT-02 |
 | **Jordan — New Graduate** | US-FOUNDATION-01, US-FOUNDATION-02, US-MATCH-01, US-MATCH-02, US-SUGGEST-04, US-COVER-01, US-COVER-02, US-EXPORT-01, US-EXPORT-04 *(US-SUGGEST-06 and US-SUGGEST-07 removed — cut 2026-12-16)* |
-| **Sam — International Student** | US-RESUME-02, US-SUGGEST-01, US-SUGGEST-02, US-SUGGEST-03, US-SUGGEST-08, US-COVER-03, US-EXPORT-03 |
+| **Sam — International Student** | US-RESUME-02, US-SUGGEST-01, US-SUGGEST-02, US-SUGGEST-03, US-COVER-03, US-EXPORT-03 *(US-SUGGEST-08 removed — cut 2026-12-16)* |
 
 This mapping reflects which persona's stated need each story most directly serves; it does not
 mean other personas never use that feature — e.g., every persona uploads a resume

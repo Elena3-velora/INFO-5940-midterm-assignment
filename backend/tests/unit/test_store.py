@@ -370,17 +370,6 @@ def test_pending_suggestions_are_a_notice_not_a_block() -> None:
     assert s.export_blocked is False  # a notice, never a block
 
 
-# --- NFR-101: the read model excludes the writing sample ---------------------
-
-
-def test_response_omits_writing_sample_even_when_set() -> None:
-    s = _state()
-    s.writing_sample = "a paragraph the user pasted"
-    dumped = s.to_response().model_dump()
-    assert "writing_sample" not in dumped
-    assert "a paragraph the user pasted" not in str(dumped)
-
-
 # --- entries and grouping_failed (added 2026-12-16, team's approval) ---------
 
 

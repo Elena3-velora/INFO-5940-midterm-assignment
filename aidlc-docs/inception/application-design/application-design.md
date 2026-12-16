@@ -17,7 +17,7 @@ This document consolidates `components.md`, `component-methods.md`, `services.md
 |---|---|---|
 | 1 | Module granularity within each feature slice | One module per distinct capability (e.g. `matching.py` + `follow_up.py` under JD & Matching), not one monolithic module per slice, and not one module per story |
 | 2 | `app/verification/` ownership | Shared, cross-slice package in the Foundation unit's contract — covers `verify_suggestion` and the `RequirementMatch` evidence invariant (added 2026-11-22). *(The reorder permutation check was the third member of this package; cut 2026-12-16 with FR-501 to FR-505, leaving 2 modules.)* |
-| 3 | Cross-slice coupling | Shared-state-only — slices never call each other's `services/` modules; anything two+ slices need (confirmed facts, final resume content, style context) lives in the Foundation unit's `services/shared.py` |
+| 3 | Cross-slice coupling | Shared-state-only — slices never call each other's `services/` modules; anything two+ slices need (confirmed facts, final resume content; style context until its 2026-12-16 cut) lives in the Foundation unit's `services/shared.py` |
 | 4 | Where verification is invoked | Inside each generation service, before it returns — route handlers never call `app/verification/` directly |
 | 5 | Export module granularity | One `services/export.py`: one content-assembly function, two renderers (`render_docx`, `render_pdf`), one `.zip` packager |
 | 6 | Staleness tracking location | On `SessionState` itself (Foundation unit) — `mark_dependents_stale()` / `clear_stale()` / `is_export_blocked()` |
@@ -32,7 +32,7 @@ unit, called by both the JD & Matching and Suggestions & Verification slices.
 
 - **Foundation**: `models/`, `store.py` (`SessionState`/`SessionStore`), `llm/client.py`,
   `verification/` (**2 modules: suggestions, matching**), `services/shared.py`
-  (confirmed-fact creation, final-resume-content assembly, style/writing-sample access),
+  (confirmed-fact creation, final-resume-content assembly),
   `main.py`/API contract, and the frontend wizard shell.
 - **Resume Pipeline**: `services/resume.py`, `api/resume.py`, `ResumeUpload`,
   `ParsedResumeReview`.
@@ -40,7 +40,7 @@ unit, called by both the JD & Matching and Suggestions & Verification slices.
   `api/requirements.py`, `api/facts.py`, `JDInput`, `RequirementListReview`,
   `RequirementChecklist`, `FollowUpQuestions`.
 - **Suggestions & Verification**: `services/suggestions.py`, `api/suggestions.py`,
-  `SuggestionsReview`, `StyleChoice`.
+  `SuggestionsReview` (`StyleChoice` cut 2026-12-16).
 - **Cover Letter**: `services/cover_letter.py`, `api/cover_letter.py`, `CoverLetterDraft`.
 - **Export**: `services/export.py`, `api/export.py`, `ExportStep`.
 
@@ -84,7 +84,7 @@ exactly one component above:
 | FR-3xx (follow-ups/facts) | `services/follow_up.py`, `services/shared.py` |
 | FR-4xx (suggestions/verification) | `services/suggestions.py`, `verification/suggestions.py` |
 | FR-5xx (reordering) | **CUT 2026-12-16** — FR-501 to FR-505 removed from the MVP; FR-506 and FR-507 are scope exclusions needing no component |
-| FR-6xx (style) | `services/shared.py` (style context), consumed by `suggestions.py`/`cover_letter.py` |
+| FR-6xx (style) | **Cut 2026-12-16** — one natural, clear style; no component |
 | FR-7xx (cover letter) | `services/cover_letter.py` |
 | FR-8xx (export) | `services/export.py` |
 | FR-9xx (wizard/staleness) | Frontend wizard shell, `store.py` |

@@ -56,15 +56,6 @@ def test_get_returns_the_session_state(client: TestClient) -> None:
     assert body["resume_items"] == []
 
 
-def test_get_never_returns_the_writing_sample(client: TestClient) -> None:
-    """NFR-101: accepted on the way in, never echoed back."""
-    session_id = _new_session(client)
-    store.get(session_id).writing_sample = "a paragraph the user pasted"
-    body = client.get(f"/api/sessions/{session_id}").json()
-    assert "writing_sample" not in body
-    assert "a paragraph the user pasted" not in str(body)
-
-
 def test_export_block_is_computed_server_side(client: TestClient) -> None:
     """NFR-210: the browser is never asked to decide whether export is permitted."""
     session_id = _new_session(client)

@@ -161,6 +161,6 @@ services module.
 - The one flagged cross-slice dependency (FR-330) has an explicit, named resolution:
   `services/shared.py::create_confirmed_fact()`, in the Foundation unit.
 - No new cross-slice dependencies were introduced by this design — every "shared" need
-  identified during Application Design (confirmed facts, final resume content, style context)
+  identified during Application Design (confirmed facts, final resume content; style context, cut 2026-12-16)
   was resolved the same way, by moving it into the Foundation unit rather than creating a
   slice-to-slice edge.
