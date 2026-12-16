@@ -1,0 +1,52 @@
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.intro {
+  margin: 0;
+}
+
+.route {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #d4d4d8);
+  border-radius: 6px;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted, #52525b);
+}
+
+.or {
+  margin: 0;
+  text-align: center;
+  color: var(--muted, #52525b);
+}
+
+.route textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+.route button {
+  align-self: flex-start;
+}
+
+.done {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--ok-bg, #ecfdf5);
+}

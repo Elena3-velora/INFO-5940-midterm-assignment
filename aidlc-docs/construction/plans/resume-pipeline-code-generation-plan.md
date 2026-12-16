@@ -407,15 +407,23 @@ immediately, which is the reason `types.ts` is hand-written rather than inferred
 
 ### Step 10 — Step 1 screen: `ResumeUpload` *(real, not a placeholder)*
 
-- [ ] `frontend/src/components/ResumeUpload.tsx` + `.module.css`
+- [x] `frontend/src/components/ResumeUpload.tsx` + `.module.css`
 
-**Tests** — `frontend/src/components/ResumeUpload.test.tsx`
-- [ ] A file chosen → one `uploadResume` call
-- [ ] Text pasted → one `pasteResume` call
-- [ ] Both inputs disabled while busy
-- [ ] A 422 renders the server's message verbatim, **not** the uniform one (P-RPF-4)
-- [ ] Every field has an associated label (NFR-802)
-- [ ] Keyboard reachable (NFR-801)
+**Tests** — `frontend/src/components/ResumeUpload.test.tsx` — 13 tests
+- [x] A file chosen → one `uploadResume` call, with the `File` itself
+- [x] Text pasted → one `pasteResume` call
+- [x] Both inputs disabled while busy; empty and whitespace-only text cannot be submitted
+- [x] Both routes offered at once, not behind a toggle — a user whose PDF was rejected as a scan
+      is told to paste instead, and that advice is useless if the paste box is two clicks away
+- [x] The same file can be chosen twice after a failure (the input is cleared on change, or a
+      user retrying would have to pick a *different* file to get any response)
+- [x] Every field has an associated label (NFR-802)
+- [x] Keyboard reachable in document order (NFR-801)
+- [x] The character count is shown against the server's limit
+
+P-RPF-4 (the server's 422 message rendered verbatim) is asserted in
+`client.test.ts` and in `test_resume.py`, where the message is actually produced; the component
+renders whatever `WizardShell` hands it, which Step 12 covers.
 
 *Covers*: US-RESUME-01.
 
@@ -423,23 +431,54 @@ immediately, which is the reason `types.ts` is hand-written rather than inferred
 
 ### Step 11 — Step 2 screens *(real, not placeholders)*
 
-- [ ] `frontend/src/components/ParsedResumeReview.tsx` + `.module.css`
-- [ ] `frontend/src/components/ContactPanel.tsx` + `.module.css` (FR-133)
-- [ ] `frontend/src/components/ReviewNotice.tsx`
-- [ ] `frontend/src/components/ItemList.tsx` + `.module.css`
-- [ ] `frontend/src/components/ItemRow.tsx` + `.module.css`
+- [x] `frontend/src/components/ParsedResumeReview.tsx` + `.module.css`
+- [x] `frontend/src/components/ContactPanel.tsx` + `.module.css` (FR-133)
+- [x] `frontend/src/components/ReviewNotice.tsx` + `.module.css`
+- [x] `frontend/src/components/ItemList.tsx` + `.module.css`
+- [x] `frontend/src/components/ItemRow.tsx` + `.module.css`
 
-**Tests** — `frontend/src/components/ParsedResumeReview.test.tsx`
-- [ ] **P-RPF-1: the notice renders on every visit**, whatever the parse produced
-- [ ] **P-RPF-2: the fallback message renders iff `grouping_failed`**
-- [ ] **P-RPF-5: headings render above their own bullets**, in server order (AC 1)
-- [ ] **P-RPF-3: "Move to" options are `review.entries` minus the current entry**
-- [ ] **P-RPF-8: no "Move to" control when `entries` is empty** (every fallback case)
-- [ ] **P-RPF-7: no section control on a bullet with an `entry_id`** (RI-4)
-- [ ] Section control **is** rendered on headings and entry-less items
-- [ ] `ContactPanel` pre-fills found fields and leaves missing ones empty (AC 4, 5)
-- [ ] Editing a contact field and saving issues one `patchContact`
-- [ ] Every control labelled (NFR-802)
+**Tests** — `frontend/src/components/ParsedResumeReview.test.tsx` — 28 tests
+- [x] **P-RPF-1: the notice renders on every visit**, parametrised over a full parse, a single
+      item, no items at all, and a fallback
+- [x] **P-RPF-2: the fallback message renders iff `grouping_failed`**, and *in addition* to the
+      standing notice, not instead
+- [x] **P-RPF-5: headings render above their own bullets**, in server order (AC 1) — asserted on
+      `data-item-id`, and the order is never recomputed in the browser
+- [x] **P-RPF-3: "Move to" options are `entries` minus the current entry**; an entry-less item
+      is offered all of them
+- [x] **P-RPF-8: no "Move to" control when `entries` is empty** (every fallback case), and none
+      on a heading
+- [x] The Move control sends the **entry id**, not the heading item id — the disagreement Step 8
+      found server-side, now asserted from the browser's side too
+- [x] **P-RPF-7: no section control on a bullet with an `entry_id`** (RI-4)
+- [x] Section control **is** rendered on headings and entry-less items, and sends a `section` edit
+- [x] Save appears only once the text has changed; edit, delete and split all send the right edit
+- [x] Every control disabled while busy
+- [x] `ContactPanel` pre-fills found fields and leaves missing ones empty (AC 4, 5), and renders
+      a box for every field even when nothing was found
+- [x] Editing a contact field and saving issues one `patchContact`
+- [x] Links are taken one per line
+- [x] Every control labelled (NFR-802) — visually-hidden labels carry the item's own text, so a
+      screen reader hears *which* line each control belongs to
+
+### Three defects found while writing these tests
+
+**1 & 2 — two text boxes that could not be typed into.** Both had the same shape: the box's
+`value` was derived from parsed state, so every render destroyed in-progress input.
+
+- `ItemRow`'s split box used `value={fragments || item.text}`. Clearing it set `fragments` to
+  `''`, and the next render put the original text straight back — **the box could not be
+  cleared**. Now seeded on open.
+- `ContactPanel`'s links box used `value={draft.links.join('\n')}`. A trailing newline was
+  stripped on every render, so **the user could never start a second line**. The box now holds
+  raw text and parses only on save.
+
+**3 — `set-state-in-effect`, again.** ESLint rejected `useEffect(() => setDraft(contact), ...)`
+in both `ContactPanel` and `ItemRow`. Replaced with React's documented render-time adjustment,
+comparing the contact **by value** rather than by reference: every response is a fresh object, so
+a reference check would have discarded a half-typed contact edit every time the user corrected an
+item. This is the second time this rule has caught a real bug — the first was Unit 1's Retry
+button.
 
 *Covers*: US-RESUME-02 AC 1–9, FR-133, FR-134.
 

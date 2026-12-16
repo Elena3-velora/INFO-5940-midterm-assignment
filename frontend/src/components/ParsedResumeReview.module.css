@@ -1,0 +1,9 @@
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.review h3 {
+  margin: 0 0 0.5rem;
+}

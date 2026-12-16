@@ -1,0 +1,63 @@
+.heading,
+.bullet {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border-radius: 6px;
+}
+
+.heading {
+  background: var(--heading-bg, #f4f4f5);
+  font-weight: 600;
+  margin-top: 0.75rem;
+}
+
+.bullet {
+  margin-left: 1.5rem;
+}
+
+.textRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.textRow textarea {
+  flex: 1;
+  font: inherit;
+  font-weight: inherit;
+  padding: 0.35rem;
+}
+
+.controls {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.split textarea {
+  font: inherit;
+  padding: 0.35rem;
+}
+
+/* Visible to screen readers only (NFR-802): every control is labelled, without
+   repeating the resume's own text on screen for every row. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

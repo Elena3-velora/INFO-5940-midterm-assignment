@@ -1,0 +1,20 @@
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.always {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--info-bg, #eff6ff);
+}
+
+.fallback {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--warn-bg, #fffbeb);
+  border: 1px solid var(--warn-border, #fcd34d);
+}

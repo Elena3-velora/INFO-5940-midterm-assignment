@@ -2128,3 +2128,21 @@ approves.
 **Context**: Step 9 of 14. The FormData fix is applied exactly as the team specified: `request()` omits `Content-Type` when `init.body instanceof FormData`, so the browser sets it with the multipart boundary the server needs. Two tests assert both sides — no header for FormData, `application/json` still for JSON — because the bug was invisible in the JSON path and would have broken every upload. Adding `entries` and `grouping_failed` to `SessionStateResponse` immediately broke two existing test factories with a type error, which is the reason `types.ts` is hand-written from the design rather than inferred from responses.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Steps 10 and 11 complete
+**Timestamp**: 2026-12-16T20:04:56Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Steps 10 and 11 complete. `ResumeUpload` (the real step 1 screen) and the step 2 tree — `ParsedResumeReview`, `ReviewNotice`, `ContactPanel`, `ItemList`, `ItemRow`. 41 new tests. **105 frontend tests pass**, `tsc --noEmit` clean, `eslint src` clean."
+**Context**: Steps 10–11 of 14. **Three defects found while writing the tests:**
+
+1. **`ItemRow`'s split box could not be cleared.** `value={fragments || item.text}` meant clearing set `fragments` to `''`, and the next render put the original text straight back. Now seeded on open.
+
+2. **`ContactPanel`'s links box could never start a second line.** `value={draft.links.join('\n')}` stripped the trailing newline on every render. The box now holds raw text and parses only on save.
+
+   Both are the same mistake: deriving a text box's `value` from parsed state destroys in-progress input. Worth watching for in Units 2–4, which all have free-text boxes.
+
+3. **`set-state-in-effect` again.** ESLint rejected `useEffect(() => setDraft(contact), [contact])` in both components. Replaced with React's documented render-time adjustment, comparing the contact **by value** rather than by reference — every response is a fresh object, so a reference check would have discarded a half-typed contact edit every time the user corrected an item. Second time this rule has caught a real bug; the first was Unit 1's Retry button.
+
+Accessibility note: `ItemRow`'s labels are visually hidden but carry the item's own text ("Move Cleaned 12 datasets to"), so a screen reader hears *which* line each control belongs to rather than twenty identical "Move to" menus.
+
+---
