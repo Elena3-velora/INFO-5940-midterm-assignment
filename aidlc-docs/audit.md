@@ -2080,3 +2080,15 @@ approves.
 3. **One test expectation of mine was wrong**, and the code was right: the fallback test asserted raw lines, but §2.1 text assembly applies on that path too, so a leading `"• "` is stripped. Keeping it would print the mark twice on export, FR-803 supplying its own.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 6 complete
+**Timestamp**: 2026-12-16T19:52:05Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 6 (corrections) complete. `apply_corrections()` implements edit, section, merge, split, delete and move with Foundation's §4 messages defined once each. 35 new tests. **612 backend tests pass** (+35 since Step 5), ruff and mypy clean."
+**Context**: Step 6 of 14. One rule added and one error of mine:
+
+1. **A new rule, found by a property test.** Foundation's `business-rules.md` §4 table says nothing about a merge naming the same item twice, and my first implementation crashed with an `IndexError` on `["skl1", "skl1"]` — **a 500 from a request the schema accepts**. None of the 32 example tests would have found it; `test_ri_1_every_heading_still_has_an_entry_id` found it on its first run. It is now a 422: *"Select two different bullets to merge."* Recorded in Unit 5's own `business-rules.md` §4, not by editing Foundation's approved table, because it **adds** to that table rather than contradicting it — so it is not a conflict requiring a stop, but it **is flagged for the team's confirmation** in the final report. This is the third time in this unit that a property has found something examples did not.
+
+2. **One test-side error of mine**: `SessionState.retired_ids` is a property and I called it. The code under test was correct.
+
+---

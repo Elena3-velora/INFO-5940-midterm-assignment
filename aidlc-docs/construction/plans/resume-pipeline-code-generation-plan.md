@@ -250,23 +250,40 @@ the code correctly applies §2.1 text assembly on that path too, so `"• Cleane
 
 ### Step 6 — Corrections (FR-130, FR-134)
 
-- [ ] `backend/app/services/resume.py` *(modify)* — `apply_corrections(session, edits)` with
-      `edit`, `section`, `merge`, `split`, `delete`, `move`
+- [x] `backend/app/services/resume.py` *(modify)* — `apply_corrections(session, edits)` with
+      `edit`, `section`, `merge`, `split`, `delete`, `move`; message constants defined once
 
-**Tests** — `backend/tests/unit/test_resume_corrections.py`
-- [ ] Edit keeps the ID; merge retires both and mints one; split retires one and mints per
+**Tests** — `backend/tests/unit/test_resume_corrections.py` — 35 tests
+- [x] Edit keeps the ID; merge retires both and mints one; split retires one and mints per
       fragment; delete retires (Foundation `business-rules.md` §4)
-- [ ] Cross-entry merge → 422 with Foundation's exact message
-- [ ] Heading/bullet merge → 422 with Foundation's exact message
-- [ ] **Move: the bullet takes the destination entry's section** (RI-4, team correction 2)
-- [ ] Move: old ID retired, one new ID minted under the destination, **text unchanged**
-- [ ] Move of a heading → 422; move to a dead entry → 422
-- [ ] **Section change on a heading applies to the whole entry**
-- [ ] **Section change on a bullet with an `entry_id` → 422**
-- [ ] Section change on an entry-less item succeeds
-- [ ] Every correction calls `mark_dependents_stale(changed="resume")`
-- [ ] P-RP-9 after every operation: RI-4 still holds
-- [ ] A retired ID is never reissued (RI-3)
+- [x] Cross-entry merge → 422 with Foundation's exact message
+- [x] Heading/bullet merge → 422 with Foundation's exact message
+- [x] **Move: the bullet takes the destination entry's section** (RI-4, team correction 2)
+- [x] Move: old ID retired, one new ID minted under the destination, **text unchanged** (P-RP-6)
+- [x] Move of a heading → 422; move to a dead entry → 422; move to an entry whose heading was
+      deleted in an earlier edit of the same batch → 422
+- [x] **Section change on a heading applies to the whole entry**
+- [x] **Section change on a bullet with an `entry_id` → 422**
+- [x] Section change on an entry-less item succeeds, and does **not** rewrite its ID prefix —
+      the prefix records where an item was born, not where it is now
+- [x] Every correction calls `mark_dependents_stale(changed="resume")` — parametrised over all
+      six operations
+- [x] P-RP-9 after any sequence of corrections: RI-4 still holds
+- [x] RI-3 / P-ID-2 as a property: live IDs unique, and disjoint from the retired set
+- [x] RI-1 as a property: every heading still has an `entry_id`
+- [x] An edit naming an item deleted earlier **in the same batch** is rejected — each edit is
+      validated against the list as it stands when *it* runs
+
+**One rule added, and it came from a property.** Foundation's §4 table says nothing about a merge
+naming the same item twice, and the first implementation crashed with an `IndexError` on
+`["skl1", "skl1"]` — a **500 from a request the schema accepts**. No example test would have found
+it; `test_ri_1_every_heading_still_has_an_entry_id` did, on its first run. Now a 422: *"Select two
+different bullets to merge."* Recorded in Unit 5's `business-rules.md` §4 rather than by editing
+Foundation's approved table, because it **adds** to that table rather than contradicting it —
+**flagged for the team's confirmation** in the final report.
+
+**One test-side error of mine**: `SessionState.retired_ids` is a property, which I called. The
+code was correct.
 
 *Covers*: US-RESUME-02 AC 2, 3, 7, 8; FR-130, FR-131, FR-134.
 

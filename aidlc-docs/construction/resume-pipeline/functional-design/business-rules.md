@@ -88,6 +88,18 @@ ID needs to know this.
 | `text` unchanged by the move | A move relocates; it does not edit |
 | **`section` becomes the destination entry's section** | **RI-4.** Keeping the old section would break the model-list validator and P-ID-5 the moment the move committed (corrected 2026-12-16) |
 
+### One rule added during code generation (2026-12-16)
+
+| Rule | Outcome |
+|---|---|
+| A merge must not name the same item twice | 422 — "Select two different bullets to merge." |
+
+Foundation's `business-rules.md` §4 table is silent on this, and the first implementation crashed
+with an `IndexError` on `["skl1", "skl1"]` — a 500 from a request the schema accepts. Found by
+property `test_ri_1_every_heading_still_has_an_entry_id`, not by any example test. This **adds** to
+Foundation's table rather than contradicting it, so it is recorded here rather than by editing an
+approved Foundation document; **flagged for the team's confirmation.**
+
 ---
 
 ## 5. Review screen notice (Q6 = A)

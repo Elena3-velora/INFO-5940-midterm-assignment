@@ -19,9 +19,11 @@ from app.errors import InvalidInputError, LLMError
 from app.llm.client import SupportsStructured
 from app.llm.prompts.resume import PARSE_SYSTEM, numbered_lines, parse_prompt
 from app.log import LogEvent, log_event
+from app.models.api import ResumeItemEdit
 from app.models.parsing import ParsedGrouping
 from app.models.resume import ResumeItem
 from app.services.grouping import (
+    SECTION_PREFIX,
     AssembledItem,
     apply_checks,
     assemble_text,
@@ -221,3 +223,207 @@ def _fallback_items(session: SessionState, lines: list[str]) -> list[ResumeItem]
         ],
         ids=session,
     )
+
+
+# Foundation business-rules.md §4, verbatim. Defined once here so a message can
+# never drift between two call sites.
+_GONE = "That item no longer exists. Refresh the page to see your current resume."
+_CROSS_ENTRY_MERGE = (
+    "These bullets belong to different entries. A merged bullet has to sit under one "
+    "heading — edit them separately, or move one first."
+)
+_HEADING_MERGE = "A heading can't be merged with a bullet."
+_HEADING_DELETE = "Delete the bullets under this heading first, or delete the whole entry."
+_EMPTY_EDIT = "An item can't be empty. Delete it instead."
+_MOVE_HEADING = "A heading can't be moved on its own."
+_DEAD_ENTRY = "That heading no longer exists."
+_BULLET_SECTION = "A bullet takes its section from its heading. Change the heading instead."
+_SAME_ITEM_MERGE = "Select two different bullets to merge."
+
+
+def apply_corrections(session: SessionState, edits: list[ResumeItemEdit]) -> None:
+    """Apply FR-130 and FR-134 corrections in order, in place.
+
+    Each edit is validated against the list as it stands when that edit runs, so
+    a sequence that deletes an item and then edits it fails on the second edit
+    with _GONE rather than silently succeeding against a stale snapshot.
+
+    The caller holds the session lock and commits after success (P5, P6); a
+    rejection part-way through leaves the session untouched only because the
+    route applies corrections to a copy. See `app/api/resume.py`.
+    """
+    for edit in edits:
+        _apply_one(session, edit)
+
+    session.mark_dependents_stale(changed="resume")
+    log_event(
+        LogEvent.items_corrected,
+        session_id=session.session_id,
+        count=len(edits),
+    )
+
+
+def _apply_one(session: SessionState, edit: ResumeItemEdit) -> None:
+    items = session.resume_items
+    match edit.operation:
+        case "edit":
+            index = _index_of(items, edit.item_ids[0])
+            assert edit.text is not None  # the model validator guarantees it
+            if not edit.text.strip():
+                raise InvalidInputError(_EMPTY_EDIT)
+            # The ID, entry_id, kind and section all survive an edit.
+            items[index] = items[index].model_copy(update={"text": edit.text})
+
+        case "section":
+            _change_section(session, edit)
+
+        case "merge":
+            _merge(session, edit)
+
+        case "split":
+            _split(session, edit)
+
+        case "delete":
+            index = _index_of(items, edit.item_ids[0])
+            item = items[index]
+            if item.kind == "heading" and any(
+                other.entry_id == item.entry_id and other.id != item.id for other in items
+            ):
+                raise InvalidInputError(_HEADING_DELETE)
+            session.retire_ids(item.id)
+            del items[index]
+
+        case "move":
+            _move(session, edit)
+
+
+def _index_of(items: list[ResumeItem], item_id: str) -> int:
+    """Position of a LIVE item, or 422. Covers retired and unknown IDs alike."""
+    for index, item in enumerate(items):
+        if item.id == item_id:
+            return index
+    raise InvalidInputError(_GONE)
+
+
+def _change_section(session: SessionState, edit: ResumeItemEdit) -> None:
+    """RI-4 decides who may change a section (business-rules.md §3)."""
+    items = session.resume_items
+    index = _index_of(items, edit.item_ids[0])
+    item = items[index]
+    assert edit.section is not None  # the model validator guarantees it
+
+    if item.kind == "heading":
+        # The whole entry moves: RI-4 admits no other outcome.
+        for position, other in enumerate(items):
+            if other.entry_id == item.entry_id:
+                items[position] = other.model_copy(update={"section": edit.section})
+        return
+
+    if item.entry_id is not None:
+        # A bullet cannot differ from its heading. The frontend does not offer
+        # the control; the server rejects it anyway (Cross-Unit Constraint 2).
+        raise InvalidInputError(_BULLET_SECTION)
+
+    items[index] = item.model_copy(update={"section": edit.section})
+
+
+def _merge(session: SessionState, edit: ResumeItemEdit) -> None:
+    items = session.resume_items
+    # NEW RULE (Unit 5, 2026-12-16): Foundation's §4 table says nothing about an
+    # item named twice, and the first implementation crashed with an IndexError
+    # on ["skl1", "skl1"] -- a 500 from a request the schema accepts. Found by
+    # property test_ri_1_every_heading_still_has_an_entry_id.
+    if len(set(edit.item_ids)) != len(edit.item_ids):
+        raise InvalidInputError(_SAME_ITEM_MERGE)
+
+    indexes = [_index_of(items, item_id) for item_id in edit.item_ids]
+    targets = [items[i] for i in indexes]
+
+    if any(item.kind == "heading" for item in targets):
+        raise InvalidInputError(_HEADING_MERGE)
+    if len({item.entry_id for item in targets}) != 1:
+        # No well-defined entry_id for the one new ID a merge mints.
+        raise InvalidInputError(_CROSS_ENTRY_MERGE)
+
+    first, entry_id = targets[0], targets[0].entry_id
+    merged_text = " ".join(item.text for item in targets)
+    session.retire_ids(*(item.id for item in targets))
+    new_id = (
+        session.next_bullet_id(entry_id)
+        if entry_id is not None
+        else session.next_id(SECTION_PREFIX[first.section])
+    )
+
+    # The merged item takes the FIRST input's position, so document order is the
+    # user's own ordering rather than wherever the new ID happens to sort.
+    position = min(indexes)
+    for index in sorted(indexes, reverse=True):
+        del items[index]
+    items.insert(
+        position,
+        first.model_copy(update={"id": new_id, "text": merged_text}),
+    )
+
+
+def _split(session: SessionState, edit: ResumeItemEdit) -> None:
+    items = session.resume_items
+    index = _index_of(items, edit.item_ids[0])
+    item = items[index]
+    assert edit.texts is not None  # the model validator guarantees it
+
+    fragments = [text for text in edit.texts if text.strip()]
+    if not fragments:
+        raise InvalidInputError(_EMPTY_EDIT)
+
+    session.retire_ids(item.id)
+    del items[index]
+    for offset, text in enumerate(fragments):
+        new_id = (
+            session.next_bullet_id(item.entry_id)
+            if item.entry_id is not None
+            else session.next_id(SECTION_PREFIX[item.section])
+        )
+        items.insert(index + offset, item.model_copy(update={"id": new_id, "text": text}))
+
+
+def _move(session: SessionState, edit: ResumeItemEdit) -> None:
+    """FR-134. A re-parenting: the destination owns the section (RI-4)."""
+    items = session.resume_items
+    index = _index_of(items, edit.item_ids[0])
+    item = items[index]
+    assert edit.to_entry_id is not None  # the model validator guarantees it
+
+    if item.kind == "heading":
+        raise InvalidInputError(_MOVE_HEADING)
+
+    destination = next(
+        (
+            other
+            for other in items
+            if other.entry_id == edit.to_entry_id and other.kind == "heading"
+        ),
+        None,
+    )
+    if destination is None:
+        raise InvalidInputError(_DEAD_ENTRY)
+
+    session.retire_ids(item.id)
+    moved = item.model_copy(
+        update={
+            "id": session.next_bullet_id(edit.to_entry_id),
+            "entry_id": edit.to_entry_id,
+            # RI-4: keeping the bullet's own section would fail the model-list
+            # validator and P-ID-5 the moment this committed. A move relocates;
+            # in this model the parent owns the section.
+            "section": destination.section,
+        }
+    )
+    del items[index]
+
+    # Placed after the destination entry's last item, so the bullet appears
+    # under the heading the user chose rather than where it used to sit.
+    last = max(
+        (position for position, other in enumerate(items) if other.entry_id == edit.to_entry_id),
+        default=index,
+    )
+    items.insert(last + 1, moved)
