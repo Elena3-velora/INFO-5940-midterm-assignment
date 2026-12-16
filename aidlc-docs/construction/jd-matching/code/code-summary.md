@@ -15,16 +15,17 @@ FR-320, FR-321, FR-330 · wizard steps 3–6 · invariants MI-1 to MI-13
 | Gate | Result |
 |---|---|
 | Backend `pytest` | **870 pass**, 2 deselected (the two opt-in eval tests) |
-| Frontend `vitest` | **178 pass** across 8 files |
+| Frontend `vitest` | **183 pass** across 8 files (178 at Step 17, +5 from the approval fixes, §3.8–3.9) |
 | `ruff check` | clean |
-| `ruff format --check` | clean, 82 files |
+| `ruff format --check` | clean, 83 files |
 | `mypy` (`packages = ["app"]`) | clean, 40 source files |
 | `tsc --noEmit` | clean |
 | `eslint` | clean |
 | `npm run build` | clean, 252 kB JS / 8.6 kB CSS |
 
 Unit 2 added **160 backend tests** (696 → 870, including the Unit 5 heading work
-landing in the same session) and **47 frontend tests** (131 → 178).
+landing in the same session) and **52 frontend tests** (131 → 183, of which 5 came with
+the two fixes required at unit approval).
 
 ### Real API check — three runs (Step 17)
 
@@ -105,7 +106,8 @@ that let the Unit 5 eval pass on a 401 (Unit 5 defect 3.11).
 real routes, with real LLM calls and real validation. It did **not** click the
 screens: no browser driver is installed in this environment, and adding
 Playwright was outside the unit's scope. The four screens are covered instead by
-the 35 React Testing Library tests in `frontend/src/components/unit2.test.tsx`,
+the 35 React Testing Library tests in `frontend/src/components/unit2.test.tsx`
+(40 since the approval fixes),
 which assert the exact request each control sends; the walkthrough then proves the
 routes accept those requests and that the state survives a real round trip. What
 remains unverified by either is the visual rendering in a real browser — the dev
@@ -195,6 +197,39 @@ so there was no integration defect — but neither side's unit tests could have
 told me that, because each asserts its own shape against itself. The script now
 asserts the **message**, not just the status.
 
+### 3.8 Step 4 kept its pre-save batch after a successful save — DATA LOSS (found by the team at approval)
+
+Found by the team clicking through step 4 in a real browser: the gap §2 and §6.3
+named. `RequirementListReview` seeded `drafts` with `useState(original)`, which
+seeds **once**. After a successful save the server returned the new list, but
+`drafts`, `deleted` and `added` kept their pre-save values. The screen went on
+rendering the deleted rows, `dirty` stayed true so Save stayed enabled, and a
+second click re-sent `[delete 0, delete 1]` against the **shorter** list, deleting
+two more requirements the user never selected. R9 was correct on the server. The
+screen was sending it indices into a list that no longer existed.
+
+**Fix**: when `session.requirements` arrives as a new array, all three buffers
+are reset from it during render, so Save is disabled again. A new identity
+arrives exactly on a successful save, because `onMutate` dispatches
+`session-loaded` only on success. A failed save keeps the same object, so the
+edits survive for Retry. Design: `frontend-components.md` → Step 4.
+
+**Why 35 tests missed it**: every step 4 test rendered once and clicked once.
+None re-rendered with the server's answer, so none could see what happened on
+the second save. **Three tests added**, two of which failed before the fix:
+the re-render shows the server's list with Save disabled; a second click sends
+nothing (before the fix: `onSave` called **2** times); a failed save keeps the
+edits and re-sends them. The third passed before the fix. It guards against a
+fix that resets too often.
+
+### 3.9 The step 6 footer counted "No" as skipped (found by the team at approval)
+
+`skipped` counted `state === 'skipped' || state === 'no'`, which reported a
+deliberate answer as one the user never gave. Decision 4 keeps them as separate
+states because Unit 3 acts on "no". The footer now shows three counts:
+*"1 of 4 answered · 1 no · 1 skipped"*, leaving out any that are zero. **Two
+tests added**, mutation-checked: putting the old line back fails both.
+
 ### The pattern across 3.1, 3.2 and 3.7
 
 All three are the same failure: **a check that cannot distinguish success from a
@@ -246,8 +281,9 @@ by name.
 2. **NFR-505 is unmet.** It wants 8–10 resume/JD pairs reviewed by hand. This
    unit ran *one* fictional pair, three times. The smoke check must not be
    recorded as satisfying NFR-505; that belongs to Build and Test.
-3. **The screens were not clicked in a browser.** See §2. Covered by component
-   tests and a clean production build, not by a human or a driver looking at them.
+3. **The screens were not clicked in a browser by this session.** See §2. The
+   team's own click-through at approval found 3.8 and 3.9, which is that gap
+   being real. Build and Test should still click through all four screens.
 4. **Matching cannot be run for a single requirement.** Editing one requirement
    re-matches all of them, costing a full call. Acceptable at this size (≤20
    requirements, ~5 s) and not worth the partial-state complexity.

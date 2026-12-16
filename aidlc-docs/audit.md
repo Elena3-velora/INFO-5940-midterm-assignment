@@ -2356,3 +2356,52 @@ Nine commits pushed. Steps 0–14 plan checkboxes ticked; Step 15's code-summary
 **Context**: CONSTRUCTION — Unit 2 (JD & Matching), Code Generation Part 2 complete. Resiliency Baseline skipped (opted out, rules file never loaded). Security Baseline enforced. Awaiting approval.
 
 ---
+
+## Session Interruption and Resume — Unit 2 approval fixes
+**Timestamp**: 2026-12-16T22:18:14Z
+**User Input**: "Using AI-DLC, read aidlc-docs/aidlc-state.md and the latest entries in aidlc-docs/audit.md, and follow all standing rules. The previous agent session reached its usage limit while applying two approved fixes to Unit 2. Never open backend/.env.
+
+The unfinished work is in three uncommitted files: FollowUpQuestions.tsx, RequirementListReview.tsx and unit2.test.tsx. Do not discard it. Review the diff and finish these fixes:
+1. Data loss on step 4: after Save changes, the screen keeps its old drafts and deleted rows, and Save stays enabled. A second click sends the old indices against the new list and deletes another requirement. After every successful save, reset drafts, deletions and additions from the server's list and disable Save. Add a test that saves twice.
+2. The step 6 footer counts a \"No\" answer as skipped. Count answered, no and skipped separately.
+
+Update the design where needed and run all the gates. Log the interruption, the fixes and our approval of Unit 2 in audit.md, then commit and push. Do not start Unit 3."
+**AI Response**: "Resumed. The previous session reached its usage limit before writing any audit entry: the log ended at 'Code Generation (Part 2) — Unit 2, Steps 0–17 complete' (21:48:03Z). The team's original approval message, with its two fixes, was **never logged and is not available to this session**, so it cannot be quoted verbatim. This entry and the approval entry below record the team's own restatement of it, quoted above in full.
+
+Diff review, nothing discarded:
+- **FollowUpQuestions.tsx**: fix 2 complete. Separate `saidNo` and `skipped` counts and the footer text.
+- **unit2.test.tsx**: complete. 3 step 4 tests (save, re-render, second click, failed save) and 2 step 6 footer tests.
+- **RequirementListReview.tsx**: **unfinished**. The explanatory comment for fix 1 was written, but the reset code under it was not. Running the tests before finishing it confirmed this: 2 step 4 tests failed, one with `onSave` called 2 times, which is the data loss itself.
+
+The comment's claim that a failed save leaves the session object unchanged was checked against `WizardShell.onMutate` and holds: `session-loaded` is dispatched only after `await operation()` succeeds. backend/.env was not opened."
+**Context**: CONSTRUCTION — Unit 2 (JD & Matching), resuming the approval fixes after an interrupted session.
+
+---
+
+## Unit 2 (JD & Matching) — Approval fixes applied
+**Timestamp**: 2026-12-16T22:18:26Z
+**User Input**: *(same message as the interruption entry above)*
+**AI Response**: "Both fixes complete.
+
+**Fix 1, data loss on step 4.** Finished the reset in `RequirementListReview.tsx`. When `session.requirements` arrives as a new array, `drafts`, `deleted` and `added` are reset from it during render, so no stale row paints, and Save is disabled because nothing is dirty. A new array arrives only on a successful save. A failed save keeps the same object, so the edits survive for Retry. The trigger is array identity, not contents: a save whose delete and add cancel out would otherwise go undetected. Tests: before the fix, 2 of the 3 new step 4 tests failed (the save-twice test with `onSave` called 2 times). After it, all pass. The failed-save test passed before the fix too, by design. It guards against a reset that fires too often.
+
+**Fix 2, step 6 footer.** Already complete in the diff: answered, no and skipped are counted separately and a zero count is left out (*'1 of 4 answered · 1 no · 1 skipped'*). **Mutation-checked**: putting the old `skipped || no` line back fails both new tests. The file was then restored to the intended diff.
+
+**Design updated** (standing rule 2): `construction/jd-matching/functional-design/frontend-components.md`. Step 4 gains the reset rule, its trigger, the failed-save case and the required tests. Step 6 now specifies three counts. `code/code-summary.md` gains §3.8 and §3.9, the new counts and an updated known gap 3: the team's browser click-through found both bugs, which shows the 'not clicked in a browser' gap was real.
+
+**Document-change impact check** (standing rule 1): **no impact** on requirements.md or stories.md. FR-211 (edit requirements), FR-312 (skipped stays unconfirmed) and decision 4 (no and skipped are distinct states) already require this behaviour. The fixes make the screens comply. No requirement or acceptance-criterion text changes, so no prompt was needed.
+
+**Gates, all six clean**: backend pytest 870 passed, 2 deselected (evals). Frontend vitest 183 passed across 8 files (178 + 5). ruff check clean. ruff format clean, 83 files. mypy clean, 40 source files. tsc clean. eslint clean. npm run build clean, 252.10 kB JS / 8.63 kB CSS. Note: `uv` is not on this shell's PATH, so the backend gates ran from `backend/.venv/bin` directly. That is the same environment uv manages.
+
+**aidlc-state.md**: Unit 2 marked approved. The stale 'Next stage to execute' header (it still named Unit 1) and the 'Current resume point' paragraph (it still named Unit 5) now point to Unit 3, which is not started."
+**Context**: CONSTRUCTION — Unit 2 (JD & Matching), approval fixes complete. Security Baseline: compliant, no new input paths, no logging changes, backend/.env not opened. Resiliency Baseline: skipped (opted out). PBT: N/A, frontend display logic only.
+
+---
+
+## Unit 2 (JD & Matching) — UNIT APPROVED
+**Timestamp**: 2026-12-16T22:18:34Z
+**User Input**: *(same message as the interruption entry above. The approval is stated in it as \"two approved fixes to Unit 2\" and \"our approval of Unit 2\". The team's original approval message was given in the interrupted session and never logged.)*
+**AI Response**: "Unit 2 (JD & Matching) recorded as **APPROVED with 2 fixes, both applied and verified**: step 4 resets after every successful save, and the step 6 footer counts answered, no and skipped separately. Units 1, 5 and 2 are now complete. Next is build 4 of 6, **Unit 3 (Suggestions & Verification)**, which is **not started**, as instructed. Committing and pushing."
+**Context**: CONSTRUCTION — Unit 2 (JD & Matching) approved. Next stage: Unit 3 Functional Design, not started.
+
+---

@@ -51,7 +51,7 @@ handles resume replacement.
 | | |
 |---|---|
 | **Props** | `requirements: string[]`, `onEdit(edits: RequirementEdit[])`, `busy` |
-| **State** | `drafts` — local edit buffer; `added` — new rows not yet saved |
+| **State** | `drafts` — local edit buffer; `deleted` — row positions marked for deletion; `added` — new rows not yet saved. **All three are reset from the server's list after every successful save** (see below). |
 | **Calls** | `PATCH /api/sessions/{sid}/requirements` |
 
 An ordered list of `RequirementRow`, each with inline edit and Delete, plus an Add row at the
@@ -79,6 +79,23 @@ application would delete row 0 and then "Docker", which the user never selected.
 
 **When matching has already run**, a notice sits above Save: *"You have already matched. Saving
 changes means matching runs again."* This is FR-212 made visible rather than surprising.
+
+**After every successful save, the batch is over** (team fix, Unit 2 approval, 2026-12-16).
+`drafts`, `deleted` and `added` are reset from the list the server returned, and Save is
+disabled until the user changes something again. Without this the screen kept rendering its
+pre-save rows and Save stayed enabled, and a second click re-sent the **same pre-batch indices
+against the new, shorter list**, deleting requirements the user never selected. R9 is correct on
+the server; the screen was feeding it indices into a list that no longer existed.
+
+- **The trigger is a new `session.requirements` array identity**, not a comparison of contents.
+  The shell dispatches `session-loaded` only when a request succeeds, and every response is
+  freshly parsed, so a new identity arrives exactly then. Comparing contents would miss a save
+  whose delete and add cancel out to an identical list.
+- **A failed save resets nothing.** The session object is unchanged, so the user's edits remain
+  and Retry has something to send.
+- The reset is done during render, not in an effect, so stale rows never paint for one frame.
+- **Required tests**: two deletes saved, then the server's list re-rendered with Save disabled;
+  a second click after a save sends nothing; after a failed save the edits survive and are re-sent.
 
 ### Step 5 — `RequirementChecklist` (US-MATCH-03)
 
@@ -155,7 +172,10 @@ and FR-312 makes the unanswered ones simply stay unconfirmed.
 `unanswered` question. A question already `answered`, `no` or `skipped` renders in its settled
 state with its actions disabled (A2).
 
-A footer counts progress: *"4 of 11 answered · 2 skipped"*.
+A footer counts progress with **three separate counts**: *"4 of 11 answered · 1 no · 2 skipped"*.
+A count of zero is left out. **"No" is never counted as skipped** (team fix, Unit 2 approval,
+2026-12-16): "no" is a deliberate answer that Unit 3 acts on, "skipped" is declining to say, and
+decision 4 keeps them as separate states, so the footer keeps them separate too.
 
 **The textarea caps at 1,000 characters** (A6) with a live count, and the server enforces it
 regardless.

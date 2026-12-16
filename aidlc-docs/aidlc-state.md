@@ -7,8 +7,9 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Next stage to execute**: Functional Design for Unit 1 (Foundation) — not yet started; the
-  resume point is Step 1 of `construction/functional-design.md`.
+  **Next stage to execute** (updated 2026-12-16T22:17:43Z): Functional Design for **Unit 3
+  (Suggestions & Verification)**, build 4 of 6. Not started. Units 1, 5 and 2 are complete and
+  approved. The resume point is Step 1 of `construction/functional-design.md`.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -366,8 +367,25 @@ directions. Foundation ships **three** routes.
         **(C7)** Caps R7 (300) and A6 (1,000). Surfaced **F5**: `UntrustedTag` has no value for
         requirements or confirmed facts, so two are added. Still **no tag for contact details**.
         **(C8)** Known limitation recorded: a submitted answer cannot be changed.
-  - [x] Code Generation — **PLAN APPROVED, STEPS 0-17 COMPLETE 2026-12-16T21:48:03Z, AWAITING
-        UNIT APPROVAL**. One addition approved with the plan: a successful re-run of matching
+  - [x] **UNIT 2 APPROVED 2026-12-16T22:18:34Z with 2 fixes, both applied** (the team found both
+        by clicking through the screens in a real browser, the gap code-summary §2 named).
+        The session applying them hit its usage limit mid-fix. The resumed session reviewed the
+        uncommitted diff, kept all of it, and finished it.
+        **(1) Data loss on step 4**: after a successful save the screen kept its pre-save
+        drafts and deletions with Save still enabled, so a second click re-sent the old indices
+        against the shorter list and deleted requirements the user never chose. Now all three
+        buffers reset from the server's list when a new `session.requirements` array arrives
+        (only on success), and Save is disabled again. A failed save keeps the edits for Retry.
+        3 tests, including one that saves twice. It failed before the fix (`onSave` called 2 times).
+        **(2) Step 6 footer** counted "No" as skipped. Now three separate counts, answered · no ·
+        skipped. 2 tests, mutation-checked.
+        Design updated: `frontend-components.md` Step 4 and Step 6. `code-summary.md` §3.8, §3.9.
+        **No impact on requirements.md or stories.md**: both fixes bring the screens into line
+        with FR-211, FR-312 and decision 4 as already written.
+        **Gates, all six clean**: 870 backend, 183 frontend, ruff, ruff format (83 files), mypy
+        (40 files), tsc, eslint, `npm run build`.
+  - [x] Code Generation — **PLAN APPROVED, STEPS 0-17 COMPLETE 2026-12-16T21:48:03Z**, then
+        unit approval above. One addition approved with the plan: a successful re-run of matching
         marks existing suggestions and the cover letter stale (`ChangeKind` gained `"matches"`;
         only results that exist are marked, per FR-903.2).
         **Gates, all six clean**: 870 backend tests, 178 frontend tests, ruff, ruff format
@@ -418,6 +436,7 @@ directions. Foundation ships **three** routes.
         Six gates clean at plan time: 696 backend, 131 frontend.
 - [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
+      — **NEXT, NOT STARTED.** The team said not to start it in the session that approved Unit 2.
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
@@ -436,7 +455,11 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: **Unit 1 (Foundation) is COMPLETE** — Functional Design, NFR
+**Current resume point (2026-12-16T22:17:43Z)**: Units 1, 5 and 2 are complete and approved.
+Next is **build 4 of 6, Unit 3 (Suggestions & Verification)**, Functional Design, not started.
+The paragraph below is the historical resume point from after Unit 1.
+
+**Earlier resume point**: **Unit 1 (Foundation) is COMPLETE** — Functional Design, NFR
 Requirements, NFR Design and Code Generation all approved and done — Unit 1 **approval confirmed
 by the team after re-testing, 2026-12-16T19:06:02Z**, with one further bug fixed on their report
 (`(607) 555-0199` lost its leading bracket; 7 tests added). Next: **build 2 of 6, Unit 5

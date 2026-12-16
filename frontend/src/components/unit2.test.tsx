@@ -197,6 +197,97 @@ describe('RequirementListReview (step 4)', () => {
 
     expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled()
   })
+
+  it('resets from the server list after a save, so a second click cannot delete more', async () => {
+    // TEAM FIX 1, 2026-12-16, found by clicking through step 4 in a real browser.
+    // THIS IS A DATA-LOSS TEST, not a tidiness one. The screen used to keep its
+    // pre-save drafts and deletions, so Save stayed enabled and a second click
+    // re-sent index 0 and index 1 against the SHORTER list the server had just
+    // returned -- silently deleting a third requirement the user never selected.
+    const onSave = vi.fn()
+    const { rerender } = render(
+      <RequirementListReview
+        busy={false}
+        onSave={onSave}
+        session={session(['Python', 'SQL', 'Docker', 'AWS'])}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /delete requirement 1/i }))
+    await userEvent.click(screen.getByRole('button', { name: /delete requirement 2/i }))
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+    expect(onSave).toHaveBeenCalledWith([
+      { op: 'delete', index: 0 },
+      { op: 'delete', index: 1 },
+    ])
+
+    // What the shell does on success: a freshly parsed session, new list.
+    rerender(
+      <RequirementListReview
+        busy={false}
+        onSave={onSave}
+        session={session(['Docker', 'AWS'])}
+      />,
+    )
+
+    // The screen now shows the server's list, and nothing else.
+    expect(screen.getByLabelText('1')).toHaveValue('Docker')
+    expect(screen.getByLabelText('2')).toHaveValue('AWS')
+    expect(screen.queryByLabelText('3')).not.toBeInTheDocument()
+
+    // And Save is disabled again, because there is nothing left to save.
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled()
+  })
+
+  it('sends nothing on a second click, the data loss itself', async () => {
+    // Deliberately separate from the test above, which fails on the stale render
+    // BEFORE it can reach this point. Without its own test, the actual harm --
+    // a second batch of pre-batch indices hitting the shorter list -- would have
+    // no assertion that names it, and a future change could restore the data
+    // loss while leaving the rendering correct.
+    const onSave = vi.fn()
+    const { rerender } = render(
+      <RequirementListReview
+        busy={false}
+        onSave={onSave}
+        session={session(['Python', 'SQL', 'Docker', 'AWS'])}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /delete requirement 1/i }))
+    await userEvent.click(screen.getByRole('button', { name: /delete requirement 2/i }))
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+
+    rerender(
+      <RequirementListReview busy={false} onSave={onSave} session={session(['Docker', 'AWS'])} />,
+    )
+
+    // In the shipped bug this sent [delete 0, delete 1] a second time, against a
+    // list where those indices mean Docker and AWS -- wiping both.
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the edits after a FAILED save, so the retry has something to send', async () => {
+    // The other half of the identity rule. A failed request never dispatches
+    // session-loaded, so the same session object comes back and the user's work
+    // must survive -- a reset here would wipe the edits the retry button exists
+    // to replay.
+    const onSave = vi.fn()
+    const unchanged = session(['Python', 'SQL'])
+    const { rerender } = render(
+      <RequirementListReview busy={false} onSave={onSave} session={unchanged} />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /delete requirement 1/i }))
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+
+    rerender(<RequirementListReview busy={false} onSave={onSave} session={unchanged} />)
+
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+    expect(onSave).toHaveBeenNthCalledWith(2, [{ op: 'delete', index: 0 }])
+  })
 })
 
 // =============================================================== Step 5
@@ -499,6 +590,30 @@ describe('FollowUpQuestions (step 6)', () => {
     render(<FollowUpQuestions {...props} generated session={makeSession({ questions })} />)
 
     expect(screen.getByText(/1 of 3 answered · 1 skipped/)).toBeInTheDocument()
+  })
+
+  it('counts answered, no and skipped SEPARATELY', () => {
+    // TEAM FIX 2, 2026-12-16, found in a real browser: "no" was counted as
+    // skipped. It is not -- "no" is a deliberate answer that Unit 3 acts on,
+    // while "skipped" is declining to say. Decision 4 keeps them as separate
+    // states, so the footer must too.
+    const questions = [
+      question('q0', 'A', 'answered', 'f1'),
+      question('q1', 'B', 'no'),
+      question('q2', 'C', 'skipped'),
+      question('q3', 'D'),
+    ]
+    render(<FollowUpQuestions {...props} generated session={makeSession({ questions })} />)
+
+    expect(screen.getByText(/1 of 4 answered · 1 no · 1 skipped/)).toBeInTheDocument()
+  })
+
+  it('names only the outcomes that occurred', () => {
+    const questions = [question('q0', 'A', 'no'), question('q1', 'B')]
+    render(<FollowUpQuestions {...props} generated session={makeSession({ questions })} />)
+
+    expect(screen.getByText(/0 of 2 answered · 1 no/)).toBeInTheDocument()
+    expect(screen.queryByText(/skipped/)).not.toBeInTheDocument()
   })
 
   it('always offers Continue, because FR-312 grants the right to move on', () => {

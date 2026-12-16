@@ -39,8 +39,14 @@ export function FollowUpQuestions({
     firstUnanswered < 0 ? 0 : Math.floor(firstUnanswered / ROUND_SIZE),
   )
 
+  // Three counts, not two (team, 2026-12-16). Lumping "no" in with "skipped"
+  // misreported a deliberate answer as one the user never gave: "no" means "I do
+  // not have this experience", which is information Unit 3 acts on, while
+  // "skipped" means they declined to say either way. Decision 4 keeps them as
+  // separate states for that reason, so the footer must keep them separate too.
   const answered = questions.filter((q) => q.state === 'answered').length
-  const skipped = questions.filter((q) => q.state === 'skipped' || q.state === 'no').length
+  const saidNo = questions.filter((q) => q.state === 'no').length
+  const skipped = questions.filter((q) => q.state === 'skipped').length
   const shown = questions.slice(round * ROUND_SIZE, (round + 1) * ROUND_SIZE)
   const more = (round + 1) * ROUND_SIZE < questions.length
 
@@ -108,6 +114,7 @@ export function FollowUpQuestions({
 
       <p className={styles.progress} aria-live="polite">
         {answered} of {questions.length} answered
+        {saidNo > 0 ? ` · ${saidNo} no` : ''}
         {skipped > 0 ? ` · ${skipped} skipped` : ''}
       </p>
     </div>

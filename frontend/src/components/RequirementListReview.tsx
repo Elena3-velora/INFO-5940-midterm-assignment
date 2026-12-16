@@ -28,6 +28,34 @@ export function RequirementListReview({ busy, onSave, session }: Props) {
   const [deleted, setDeleted] = useState<Set<number>>(new Set())
   const [added, setAdded] = useState<string[]>([])
 
+  // DATA LOSS FIX (team, 2026-12-16, found by clicking through step 4 in a real
+  // browser). `useState(original)` seeds ONCE. After a successful save the
+  // server returns the new list, but `drafts`, `deleted` and `added` all still
+  // held their pre-save values: the screen kept rendering deleted rows, `dirty`
+  // stayed true so Save stayed enabled, and a second click sent the SAME
+  // pre-batch indices against the now-shorter list -- deleting a requirement the
+  // user never selected. R9 is correct on the server; the screen was feeding it
+  // indices into a list that no longer existed.
+  //
+  // Resetting on a change of ARRAY IDENTITY is precisely "after every successful
+  // save": `onMutate` dispatches `session-loaded` only when the request
+  // succeeded, and each response is freshly parsed, so a new identity arrives
+  // exactly then. A failed save leaves the same object, so the user's edits
+  // survive to be retried -- which is the behaviour the retry button needs.
+  // Comparing CONTENTS instead would miss the case where a delete and an add
+  // cancel out to the same list, and that is the same "a check that cannot tell
+  // two outcomes apart" trap as defect 3.7.
+  //
+  // Done during render, not in an effect, so the stale rows never paint for even
+  // one frame (React's "adjusting state when a prop changes" pattern).
+  const [seeded, setSeeded] = useState(original)
+  if (seeded !== original) {
+    setSeeded(original)
+    setDrafts(original)
+    setDeleted(new Set())
+    setAdded([])
+  }
+
   const kept = [
     ...drafts.filter((_, index) => !deleted.has(index)),
     ...added.filter((text) => text.trim()),
