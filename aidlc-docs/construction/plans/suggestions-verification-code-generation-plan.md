@@ -107,10 +107,10 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
       clicked
 
 ## Step 12 — Documentation and summary
-- [ ] `component-methods.md` and the design-contract test match the built signatures
-- [ ] `construction/suggestions-verification/code/code-summary.md`: files, tests, defects found,
+- [x] `component-methods.md` and the design-contract test match the built signatures
+- [x] `construction/suggestions-verification/code/code-summary.md`: files, tests, defects found,
       Step 10 results, deviations
-- [ ] `aidlc-state.md`, `audit.md`; all six gates plus `npm run build`
+- [x] `aidlc-state.md`, `audit.md`; all six gates plus `npm run build`
 
 ---
 

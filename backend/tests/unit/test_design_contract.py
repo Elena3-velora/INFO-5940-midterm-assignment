@@ -32,6 +32,11 @@ from app.services.shared import (
     create_confirmed_fact,
     extract_contact_block,
 )
+from app.services.suggestions import (
+    confirm_flagged_suggestion_fact,
+    decide_suggestion,
+    generate_suggestions,
+)
 from app.store import SessionState, SessionStore
 from app.verification import (
     find_unsupported_numbers,
@@ -70,6 +75,10 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
         {"question", "answer", "requirement"},
     ),
     (build_final_resume_content, ["session"], set()),
+    # Unit 3 (Code Generation Step 12), as component-methods.md declares them.
+    (generate_suggestions, ["llm", "session"], set()),
+    (decide_suggestion, ["session", "suggestion_id", "decision", "edited_text"], set()),
+    (confirm_flagged_suggestion_fact, ["session", "suggestion_id", "supporting_detail"], set()),
     (extract_contact_block, ["raw_text"], set()),
 ]
 
@@ -93,6 +102,14 @@ def test_create_confirmed_fact_is_not_async() -> None:
     declared it synchronous. Nothing in it awaits, so synchronous is the
     contract and the async declaration was the error (resolved 2026-12-16)."""
     assert not inspect.iscoroutinefunction(create_confirmed_fact)
+
+
+def test_unit3_generate_is_async_and_confirm_is_not() -> None:
+    """Unit 3 FD: generation calls the model; confirm re-checks deterministically
+    and no longer takes `llm`, so it must not be a coroutine."""
+    assert inspect.iscoroutinefunction(generate_suggestions)
+    assert not inspect.iscoroutinefunction(confirm_flagged_suggestion_fact)
+    assert not inspect.iscoroutinefunction(decide_suggestion)
 
 
 def test_shared_services_are_reachable_under_their_declared_names() -> None:

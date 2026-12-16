@@ -7,9 +7,9 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Current stage** (updated 2026-12-16T22:39:13Z): **Unit 3 (Suggestions & Verification)**, build 4 of 6 —
-  Functional Design approved; **Code Generation plan written, AWAITING TEAM APPROVAL**. Units 1, 5
-  and 2 are complete and approved. Do not start Part 2 before approval.
+  **Current stage** (updated 2026-12-16T23:08:46Z): **Unit 3 (Suggestions & Verification)**, build 4 of 6 —
+  **Code Generation Steps 0–12 COMPLETE, AWAITING TEAM APPROVAL** (the team clicks through step 7
+  in a browser). Units 1, 5 and 2 are complete and approved. Do not start Unit 4 before approval.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -457,6 +457,14 @@ directions. Foundation ships **three** routes.
           the real step 7 screen (Steps 8–9) and a real API check running generation 3 times on
           the sample resume and JD, with every original line next to its rewrite for one run
           (Step 10)
+    - [x] **Part 2 Steps 0–12 COMPLETE 2026-12-16T23:08:46Z**, awaiting team approval. Summary at
+          `construction/suggestions-verification/code/code-summary.md`. 999 backend + 206
+          frontend tests pass; ruff, format, mypy, tsc, eslint and `npm run build` clean. Real
+          API: 3 runs, 4.5–6.5 s, 1–2 suggestions each (all `jd`, all using the confirmed fact),
+          0 withheld, 0 flags. Live walkthrough through the Vite proxy: every check passed in at
+          least one run except the E3/C2 "under 1,000 characters" message, which the design's own
+          `max_length=1_000` makes unreachable — **left for the team**. 7 code-vs-design
+          differences listed in the summary §4.
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
@@ -475,9 +483,11 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-16T22:33:41Z)**: Units 1, 5 and 2 are complete and approved. Unit 3
-Functional Design is approved (2026-12-16T22:36:43Z). The Code Generation plan is written and
-**awaits the team's approval** (2026-12-16T22:39:13Z); do not start Part 2 before it.
+**Current resume point (2026-12-16T23:08:46Z)**: Units 1, 5 and 2 are complete and approved. Unit 3 Code
+Generation Steps 0–12 are complete and **await the team's approval**; next is Unit 4 (Cover Letter)
+Functional Design, only after that approval.
+
+*(Previous resume point, 2026-12-16T22:33:41Z: Unit 3 Code Generation plan awaiting approval.)*
 
 *(Previous resume point, 2026-12-16T22:17:43Z: Unit 3 Functional Design not started.)*
 The paragraph below is the historical resume point from after Unit 1.
