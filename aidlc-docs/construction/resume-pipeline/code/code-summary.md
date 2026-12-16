@@ -9,7 +9,7 @@
 
 | Check | Result |
 |---|---|
-| Backend tests | **669 passed**, 1 deselected (`-m eval`) |
+| Backend tests | **702 passed**, 1 deselected (`-m eval`) |
 | `ruff check .` | clean |
 | `ruff format --check .` | clean |
 | `mypy app` | clean, 35 source files |
@@ -17,7 +17,7 @@
 | `tsc --noEmit` | clean |
 | `eslint src` | clean |
 
-Backend tests grew from 436 (end of Unit 1) to 669: **+233**.
+Backend tests grew from 436 (end of Unit 1) to 702: **+266**.
 
 ### Real API call (Step 14) — now passing
 
@@ -41,7 +41,9 @@ All three of the team's rules held on genuine model output: every item's text co
 resume, no line lost, unplaceable lines under `other`. NFR-106 held — no contact field reached the
 prompt.
 
-### A quality finding: the model over-segments entries
+### The model over-segmented entries — found, then fixed
+
+**FOUND 2026-12-16T20:34Z, FIXED 2026-12-16T20:46Z (team instruction, fourth round).**
 
 Three real runs of the same sample produced **7, 4, 7** entries. A human would say 4. In the two
 7-entry runs the model made each date line its own *heading*:
@@ -51,21 +53,68 @@ H exp1.h  Data Analyst Intern, Finger Lakes Health Collective   <- no bullets at
 H exp2.h  June 2026 - August 2026                               <- holds all three bullets
 ```
 
-So the user's one job became two entries, with the real job title heading nothing. The parse is
-**safe** — the deterministic checks all pass and no text is altered or lost — and FR-130 merge
-plus FR-134 move let the user fix it. But they would have to fix it on roughly two resumes in
-three, which is a usability cost, not a cosmetic one.
+So the user's one job became two entries, with the real job title heading nothing. The parse was
+**safe** throughout — the deterministic checks all passed and no text was altered or lost — but the
+user would have had to repair roughly two resumes in three.
 
-**Cause**: `PARSE_SYSTEM` says what a heading *is* ("a degree, a job title and employer, a project
-name") and never what it is *not*. A date range is none of those, so the prompt and the approved
-`business-logic-model.md` §2.2 definition agree with each other and the model diverges from both.
+**Cause**: `PARSE_SYSTEM` said what a heading *is* ("a degree, a job title and employer, a project
+name") and never that one heading can span several lines. A date line is a heading line, just not a
+heading of its own.
 
-**Recommended remedy, NOT applied**: one line in `PARSE_SYSTEM` — *"A date range, a location, or a
-line that only qualifies the heading above it is a bullet, not a heading."* It is left for the
-team because the approval named three fixes and this is a fourth, and because validating a prompt
-change properly means more real calls than one sample.
+**The fix, in two halves, per PR-1 — the LLM proposes, deterministic code verifies.**
 
-This is exactly the class of finding NFR-505 exists for. One sample is **not** NFR-505.
+1. *Prompt.* `PARSE_SYSTEM` now states that the company, job title, degree, dates and location lines
+   of one entry belong together in **one** heading item with several line numbers, with one short
+   worked example.
+2. *Code.* `_merge_heading_continuations` in `app/services/grouping.py` implements
+   `business-logic-model.md` §2.3: a heading carrying **only** a date range or **only** a location,
+   directly below another heading in the same section with nothing between them, is absorbed into
+   it. It runs inside `apply_checks`, after C1–C5 and before `build_entries`, so no ID is ever
+   minted and then retired.
+
+**Not turned into bullets, and that is deliberate** (the team's instruction): a bullet is rewritable
+by Unit 3 and prints with a bullet mark (FR-803). A date range is neither a claim to verify nor a
+line to restyle.
+
+**The rule only ever tests the FOLLOWING heading.** Two headings that both carry other text are two
+entries — two degrees with no bullets between them must stay apart. Over-merging would be worse
+than the bug, because one degree would disappear into the other's heading.
+
+#### Measured after the fix — five real calls, as the team asked
+
+| Run | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Entries | **4** | **4** | **4** | **4** | **4** |
+| `parse_resume()` | 3,591 ms | 2,864 ms | 2,900 ms | 3,176 ms | 2,975 ms |
+
+Five for five against an expected 4, where before the fix it was 7, 4, 7. Items were 12 every time
+and `grouping_failed` was `False` every time. The grouping is now the one a human would write:
+
+```
+H edu1.h  Cornell University, Ithaca, NY Bachelor of Science in Information Science...
+H exp1.h  Data Analyst Intern, Finger Lakes Health Collective June 2026 - August 2026
+            exp1.b1 / exp1.b2 / exp1.b3   <- all three bullets under the real job title
+H exp2.h  Undergraduate Research Assistant, Cornell Civic Data Lab January 2026 ...
+H prj1.h  Transit Delay Tracker
+  skl1    Python, SQL, R, Tableau, pandas, scikit-learn, Git   <- entry-less, correct
+```
+
+**Tests**: `tests/unit/test_heading_continuation.py`, 33 tests — the three the design requires by
+name (date line merges, location line merges, **two degrees do not**), six more for what the rule
+must leave alone (across a section title, into a bullet, across a change of section, a leading
+date-only heading, two continuations on one heading, RI-2 after the merge), the two detectors, and
+properties P-RP-13 and P-RP-14.
+
+**Proved the tests can fail**, both directions, by mutation:
+
+| Mutation | Caught by |
+|---|---|
+| Merge *any* two consecutive headings | required test 3 + **P-RP-14** — 2 failed |
+| Never merge (the original bug) | required tests 1 and 2, the two-continuation test, the RI-2 test, **P-RP-14** — 5 failed |
+
+**Still not NFR-505.** Five calls on one sample is a smoke check. NFR-505 requires 8–10
+resume/JD pairs reviewed by hand and remains open for Build and Test. What five runs establish is
+that the specific failure is gone, not that the parse is good in general.
 
 ---
 
@@ -267,6 +316,23 @@ meant the `.env` key was being sent to a service that did not know it. Five test
 endpoint pin, the `api_key`/`auth_token` precedence, the `override=True` source check, and that
 nothing prints the key.
 
+### 3.15 **[team]** A heading item carried a bare date line (quality, fourth round)
+
+The model made each date line its own heading, so one job became two entries and the real job title
+headed nothing — **7, 4, 7** entries on three runs of a sample a human reads as 4. Fixed in two
+halves (prompt + `§2.3` merge pass), now **4 on five of five runs**. Full account, the measurements
+and the mutation proof are in §1.
+
+Three things make this defect different from 3.1–3.14:
+
+- It was never a crash or an invariant breach. Every check passed; the grouping was simply wrong in
+  a way only a reader would notice. **No test could have found it** — it took five real calls.
+- The obvious remedy was wrong. Turning the date line into a bullet would have handed it to Unit 3
+  to rewrite and printed it with a bullet mark (FR-803). The team rejected it for that reason.
+- The guard against over-correction mattered as much as the fix: two degrees with no bullets are
+  two entries, and a rule that merged any two adjacent headings would have been worse than the bug.
+  That case is a required test and a property, not a comment.
+
 ### The pattern across 3.1, 3.7, 3.11 and 3.12
 
 **A test that asserts what the code does, rather than what the contract requires, cannot fail —
@@ -278,6 +344,12 @@ Two remedies are now applied as standing practice: round-trip assertions across 
 boundary (feed the server's own output back in and require it to be accepted), and **one property
 per invariant, checked off against the invariant list rather than written from memory**. RI-1,
 RI-2, RI-3, RI-4, RI-5 and RI-6 all have one now.
+
+3.15 adds a third, and it is a limit on the other two: **a deterministic suite cannot find a
+quality defect.** The §2.3 bug broke no invariant and failed no check. Only repeated real calls
+exposed it, which is the argument for NFR-505 and why five runs are reported above rather than
+one. The counter-practice now applied is to **mutate the new rule in both directions** and confirm
+a named test fails each way, so the fix is not itself a test that cannot fail.
 
 ---
 
@@ -322,15 +394,20 @@ US-RESUME-01 AC 1–4 and US-RESUME-02 AC 1–9 are all implemented. **AC 9 is t
 
 ## 6. Known gaps
 
-1. **The model over-segments entries on roughly two runs in three** — date lines become headings,
-   splitting one job into two entries. Safe but costly for the user to fix. A one-line prompt
-   remedy is identified above and deliberately **not applied**; it is the team's call.
-2. **NFR-505 is not met and this unit does not meet it.** One made-up sample is a smoke check.
-   NFR-505 requires 8–10 resume/JD pairs reviewed by hand; that belongs to Build and Test.
+1. ~~**The model over-segments entries on roughly two runs in three.**~~ **CLOSED
+   2026-12-16T20:46Z** by §2.3 heading continuation — 4 entries on 5 of 5 real runs (§1, §3.15).
+   What remains is narrower: the merge handles a date-only or location-only line, so a
+   continuation of some *other* shape (an employer's division on its own line, say) would still
+   open a spurious entry. FR-130 merge and FR-134 move still cover that by hand.
+2. **NFR-505 is not met and this unit does not meet it.** Five calls on one made-up sample is a
+   smoke check. NFR-505 requires 8–10 resume/JD pairs reviewed by hand; that belongs to Build and
+   Test. §3.15 is the standing argument for it: that defect broke no invariant and failed no
+   check, so only real calls could surface it.
 3. **Creating a heading by hand is out of MVP scope** (FR-134, team's decision on Q4). After a
    fallback a user can edit, merge, split and delete every line, or submit again — the amended
    AC 9 — but cannot build an entry from nothing.
-4. **The duplicate-merge rule (3.6) awaits the team's confirmation.**
+4. ~~**The duplicate-merge rule (3.6) awaits the team's confirmation.**~~ **CONFIRMED by the team
+   at the Unit 5 approval.**
 5. **Two Foundation routes are still unimplemented**, recorded as Unit 1 gaps:
    `POST /api/sessions/{sid}/facts` belongs to Unit 2. (`PATCH …/contact` was Unit 5's and is now
    built.)

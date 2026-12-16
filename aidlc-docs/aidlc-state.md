@@ -280,12 +280,37 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
         `parse_resume()` in **3.6–4.1 s**, end to end through the Vite proxy in **3.8–4.7 s** —
         about 3 % of the NFR-404 budget. All three team rules held on genuine model output.
 
-        **One quality finding, reported and deliberately not fixed**: across three real runs the
-        model produced 7, 4 and 7 entries where a human would say 4, making date lines into
-        headings and splitting one job into two entries. Safe (no text altered or lost, all
-        checks pass) but the user must fix it on roughly two resumes in three. A one-line
-        `PARSE_SYSTEM` remedy is identified in `code-summary.md`; it is a fourth fix and belongs
-        to the team's decision.
+        **One quality finding, reported and deliberately not fixed at approval**: across three
+        real runs the model produced 7, 4 and 7 entries where a human would say 4, making date
+        lines into headings and splitting one job into two entries. Safe (no text altered or
+        lost, all checks pass) but the user would have to fix roughly two resumes in three.
+  - [x] **HEADING CONTINUATION FIX — 2026-12-16T20:46:22Z**, the team's fourth round, on their
+        instruction to fix the quality finding above **but not by turning date lines into
+        bullets** (a bullet is rewritable by Unit 3 and prints with a bullet mark, FR-803).
+        **Design updated first, as instructed**: `business-logic-model.md` **§2.3**,
+        `business-rules.md` **§2a** with three required tests, properties **P-RP-13** and
+        **P-RP-14**.
+        **(1) Prompt** — `PARSE_SYSTEM` now says one heading may span several lines (company, job
+        title, degree, dates, location) with one short worked example.
+        **(2) Code** — `_merge_heading_continuations` absorbs a heading carrying *only* a date
+        range or *only* a location into the heading directly above it in the same section with
+        nothing between. Runs inside `apply_checks`, after C1–C5 and before `build_entries`, so
+        no ID is minted and then retired. It only ever reduces the item count, which is why C5
+        still holds.
+        **(3) The guard matters as much as the fix** — only the *following* heading is tested.
+        Two degrees without bullets are two entries; merging them would be worse than the bug.
+        **(4) Five real API runs, as asked: 4, 4, 4, 4, 4 entries** (expected 4), against
+        **7, 4, 7** before. `parse_resume()` 2.9–3.6 s. `grouping_failed: False` every run.
+        `exp1.h` is now the real job title carrying its dates, with all three bullets under it.
+
+        **702 backend tests** (+33), **131 frontend**, all six gates clean. The 33 new tests were
+        **mutation-proved in both directions**: merging any two headings fails required test 3 and
+        P-RP-14; never merging fails 5 named tests.
+
+        Reused Foundation's closed-set location vocabulary (`US_STATES`, `COUNTRIES`,
+        `LOCATION_RE` in `app/services/shared.py`, renamed from private) rather than duplicating
+        a 51-entry list — this is what separates "Ithaca, NY" from "Analyst Intern, Example Co",
+        which have the same shape.
 
 **Route ownership RESOLVED 2026-12-16T19:22:30Z** (team's decision). Foundation's
 `business-logic-model.md` §7 declared two routes that Unit 1 **never implemented and never

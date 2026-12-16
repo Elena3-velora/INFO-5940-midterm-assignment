@@ -47,14 +47,19 @@ _YEAR_RANGE_RE = re.compile(
     re.IGNORECASE,
 )
 
-_LOCATION_RE = re.compile(
+#: PUBLIC since 2026-12-16, same reason as US_STATES.
+LOCATION_RE = re.compile(
     r"^(?P<town>[A-Z][A-Za-z.\-' ]*?),\s*"
     r"(?P<rest>[A-Z]{2}(?:\s+\d{5})?|[A-Z][A-Za-z.\- ]+)$"
 )
 
 #: Spelled-out US states, so "Ithaca, New York" is a location and
 #: "Analyst Intern, Example Co" is not.
-_US_STATES = frozenset(
+#:
+#: PUBLIC since 2026-12-16: Unit 5's heading-continuation rule (§2.3) applies
+#: the same closed-set test, and duplicating a 51-entry list is how two copies
+#: drift apart. A rename only -- no behaviour changed.
+US_STATES = frozenset(
     {
         "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
         "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
@@ -69,7 +74,7 @@ _US_STATES = frozenset(
     }
 )  # fmt: skip
 
-_COUNTRIES = frozenset(
+COUNTRIES = frozenset(
     {
         "usa",
         "us",
@@ -282,14 +287,14 @@ def _location_in(segment: str) -> str | None:
     The closed region list is the point. Without it "Analyst Intern, Example Co"
     is a location, and the line it sits on gets deleted from the resume.
     """
-    match = _LOCATION_RE.match(segment)
+    match = LOCATION_RE.match(segment)
     if match is None:
         return None
     rest = match.group("rest").strip()
     if re.fullmatch(r"[A-Z]{2}(?:\s+\d{5})?", rest):
         return segment
     normalised = re.sub(r"\s+", " ", rest).strip().lower()
-    if normalised in _US_STATES or normalised in _COUNTRIES:
+    if normalised in US_STATES or normalised in COUNTRIES:
         return segment
     return None
 

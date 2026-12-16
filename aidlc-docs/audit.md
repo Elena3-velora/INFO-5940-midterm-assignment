@@ -2208,3 +2208,40 @@ We have replaced the key in backend/.env with a new workspace key. Never open th
 **One quality finding, reported rather than fixed.** Across three real runs the model produced 7, 4 and 7 entries where a human would say 4, making each date line its own heading so that one job became two entries with the real job title heading nothing. The parse is safe — every check passes, no text altered or lost — and FR-130 merge plus FR-134 move let the user repair it, but on roughly two resumes in three. Cause: `PARSE_SYSTEM` says what a heading *is* and never what it is *not*, so the model diverges from the prompt and from `business-logic-model.md` §2.2 alike. A one-line remedy is written out in `code-summary.md` and deliberately **not applied** — the approval named three fixes, this is a fourth, and validating a prompt change properly needs more than one sample. This is the class of finding NFR-505 exists for; one sample is not NFR-505.
 
 ---
+
+## Unit 5 — Heading Continuation Fix (team's fourth round)
+**Timestamp**: 2026-12-16T20:46:22Z
+**User Input**: "Please fix the heading problem now, but not by turning date lines into bullets. A bullet can be rewritten by Unit 3 and would print with a bullet mark. 1. Prompt: the company, job title, degree, dates and location lines of one entry belong together in one heading item with several line numbers. Give one short made-up example. 2. Code: if a heading item contains only a date range or a location and directly follows another heading in the same section, with no bullet or section title between them, merge it into that heading. Never merge two headings that both contain other text, because two degrees without bullets are two entries. 3. Update the design first. Add tests for the date line, the location line, and two degrees without bullets. 4. Run the real API check 5 times on the sample resume and report the number of entries each time. The expected result is 4. Commit and push."
+**AI Response**: "Executed all four points in the order given.
+
+**Point 3 first, as instructed — design before code.** Added `business-logic-model.md` §2.3 (the rule in pseudocode, a six-row merge/no-merge table, why date lines are not bullets, and the note that the rule can only reduce item count so C5 still holds) and `business-rules.md` §2a (the three required tests). Added properties P-RP-13 (the merge never changes the text, only the count) and P-RP-14 (two substantive headings are never merged).
+
+**Point 1 — prompt.** `PARSE_SYSTEM` in `app/llm/prompts/resume.py` now states that a heading often spans several lines and that the company, job title, degree, dates and location lines of one entry belong together in ONE heading item with several line numbers, with one short made-up four-line example (Research Assistant / Ithaca, NY / March 2025 - August 2025 / one bullet).
+
+**Point 2 — code.** `_merge_heading_continuations` and `_continues` in `app/services/grouping.py`, plus the detectors `is_date_only` and `is_location_only`. It runs inside `apply_checks`, after C1-C5 and before `build_entries`, so no ID is ever minted and then retired. Refactored `accepted` to carry each item's whole run of line numbers rather than only its first, so the merge can test what sits between two headings and re-assemble from the original lines; `_mark_section_titles` was updated to match and now uses the previous item's LAST line, which is more precise than before.
+
+Only the FOLLOWING heading is tested for being date- or location-only, per the team's constraint: two degrees that both carry text stay two entries.
+
+Reused Foundation's closed-set location vocabulary (`US_STATES`, `COUNTRIES`, `LOCATION_RE`, renamed from private in `app/services/shared.py`) instead of duplicating a 51-entry list. That closed set is what separates 'Ithaca, NY' from 'Analyst Intern, Example Co', which have an identical shape.
+
+**Tests** — `tests/unit/test_heading_continuation.py`, 33 tests: the three the design requires by name, six for what the rule must leave alone (across a section title, into a bullet, across a change of section, a leading date-only heading, two continuations on one heading, RI-2 after the merge), the two detectors, and P-RP-13/P-RP-14.
+
+**Mutation-proved the tests can fail, both directions**, because a test that asserts what the code does cannot fail: merging any two consecutive headings → required test 3 and P-RP-14 fail (2 failed); never merging → required tests 1 and 2, the two-continuation test, the RI-2 test and P-RP-14 fail (5 failed). Restored, 33 passed.
+
+**Point 4 — five real API runs on the sample resume:**
+
+| Run | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Entries | 4 | 4 | 4 | 4 | 4 |
+| parse_resume() | 3,591 ms | 2,864 ms | 2,900 ms | 3,176 ms | 2,975 ms |
+
+**4 on five of five, the expected result**, against 7, 4, 7 before the fix. Items 12 every run; `grouping_failed: False` every run. `exp1.h` is now 'Data Analyst Intern, Finger Lakes Health Collective June 2026 - August 2026' with all three bullets under it; previously that heading had no bullets at all and a bare date line held them.
+
+**Gates**: 702 backend tests passed (+33), 1 deselected; 131 frontend; `ruff check` clean; `ruff format --check` clean (70 files); `mypy` clean (35 files, scope `packages = [\"app\"]` per pyproject.toml:58); `tsc --noEmit` clean; `eslint` clean.
+
+Documents updated: `business-logic-model.md` §2.3 and the property table, `business-rules.md` §2a, `code-summary.md` (§1 rewritten from 'a quality finding, not applied' to the fix and its five measurements, new defect §3.15, a third standing practice in the pattern section, gaps 1 and 4 closed), `aidlc-state.md`.
+
+`backend/.env` was not opened at any point. No part of the key appears in any file, log, commit or message."
+**Context**: CONSTRUCTION — Unit 5 (Resume Pipeline), post-approval quality fix. The defect broke no invariant and failed no deterministic check; only repeated real calls could surface it, which is the standing argument for NFR-505.
+
+---

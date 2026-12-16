@@ -56,6 +56,24 @@ whole point of C4 is that a wrong guess costs a mis-sectioned item, never lost c
 Section titles themselves are not `ResumeItem`s: they are the resume's own scaffolding, and
 re-emitting them would print each section header twice on export (FR-803 supplies its own).
 
+## 2a. Heading continuation (ADDED 2026-12-16, team review)
+
+A heading item that contains **only a date range** or **only a location** is absorbed into the
+heading directly above it, when both are headings in the same section with nothing between them.
+
+| Required test | Why it exists |
+|---|---|
+| `Data Analyst Intern, Acme` + `June 2026 - August 2026` → **one** heading | The real model split these on 4 of 5 calls, making one job into two entries |
+| `Cornell University, Ithaca, NY` + `Ithaca, NY` → **one** heading | Same shape, location instead of dates |
+| `BS in Information Science, 2027` + `MS in Statistics, 2029` → **two** headings | **Two degrees with no bullets are two entries.** Merging them would be worse than the bug |
+
+All three are **required tests**. Rules and reasoning in `business-logic-model.md` §2.3.
+
+**Date and location lines are not bullets.** A bullet is rewritable by Unit 3 and prints with a
+bullet mark (FR-803); a date range is neither a claim to verify nor a line to restyle.
+
+---
+
 ## 3. Section labels (Q5 = A)
 
 The five labels in FR-120 are the output schema's enum, so the API rejects anything else before it

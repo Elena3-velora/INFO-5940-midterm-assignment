@@ -19,6 +19,7 @@ from typing import Protocol
 
 from app.models.parsing import ParsedGrouping
 from app.models.resume import ItemKind, ResumeItem, Section
+from app.services.shared import COUNTRIES, LOCATION_RE, US_STATES
 
 # business-logic-model.md §2.1, verbatim.
 SECTION_WORDS: frozenset[str] = frozenset(
@@ -89,6 +90,30 @@ SECTION_PREFIX: dict[Section, str] = {
 # would then fail.
 _WORD_RE = re.compile(r"[A-Za-z]+")
 
+#: Month names, so "June 2026 - August 2026" is recognised as a date range.
+#: Foundation's _YEAR_RANGE_RE covers bare years only ("2021 - 2025"), which is
+#: all the contact extractor needed.
+_MONTHS = (
+    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?"
+    r"|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+    r"|spring|summer|fall|autumn|winter"
+)
+_YEAR = r"(?:19|20)\d{2}"
+_DATE_POINT = rf"(?:(?:{_MONTHS})\.?\s+)?{_YEAR}|(?:{_MONTHS})\.?\s+{_YEAR}"
+_OPEN_END = r"present|current|now|ongoing|date"
+
+#: Location lines with no comma. A closed set, like everything else that can
+#: absorb a line into a heading -- an open test would eat the user's content.
+_BARE_LOCATIONS = frozenset({"remote", "hybrid", "on-site", "onsite", "in person", "in-person"})
+
+#: A whole line that is nothing but a date or a date range (§2.3).
+_DATE_ONLY_RE = re.compile(
+    rf"^\(?\s*(?:{_DATE_POINT})"
+    rf"(?:\s*(?:[-–—]|to|until)\s*(?:(?:{_DATE_POINT})|(?:{_OPEN_END})))?"
+    rf"\s*\)?[.,;]?$",
+    re.IGNORECASE,
+)
+
 #: Leading bullet marks stripped from an item's first line (§2.1, text assembly).
 _BULLET_RE = re.compile(r"^\s*(?:[•·∙▪●◦*\-–—]+|\d+[.)])\s+")
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -137,6 +162,39 @@ def assemble_text(lines: list[str]) -> str:
         return ""
     parts = [strip_bullet_mark(lines[0]), *lines[1:]]
     return _WHITESPACE_RE.sub(" ", " ".join(parts)).strip()
+
+
+def is_date_only(text: str) -> bool:
+    """§2.3: is this line nothing but a date or a date range?
+
+    "June 2026 - August 2026" yes; "Promoted June 2026" no. A line that says
+    anything beyond the date is never absorbed into a heading, because absorbing
+    it would move real content into a label.
+    """
+    return bool(_DATE_ONLY_RE.match(text.strip()))
+
+
+def is_location_only(text: str) -> bool:
+    """§2.3: is this line nothing but a place?
+
+    Applies Foundation's own test -- the one extract_contact_block() uses -- so
+    "Ithaca, NY" and "Ithaca, New York" are locations while "Analyst Intern,
+    Example Co" is not. The closed set of states and countries is the same
+    defence as C4's vocabulary, for the same reason: an open test would absorb
+    the user's content into a heading label.
+    """
+    stripped = text.strip().rstrip(".,;")
+    if stripped.lower() in _BARE_LOCATIONS:
+        return True
+    match = LOCATION_RE.match(stripped)
+    if match is None:
+        return False
+    # Strip a ZIP code BEFORE testing, or "New York, NY 14850" fails the
+    # two-letter check and then fails the spelled-out check too.
+    rest = re.sub(r"\s+\d{5}$", "", match.group("rest").strip()).strip().lower()
+    if len(rest) == 2 and rest.isalpha():
+        return True  # a postal abbreviation
+    return rest in US_STATES or rest in COUNTRIES
 
 
 @dataclass(frozen=True)
@@ -283,7 +341,7 @@ def apply_checks(grouping: ParsedGrouping, lines: list[str]) -> CheckedGrouping:
     )
 
     claimed: set[int] = set(titles)
-    accepted: list[tuple[int, AssembledItem]] = []
+    accepted: list[tuple[list[int], AssembledItem]] = []
 
     for item in grouping.items:
         # C1: one out-of-range number condemns the item -- a model that cannot
@@ -301,7 +359,7 @@ def apply_checks(grouping: ParsedGrouping, lines: list[str]) -> CheckedGrouping:
         for run in _consecutive_runs(kept):
             accepted.append(
                 (
-                    run[0],
+                    run,
                     AssembledItem(
                         text=assemble_text([lines[n - 1] for n in run]),
                         section=item.section,
@@ -317,10 +375,11 @@ def apply_checks(grouping: ParsedGrouping, lines: list[str]) -> CheckedGrouping:
     leftover = [n for n in in_range if n not in claimed]
     for n in leftover:
         accepted.append(
-            (n, AssembledItem(text=assemble_text([lines[n - 1]]), section="other", kind="bullet"))
+            ([n], AssembledItem(text=assemble_text([lines[n - 1]]), section="other", kind="bullet"))
         )
 
-    accepted.sort(key=lambda pair: pair[0])
+    accepted.sort(key=lambda pair: pair[0][0])
+    accepted = _merge_heading_continuations(accepted, lines, titles)
     return CheckedGrouping(
         items=_mark_section_titles(accepted, titles),
         from_model=from_model,
@@ -340,8 +399,74 @@ def _consecutive_runs(numbers: list[int]) -> list[list[int]]:
     return runs
 
 
+def _merge_heading_continuations(
+    accepted: list[tuple[list[int], AssembledItem]],
+    lines: list[str],
+    titles: frozenset[int],
+) -> list[tuple[list[int], AssembledItem]]:
+    """§2.3: absorb a date-only or location-only heading into the one above it.
+
+    A resume entry's title spans several lines -- employer, job title, dates and
+    location are one label for one thing. Across real calls the model split
+    those into two headings, so one job became two entries and the real job
+    title headed nothing.
+
+    These lines are NOT turned into bullets, and that is the point: a bullet is
+    rewritable by Unit 3 and prints with a bullet mark (FR-803). A date range is
+    neither a claim to verify nor a line to restyle.
+
+    ONLY the following heading is tested for being date- or location-only. Two
+    headings that both carry other text are two entries -- two degrees with no
+    bullets between them must stay apart.
+
+    This can only ever REDUCE the item count, and it re-assembles from the same
+    `lines`, so no text is invented, dropped or altered: C5 still holds after it
+    runs (P-RP-13).
+    """
+    merged: list[tuple[list[int], AssembledItem]] = []
+
+    for run, item in accepted:
+        previous = merged[-1] if merged else None
+        if previous is not None and _continues(previous, run, item, titles):
+            prior_run, heading = previous
+            combined = prior_run + run
+            merged[-1] = (
+                combined,
+                AssembledItem(
+                    text=assemble_text([lines[n - 1] for n in combined]),
+                    section=heading.section,
+                    kind="heading",
+                ),
+            )
+            continue
+        merged.append((run, item))
+
+    return merged
+
+
+def _continues(
+    previous: tuple[list[int], AssembledItem],
+    run: list[int],
+    item: AssembledItem,
+    titles: frozenset[int],
+) -> bool:
+    """Whether `item` is the tail of the heading in `previous` (§2.3)."""
+    prior_run, heading = previous
+    return (
+        item.kind == "heading"
+        and heading.kind == "heading"
+        and item.section == heading.section
+        # A section title between them ends the heading (§2.2). Consecutive
+        # accepted items are adjacent in document order, so a bullet between
+        # them is impossible by construction -- only a title line can sit in
+        # the gap, because C4 claims title lines before any item is read.
+        and not any(prior_run[-1] < t < run[0] for t in titles)
+        and (is_date_only(item.text) or is_location_only(item.text))
+    )
+
+
 def _mark_section_titles(
-    accepted: list[tuple[int, AssembledItem]], titles: frozenset[int]
+    accepted: list[tuple[list[int], AssembledItem]], titles: frozenset[int]
 ) -> list[AssembledItem]:
     """Set `after_section_title` where a confirmed title sits above an item.
 
@@ -350,8 +475,8 @@ def _mark_section_titles(
     """
     marked: list[AssembledItem] = []
     previous = 0
-    for first_line, item in accepted:
-        if any(previous < t < first_line for t in titles):
+    for run, item in accepted:
+        if any(previous < t < run[0] for t in titles):
             item = AssembledItem(
                 text=item.text,
                 section=item.section,
@@ -359,5 +484,5 @@ def _mark_section_titles(
                 after_section_title=True,
             )
         marked.append(item)
-        previous = first_line
+        previous = run[-1]
     return marked

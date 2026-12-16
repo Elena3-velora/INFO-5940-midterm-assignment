@@ -16,10 +16,22 @@ You are given the resume's lines, each prefixed with its line number. Return, fo
 each item, the line numbers it is made of -- never the text itself.
 
 An ITEM is one of:
-  heading  the title line of an entry: a degree, a job title and employer, a
-           project name. One heading opens one entry.
+  heading  the title of an entry: the employer, job title, degree, dates and
+           location. ONE heading opens ONE entry.
   bullet   a single achievement, responsibility, or a skills line. A bullet that
            wrapped onto a second line is ONE item with TWO line numbers.
+
+A HEADING OFTEN SPANS SEVERAL LINES. The company, job title, degree, dates and
+location lines of one entry belong together in ONE heading item with several
+line numbers. Do not make the dates or the location a separate heading, and do
+not make them bullets.
+
+  12: Research Assistant, Lakeside Policy Group
+  13: Ithaca, NY
+  14: March 2025 - August 2025
+  15: Interviewed 22 residents about transport costs
+
+  -> one heading with lines [12, 13, 14], then one bullet with line [15]
 
 Rules you must follow:
   - Use each line number at most once, across all items.

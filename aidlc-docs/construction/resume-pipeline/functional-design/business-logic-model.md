@@ -135,6 +135,68 @@ entry-less by this rule, since the fallback produces no headings at all.
 a `section`. Without it, a bullet the model labelled `project` falling under an `experience`
 heading would produce an entry that violates RI-4 on construction.
 
+### 2.3 Heading continuation (ADDED 2026-12-16, team review of the real API output)
+
+**A resume entry's title spans several lines.** Employer, job title, dates and location are one
+label for one thing:
+
+```
+Data Analyst Intern, Finger Lakes Health Collective
+June 2026 - August 2026
+```
+
+Across five real calls the model split those into **two headings**, so one job became two entries
+and the real job title headed nothing. The parse stayed safe — every check passed and no text was
+altered or lost — but the user had to repair it on most resumes.
+
+**These lines are NOT bullets.** The team's reason, and it is the whole point of this rule: a
+bullet is rewritable by Unit 3 and prints with a bullet mark (FR-803). A date range is neither a
+claim to verify nor a line to restyle. It belongs **inside the heading item**, as one more line
+number on the same item.
+
+#### The prompt side
+
+`PARSE_SYSTEM` now states it directly, with one short made-up example — the model is told what a
+multi-line heading looks like rather than left to infer it.
+
+#### The code side — a deterministic repair
+
+The prompt is guidance; this is the guarantee. After C1–C5 and before entries are built:
+
+```
+for each accepted item, in document order:
+    IF   it is a heading
+    AND  it contains ONLY a date range, or ONLY a location
+    AND  the item directly before it is a heading
+    AND  both are in the same section
+    AND  nothing sits between them -- no bullet, no section title
+    THEN append its lines to that heading and drop it as a separate item
+```
+
+**Only the FOLLOWING heading is tested.** Two headings that both carry other text are two
+entries, and merging them would be worse than the problem:
+
+| Input | Outcome |
+|---|---|
+| `Data Analyst Intern, Acme` then `June 2026 - August 2026` | **merged** — one heading |
+| `Cornell University, Ithaca, NY` then `Ithaca, NY` | **merged** — location-only |
+| `BS in Information Science, 2027` then `MS in Statistics, 2029` | **NOT merged** — two degrees with no bullets are two entries |
+| A heading, then a bullet, then a date line | **NOT merged** — the bullet closed the title |
+| A heading, then a section title, then a date line | **NOT merged** |
+| Two headings in different sections | **NOT merged** |
+
+"Only a date range" means the whole line is a date or a date range: `June 2026 - August 2026`,
+`2021 - 2025`, `May 2027`, `Summer 2026`, `January 2026 - Present`. A line that says anything else
+("Promoted June 2026") is not date-only and is never absorbed.
+
+"Only a location" reuses Foundation's own test — the one `extract_contact_block()` applies — so
+`Ithaca, NY` and `Ithaca, New York` are locations and `Analyst Intern, Example Co` is not. That
+closed-set test is the same defence as C4's vocabulary, and for the same reason.
+
+Merged text is the lines joined by a single space, exactly as §2.1 assembles any multi-line item.
+Nothing is reworded. **This rule can only ever reduce the number of items; it cannot invent, drop
+or alter text**, which is what keeps C5 true after it runs.
+
 ---
 
 ## 3. When grouping fails (Q2 = A)
@@ -250,3 +312,5 @@ screen uses it. Foundation's `ContactInfo` model is used unchanged.
 | P-RP-10 | Every bullet with an `entry_id` has exactly one heading above it with that same `entry_id` (RI-2) |
 | P-RP-11 | After a re-submission, no live item ID is in the retired set and every former ID is (RI-3) |
 | P-RP-12 | Saving contact details changes no staleness flag |
+| P-RP-13 | Heading continuation (§2.3) never changes the multiset of input lines — it only reduces the item count (so C5 still holds after it runs) |
+| P-RP-14 | Two headings that both carry text other than a date or a location are never merged |
