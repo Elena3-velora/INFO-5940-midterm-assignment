@@ -1396,3 +1396,98 @@ unchanged from `services.md`.
 generating `nfr-design-patterns.md` and `logical-components.md`.
 
 ---
+
+## CONSTRUCTION — NFR Design, Part 2 (answers + artifacts) — Unit 1, Foundation
+**Timestamp**: 2026-12-16T17:48:00Z
+**User Input**: "Q1: D. Keep secrets.token_urlsafe(16). This is already settled in FR-101, NFR-204, business-rules.md X-5 and technical-environment.md §8. 16 bytes is 128 bits of randomness, which cannot realistically be guessed on a local app. Please correct the plan's statement that no approved document settles this.
+
+Q2: A, with three additions:
+1. Use a separate error code such as SESSION_BUSY, so the frontend can tell this 409 apart from STALE_RESULT. Show the message "Your last request is still running. Please wait a moment and try again."
+2. Always release the lock, including after errors, timeouts and cancelled requests.
+3. LLM flows write to the session only after the call succeeds, in one step with no await in between, so a read never sees half-updated data.
+
+We agree with your four other decisions. technical-environment.md §4 still shows --reload in the run command. Please keep it for development only and add a separate command without it for the demo and the README.
+
+If nothing conflicts, please write the NFR Design documents."
+
+**AI Response**: "Verified the team's Q1 correction before writing anything — they are right on all four references, and the error was mine. Recorded both answers, corrected the plan, applied the three Q2 additions and the two-command change, then generated the two NFR Design artifacts."
+
+### Q1 — my question was wrong, and the team caught it
+
+**All four references verified**: FR-101 ("a random ID (`secrets.token_urlsafe(16)`)"), NFR-204
+("mitigated by `127.0.0.1` binding and `secrets.token_urlsafe(16)` IDs"), `business-rules.md` X-5
+("Session IDs are `secrets.token_urlsafe(16)`"), `technical-environment.md` §8 ("Session IDs are
+random (`secrets.token_urlsafe(16)`)").
+
+**Root cause of the error, recorded plainly**: I checked `domain-entities.md` §7 — where the other
+ID schemes live — found no session-ID row, and concluded the decision was open **without searching
+the requirements**. X-5 is in `business-rules.md`, a document written earlier in this same
+session. Had the team not caught it, `secrets.token_urlsafe(32)` would have shipped in conflict
+with FR-101, NFR-204 and X-5 simultaneously. Looking in the one plausible place and stopping is
+how an approved decision gets quietly reopened.
+
+The team's sizing judgement also holds independently: 128 bits of CSPRNG output is not brute-
+forceable, and the realistic threats to a session ID are leakage and reuse, which more bits do not
+address. **No design change, no document change** — `secrets.token_urlsafe(16)` stands. The plan's
+Security row is corrected from "one open item" to **Settled**, with the four sources named, and
+the false premise is struck through in place rather than deleted.
+
+### Q2 — adopted with all three additions
+
+Addition 3 is the strongest and closes a hole option A left open as I wrote it. The lock makes
+mutations *serial*; addition 3 makes each mutation *atomic* against the event loop. Only the
+second protects **readers** — `GET /api/sessions/{id}` is deliberately unlocked, so without it a
+read landing mid-write would serialise an internally inconsistent session: wrong ID counters, or a
+staleness flag cleared before the content it describes exists. That last one is FR-903 reported
+incorrectly, which is the failure class PR-1 exists to prevent.
+
+Additions 1 and 2 fit existing structure rather than adding any: `SESSION_BUSY` follows the
+`SCREAMING_SNAKE` vocabulary already in `business-logic-model.md` §6, where `STALE_RESULT` is also
+409 — which is precisely why distinguishing them matters. Addition 2 is what `async with` gives by
+construction; stating it as a requirement prevents a later rewrite into a manual acquire/release
+that leaks the lock and wedges the session for its full 2-hour life.
+
+### Artifacts generated
+
+- `construction/foundation/nfr-design/nfr-design-patterns.md` — 10 patterns (P1 to P10; **P5 and
+  P6 new in this stage**), the LLM boundary, the error taxonomy extended with `SESSION_BUSY`,
+  7 deliberate non-adoptions, 7 new properties (P-NFRD-1 to 7), 7 required example tests, and the
+  extension compliance table
+- `construction/foundation/nfr-design/logical-components.md` — 7 logical components (**C2 session
+  dependency and C7 `log_event()` are the only new ones**), component map with text alternative,
+  the deliberately empty infrastructure set, and a 9-item inherited-constraints checklist for
+  Units 2 to 6
+
+### Documents updated for consistency (Standing Rule 2)
+
+- `technical-environment.md` §4 — **two named backend commands**: development keeps `--reload`,
+  demo/README omits it. Reason recorded inline: `--reload` restarts the process on file save and
+  the session store is an in-process dict, so a save mid-demo drops the session and the next
+  request 404s. Both commands are barred from `--workers`.
+- `README.md` — new §3.1 "Running the App" with both commands, the `--workers` prohibition, and
+  the auth line. Marked as the approved target, since `backend/` is created at Code Generation.
+- `business-logic-model.md` §6 — `SessionBusyError` added to the hierarchy, attributed to NFR
+  Design rather than Functional Design
+- `frontend-components.md` — `ErrorBanner` amended: the uniform message is the rule for 502, with
+  `STALE_RESULT` and `SESSION_BUSY` deliberately exempt; the fetch contract now branches on
+  `error.code` for 409 because both exempt codes share that status; P-FE-11 and P-FE-12 added
+- `construction/plans/foundation-nfr-design-plan.md` — both answers recorded with the team's
+  verbatim reasons; Q1's false premise corrected in place
+
+### Standing Rule 1 — requirements and stories impact
+
+**`requirements.md` — IMPACTED. Prompted at the approval gate, not changed unilaterally.** The
+per-session lock and `SESSION_BUSY` are new externally observable API behaviour, and the team's
+own direction one stage ago was that "requirements match what we build". Recommended: add
+**NFR-310** (concurrency control) to §6.3. Not applied yet — Standing Rule 1 requires the prompt
+first.
+
+**`stories.md` — NOT IMPACTED.** No story's acceptance criteria describe concurrent use.
+US-FOUNDATION-04 ("the same error message regardless of which step triggered it") is about
+`LLM_UNAVAILABLE` (502); `SESSION_BUSY` is 409 and a different condition, so the exemption does
+not contradict it. Story count remains 24.
+
+**Context**: CONSTRUCTION → NFR Design artifacts complete. Presenting the 2-option completion
+message. Next stage on approval: Code Generation for Unit 1.
+
+---

@@ -58,7 +58,19 @@ Rules for LLM use:
 ## 4. Cloud Provider and Deployment Model
 
 - **Local only.** The product runs on each teammate's laptop for development and the demo. No cloud hosting.
-- Backend: `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload` (from `backend/`).
+- Backend — **two commands, run from `backend/`**. Added 2026-12-16 at the team's direction, so
+  the demo cannot inherit a development flag by accident:
+
+  | Use | Command |
+  |---|---|
+  | **Development** | `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload` |
+  | **Demo and README** | `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000` |
+
+  `--reload` restarts the process on every file change, and the session store is an in-process
+  dict — so a save during the demo would silently drop the session mid-wizard and the next request
+  would 404. Neither command may add `--workers`: with more than one worker process, requests land
+  on a process that has never seen that session and 404 at random. **Single worker is load-bearing,
+  not a default.**
 - Frontend: `npm run dev` on `localhost:5173`, proxying `/api` to port 8000 via Vite config.
 - The only external network call is to the Anthropic API.
 - **No database.** Session state (parsed resume, JD, confirmed facts, suggestions and their accept/reject status) lives in an in-memory store keyed by a random session ID, expiring after 2 hours of inactivity. Restarting the server clears everything. This matches the out-of-scope decision "no saved accounts or history".

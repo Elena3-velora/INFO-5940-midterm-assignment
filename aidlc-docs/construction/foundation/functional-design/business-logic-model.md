@@ -342,7 +342,14 @@ class SessionNotFound(StorywellError):    # SESSION_NOT_FOUND   404
 class LLMError(StorywellError):           # LLM_UNAVAILABLE     502
 class InvalidInputError(StorywellError):  # INVALID_INPUT       422
 class StaleResultError(StorywellError):   # STALE_RESULT        409
+class SessionBusyError(StorywellError):   # SESSION_BUSY        409   (added 2026-12-16)
 ```
+
+`SessionBusyError` was added at **NFR Design** (Q2 = A), not here. It is raised by the per-session
+mutation lock when a second concurrent mutation arrives for the same session. It shares 409 with
+`StaleResultError` and is deliberately a **separate code**, because the two need different user
+advice: `STALE_RESULT` means *do something else first*, `SESSION_BUSY` means *wait*. See
+`nfr-design/nfr-design-patterns.md` §4.
 
 | Correction | Detail |
 |---|---|

@@ -28,6 +28,29 @@ By the final project deadline, our product will be a working local web app that 
 
 We also kept the scope realistic for the time we have. Several features are out of scope for the MVP: writing a resume from scratch, auto applying to jobs, scraping job sites, visa sponsorship filtering, mock interviews, scanned resume support, user accounts and saved history, and keeping the original resume layout. These features are listed in our vision document with the reason each one was left out. Focusing on one complete flow means we can spend our time on the hardest and most important part of the product, which is making the suggestions useful while never making anything up.
 
+## 3.1 Running the App
+
+Two backend commands. The demo command deliberately omits `--reload`, because session state lives
+in memory in a single process: a file save during the demo would restart the server and drop the
+session mid-wizard.
+
+| Use | Command (from `backend/`) |
+|---|---|
+| **Demo** | `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000` |
+| **Development** | `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload` |
+
+Frontend, from `frontend/`: `npm run dev` — serves `http://localhost:5173` and proxies `/api` to
+port 8000.
+
+Neither backend command may add `--workers`: more than one worker process means requests land on a
+process that has never seen the session, which 404s at random.
+
+Authentication is either `ant auth login`, or `ANTHROPIC_API_KEY` in `backend/.env` (git-ignored;
+only `.env.example` with an empty value is committed).
+
+*The `backend/` and `frontend/` trees are created during Code Generation; the commands above are
+the approved targets from `technical-environment.md` §4.*
+
 ## 4. AI Development Tools
 
 - **AI development lifecycle:** AWS AI-DLC v1.0.1
