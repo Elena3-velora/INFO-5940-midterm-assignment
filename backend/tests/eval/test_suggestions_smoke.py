@@ -125,7 +125,8 @@ async def test_three_real_runs_of_suggestion_generation() -> None:
             f"(jd={summary.jd} wording={summary.wording}) | withheld={summary.withheld}"
         )
         for s in suggestions:
-            print(f"    {s.original_id} ({s.group}) <- {', '.join(s.source_ids)}: {s.proposed_text}")
+            sources = ", ".join(s.source_ids)
+            print(f"    {s.original_id} ({s.group}) <- {sources}: {s.proposed_text}")
         for flag in flags:
             print(f"    FLAG {flag}")
 
@@ -154,4 +155,6 @@ async def test_three_real_runs_of_suggestion_generation() -> None:
     print("\n  === summary ===")
     print("  run |    ms | jd | wording | withheld | flags")
     for s in summaries:
-        print(f"  {s.run:3} | {s.ms:5} | {s.jd:2} | {s.wording:7} | {s.withheld:8} | {len(s.flags)}")
+        print(
+            f"  {s.run:3} | {s.ms:5} | {s.jd:2} | {s.wording:7} | {s.withheld:8} | {len(s.flags)}"
+        )
