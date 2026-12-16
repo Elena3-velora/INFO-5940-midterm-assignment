@@ -3,6 +3,7 @@
 Pure functions only: no LLM calls, no session store access.
 """
 
+from app.verification.letter import check_paragraph, find_format_flags
 from app.verification.matching import (
     evidence_invariant_holds,
     find_invalid_evidence,
@@ -24,6 +25,8 @@ __all__ = [
     "UNSUPPORTED_TERM",
     "VERB_LEVEL",
     "NumberToken",
+    "check_paragraph",
+    "find_format_flags",
     "evidence_invariant_holds",
     "extract_jd_terms",
     "find_invalid_evidence",

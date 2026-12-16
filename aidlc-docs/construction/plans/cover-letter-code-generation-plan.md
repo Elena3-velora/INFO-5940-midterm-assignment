@@ -31,11 +31,11 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 *Covers*: FR-706 (data), FR-708 (export reason), decision 5
 
 ## Step 1 — `app/verification/letter.py` (FR-707, F2, D-3)
-- [ ] `find_format_flags(text)` (placeholder, greeting, sign_off) and
+- [x] `find_format_flags(text)` (placeholder, greeting, sign_off) and
       `check_paragraph(text, source_texts, jd_terms)`; re-export from `app.verification`
-- [ ] Tests for every format rule and both sides of each (e.g. "Thank you for your time." is not
+- [x] Tests for every format rule and both sides of each (e.g. "Thank you for your time." is not
       a sign-off; "[Company Name]" is a placeholder); claim flags reuse Unit 3's finders
-- [ ] Properties: CL-10 (copied source text has no claim flags); adding a source never adds a flag;
+- [x] Properties: CL-10 (copied source text has no claim flags); adding a source never adds a flag;
       a claim present only in requirement text is flagged (CL-9)
 
 ## Step 2 — `app/llm/prompts/cover_letter.py`
