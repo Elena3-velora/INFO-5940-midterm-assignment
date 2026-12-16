@@ -336,6 +336,14 @@ covers the team's `3x` and generalizes to `5MB`; and **a letter immediately befo
 suppresses the token**, so `B2B` is not read as 2,000,000,000. Eight further required tests. Full
 rule in `business-rules.md` §2, "The 10K gap".
 
+**AMENDED AGAIN 2026-12-16**, on the team finding the same gap in its written-out form:
+`10 million users` still read as bare 10, and `$5 million` was supported by a bare `$5`.
+**`hundred`, `thousand`, `million` and `billion` are now multipliers** after a digit or a word
+number, with a space or hyphen allowed, so `$5 million` equals `$5M` and `two hundred` equals
+200. Eight further required tests (16 to 23). One residual is **flagged and not fixed**: word
+numbers above ten are still unrecognised, so `twenty million` produces no token at all. See
+`business-rules.md` §2, "The spelled-out magnitude gap".
+
 ---
 
 ### Business Logic — Staleness

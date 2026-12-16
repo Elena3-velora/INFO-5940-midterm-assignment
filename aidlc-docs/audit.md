@@ -1081,3 +1081,97 @@ dated inline in the artifact itself rather than applied silently.
 **No blocking findings.**
 
 ---
+
+## Defect Fix (2nd) — Written-Out Magnitudes in the Number Rule (Unit 1 — Foundation)
+**Timestamp**: 2026-12-16T17:28:23Z *(read from `date -u` per Standing Rule 3)*
+**User Input**: "We accept all three parts of the number fix, including skipping digits that follow a letter. One case of the same gap remains: \"10 million users\" still reads as bare 10, so \"10 teams\" would support it, and \"$5 million\" would be supported by \"$5\". Treat hundred, thousand, million and billion after a number or number word as multipliers, with a space or hyphen allowed, so \"$5 million\" equals \"$5M\" and \"two hundred\" equals 200. Add a test for each case."
+**AI Response**: "Confirmed. Added step 4 to the tokenizer: hundred/thousand/million/billion as
+multipliers after a digit core or a word number, space or hyphen separator. Eight further
+required tests (16 to 23) and five further properties. Swept the same four documents. **One
+residual in this family flagged and not fixed**: word numbers above ten remain unrecognised."
+**Context**: CONSTRUCTION → second defect fix against the **approved** `business-rules.md`
+(approved 2026-12-16T17:07:53Z). NFR Requirements remains at its approval gate, untouched.
+
+### Prior fix accepted
+
+All three parts of the first amendment accepted, including the part that was not requested —
+skipping a numeric core immediately preceded by a letter, so `B2B` is not read as
+2,000,000,000.
+
+### The defect
+
+The first amendment closed the **letter-suffix** form (`10K`) and left the **written-out** form
+open. `10 million users` still tokenized as bare **10**, so a source reading `10 teams`
+supported it, and `$5 million` was supported by a bare `$5`. Identical consequence to the
+first defect — an invented order of magnitude passing verification clean, a PR-1 failure —
+reached by a different spelling.
+
+### The fix
+
+A new step 4 in the tokenizer: **`hundred`, `thousand`, `million`, `billion`** (case-insensitive,
+optional trailing "s") act as multipliers after a digit core **or a word number**, separated by a
+space **or** a hyphen.
+
+Two design points the rule had to settle, neither of them specified by the team:
+
+| Point | Decision | Why |
+|---|---|---|
+| Can a letter suffix and a magnitude word compound? | **No — at most one multiplier per token.** Steps 3 and 4 are mutually exclusive | `5K million` would otherwise read as 5,000,000,000. No legitimate resume figure needs both forms at once |
+| May a unit word follow a magnitude word? | **Yes** | `5 million dollars` must normalize to the same token as `$5 million`. Without it the two spellings of one figure would not support each other — the very bug this amendment fixes, inverted |
+
+**Over-matching was the risk**, because the hyphen form is common in compound adjectives:
+`10-person team`, `3-month internship`, `5-star rating`. None of those words is a magnitude
+word, so each stays bare. Required test 23 pins it.
+
+### Residual in this family — FLAGGED, NOT FIXED
+
+**Word numbers above ten are not recognised at all.** `twenty million users` produces **no
+token**; neither does `a million users`, which has no numeric core.
+
+This is the **third instance of one pattern**, and the failure direction is the dangerous one:
+a number the checker cannot see is a number it cannot flag. Under-flagging is the PR-1 exposure
+both reported defects shared.
+
+**Recommendation**: extend the word-number dictionary to `eleven` through `twenty` plus the
+tens, and treat `a`/`an` before a magnitude word as 1. A data change in one dictionary plus one
+article rule — no change to the algorithm's shape, no interface change. **Not applied**: it was
+not asked for, and both amendments so far were scoped precisely to what the team specified.
+Recorded in `business-rules.md` §2 under "Known residual in this family".
+
+### Document sweep — same four, same verdicts
+
+| Document | Action |
+|---|---|
+| `business-rules.md` | §2 algorithm gained steps 4 and 5 (renumbering 6 to 8); "The spelled-out magnitude gap" subsection added; case table 14 rows → 24; §9 gained P-NUM-13 to P-NUM-17 and required tests 16 to 23 |
+| `technical-environment.md` §9 | SUPERSEDED note extended — it now names the written-out magnitudes and the `10 million users` example, so it does not understate the gap it warns about |
+| `foundation-functional-design-plan.md` | Second dated amendment note under the Q5 answer. **The recorded answer itself was again not rewritten** |
+| `requirements.md` §15 | Traceability sentence extended to cover the second amendment |
+| `requirements.md` FR-421, §8.2; `stories.md`; `component-methods.md`; `components.md` | **No change**, for the same reasons as the first amendment: FR-421 states *what* is flagged, and `find_unsupported_numbers(proposed, sources) -> list[str]` is unchanged. **No unit interface moves** |
+
+### Standing Rule 1 assessment
+
+**No impact on `requirements.md` requirement text or on `stories.md`.** The only
+`requirements.md` edit is one sentence inside §15's revision history — a record, not a
+requirement. No prompt required; none issued.
+
+### Process note
+
+This is the second amendment to an artifact approved earlier today, and the third defect in one
+rule. The pattern is worth naming: each was found by the team reading the **written rule**, not
+by a test. The properties now added (P-NUM-9, P-NUM-17) state both reported gaps as invariants,
+so a regression in either fails loudly. The residual above is the only known member of the family
+still open, and it is recorded rather than left for a fourth round.
+
+### Extension compliance
+
+| Rule | Status | Rationale |
+|---|---|---|
+| PBT-03 Invariant properties | **Compliant** | 5 new universally-quantified properties; P-NUM-17 states the reported gap itself as an invariant; P-NUM-16 guards the over-matching risk the fix introduced |
+| PBT-02 Structure | **Compliant** | Properties quantify over generated values, magnitude words and separators; the 8 new example tests sit alongside |
+| PBT-07 Generators | **Compliant** | Generator need added: magnitude-word and separator combinations |
+| SECURITY-11 Secure design | **Compliant** | Change is internal to `find_unsupported_numbers`; verification stays isolated in `app/verification/` (NFR-603) |
+| Resiliency Baseline | **Skipped** | Opted out at Requirements Analysis; rules file never loaded |
+
+**No blocking findings.**
+
+---

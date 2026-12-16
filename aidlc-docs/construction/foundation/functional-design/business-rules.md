@@ -68,10 +68,19 @@ below.
          value *= 1_000 | 1_000_000 | 1_000_000_000
          unit still comes from "$" or a unit word
      any other non-empty run               -> that run, lowercased, IS the unit  (x, mb, gb)
-     empty                                 -> look for a unit WORD, space allowed:
-                                              %, percent, percentage, dollar, dollars, usd
+     empty                                 -> continue to step 4
 
-4. NORMALIZE:
+4. READ a MAGNITUDE WORD, if step 3 found no multiplier and no unit:
+     separator: a single space OR a hyphen
+     word (case-insensitive, optional trailing "s"):
+         hundred -> 100 | thousand -> 1_000 | million -> 1_000_000 | billion -> 1_000_000_000
+     applies after a digit core AND after a word number  ("two hundred" -> 200)
+     AT MOST ONE multiplier per token: steps 3 and 4 are mutually exclusive.
+
+5. READ a UNIT WORD, space allowed: %, percent, percentage, dollar, dollars, usd
+     A unit word may follow a magnitude word  ("5 million dollars" -> currency).
+
+6. NORMALIZE:
      value = float(digits, commas removed) x any multiplier     # 1,200 -> 1200.0; 10K -> 10000.0
      unit  = "percent"   if % / percent / percentage
              "currency"  if $ / dollar / dollars / usd
@@ -79,10 +88,10 @@ below.
              "bare"      otherwise
      word numbers one..ten -> their digit value, unit "bare"
 
-5. For each proposed token, flag it unless some source token has
+7. For each proposed token, flag it unless some source token has
      the SAME value AND the SAME unit.
 
-6. Emit "unsupported_number:<surface>" using the surface form as written in the proposal.
+8. Emit "unsupported_number:<surface>" using the surface form as written in the proposal.
 ```
 
 ### The 10K gap (amendment, 2026-12-16)
@@ -99,9 +108,49 @@ The fix has three parts, and each closes a different hole:
 | **Any other adjacent letter run becomes the unit** | `3x` is `(3, "x")`, distinct from bare `3`. The team named `x`; stating it as "any adjacent run" also covers `5MB`, `2TB` and the rest of the family in one rule rather than enumerating units forever. |
 | **A letter immediately before the digits suppresses the token** | `B2B` would otherwise read as 2,000,000,000, and `H1B` as 1,000,000,000. Neither is a metric. |
 
-Part 3 is the one that was not asked for. Without it, part 1 creates a new false positive while
+| Part 3 is the one that was not asked for. Without it, part 1 creates a new false positive while
 fixing a false negative: adding `B2B` to a bullet would emit
 `unsupported_number:2B`. Flagged here rather than left to be discovered in testing.
+
+### The spelled-out magnitude gap (second amendment, 2026-12-16)
+
+The first amendment closed the letter-suffix form and left the **written-out** form open:
+`10 million users` still read as bare **10**, so `10 teams` supported it, and `$5 million` was
+supported by a bare `$5`. Same defect, same consequence, different spelling.
+
+**`hundred`, `thousand`, `million` and `billion` are multipliers** (step 4 above), after a digit
+core or a word number, separated by a space or a hyphen. So `$5 million` normalizes identically
+to `$5M`, and `two hundred` to `200`.
+
+Two design points the rule had to settle, neither of them asked:
+
+- **At most one multiplier per token.** Steps 3 and 4 are mutually exclusive, so `5K million`
+  cannot compound into 5,000,000,000. There is no legitimate writing of a resume number that
+  needs both forms at once.
+- **A unit word may follow a magnitude word.** `5 million dollars` must normalize to
+  `(5000000, currency)`, the same token as `$5 million` — otherwise the two spellings of one
+  figure would not support each other, which is the bug this amendment exists to fix, inverted.
+
+**Over-matching was the risk to guard against.** A hyphen separator is common in compound
+adjectives: `10-person team`, `3-month internship`, `5-star rating`. None of those words is a
+magnitude word, so each stays a bare number — required test 23 pins this.
+
+### Known residual in this family — **flagged, not fixed**
+
+**Word numbers above ten are still not recognised at all.** `twenty million users` produces **no
+token**, because `twenty` is outside the one-to-ten list the rule has carried since it was first
+approved. Neither does `a million users`, which has no numeric core.
+
+This matters because the failure direction is **under-flagging**: a number the checker cannot see
+is a number it cannot flag, which is exactly the PR-1 exposure of the two defects already
+reported. It is the third instance of one pattern.
+
+**Recommendation: extend the word-number list** to `eleven` through `twenty`, then the tens
+(`thirty`, `forty`, `fifty`, `sixty`, `seventy`, `eighty`, `ninety`), and treat the article `a`
+or `an` before a magnitude word as 1 (`a million` = 1,000,000). That is a data change in one
+dictionary plus one article rule — no change to the algorithm's shape and no interface change.
+Not applied, because it was not asked for and the two previous amendments were both scoped
+precisely to what the team specified.
 
 ### Every named case, each a required test
 
@@ -124,6 +173,15 @@ amendment.
 | `3x` | `3x faster` | **supported** | Both `(3.0, "x")` |
 | `5MB` | `5 teams` | **FLAGGED** | `(5.0, "mb")` vs `(5.0, bare)` — generalized suffix rule |
 | `B2B` | *(anything)* | **no token** | A letter precedes the digits, so no number is read |
+| `10 million` | `10,000,000` | **supported** | Both `(10000000.0, bare)` — magnitude word resolves |
+| `10 million` | `10 teams` | **FLAGGED** | `(10000000.0, bare)` vs `(10.0, bare)` — **second reported gap** |
+| `$5 million` | `$5M` | **supported** | Both `(5000000.0, currency)` — the two spellings agree |
+| `$5 million` | `$5` | **FLAGGED** | `(5000000.0, currency)` vs `(5.0, currency)` |
+| `two hundred` | `200` | **supported** | Word number x magnitude word |
+| `two-hundred` | `200` | **supported** | Hyphen separator equals space |
+| `5 million dollars` | `$5,000,000` | **supported** | Unit word after a magnitude word |
+| `10-person team` | `10 people` | **supported** | `person` is not a magnitude word — both bare `10` |
+| `twenty million` | *(anything)* | **no token** | Residual: word numbers above ten are unrecognised |
 
 ### Two things this rule deliberately does not do
 
@@ -361,6 +419,11 @@ Rules:
 | P-NUM-10 | For any `v`, `v` and `vx` never support each other — equal value, different unit |
 | P-NUM-11 | For any digits preceded immediately by a letter, no token is produced (`B2B`, `H1B`, `v2`) |
 | P-NUM-12 | Multiplier parsing is case-insensitive: `10k` and `10K` are the same token |
+| P-NUM-13 | For any value `v`, `v million` and `vM` produce the identical token — likewise `thousand`/`K` and `billion`/`B` |
+| P-NUM-14 | For any token, a space separator and a hyphen separator produce the identical token |
+| P-NUM-15 | At most one multiplier applies per token — no letter suffix and magnitude word compound |
+| P-NUM-16 | For any non-magnitude word following a number, the token stays bare (`10-person`, `3-month`) |
+| P-NUM-17 | For any non-zero `v` and magnitude word `w`, a source containing bare `v` never supports `v w` (**the second reported gap, as a property**) |
 
 ### Verb inflation — **PBT-03 enforced**
 
@@ -396,6 +459,17 @@ Added with the 2026-12-16 magnitude-suffix amendment, one per case as the team i
 13. `3x` supported by `3x faster`
 14. `5MB` **not** supported by `5 teams` — the generalized suffix rule
 15. `B2B` produces no numeric token
+
+Added with the 2026-12-16 spelled-out magnitude amendment, one per case as the team instructed:
+
+16. `10 million` supported by `10,000,000`
+17. `10 million` **not** supported by `10 teams` — the second reported gap
+18. `$5 million` supported by `$5M` — the two spellings of one figure agree
+19. `$5 million` **not** supported by `$5`
+20. `two hundred` supported by `200`
+21. `two-hundred` supported by `200` — hyphen separator
+22. `5 million dollars` supported by `$5,000,000` — unit word after a magnitude word
+23. `10-person team` supported by `10 people` — guards against over-matching the hyphen form
 
 ### Source resolution
 
