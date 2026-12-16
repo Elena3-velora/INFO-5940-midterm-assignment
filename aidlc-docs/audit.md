@@ -2046,3 +2046,11 @@ approves.
 3. **Two test-side errors found by running, not by reading.** `InvalidInputError` exposes `public_message`, not `message` (I wrote the latter). And `test_extraction_never_touches_the_filesystem` failed on its own fixture: `docx.Document()` reads a default template from site-packages, so the trap caught the test's setup rather than the code under test. Fixtures are now built before the trap is armed. Both were my errors; the code under test was correct in both cases.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 3 complete
+**Timestamp**: 2026-12-16T19:43:15Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 3 (section titles and entry construction) complete. `backend/app/services/grouping.py` implements the closed vocabulary from business-logic-model.md §2.1 and the entry rules from §2.2. 46 new tests, all passing. **536 backend tests pass** (+46 since Step 2), ruff and mypy clean."
+**Context**: Step 3 of 14. Both required counter-examples from correction 1 of the Functional Design approval are now executable tests: `"Python, SQL"` and `"Analyst Intern, Example Co"` are each asserted not to be section titles, with the reason in the docstring — a line wrongly called a section title is removed from the resume, so accepting either would have deleted the user's skills line or a job heading. The test for "a title needs at least one section word" is asserted over *every* qualifier rather than the one example the plan named. Two design points, both recorded in the plan: `build_entries` takes a two-method `SupportsIdAllocation` Protocol rather than the session, so the entry rules are testable without one; and "a section title sits above this item" is carried as a flag on `AssembledItem` rather than a line number, keeping line arithmetic in Step 4's checks where it belongs.
+
+---

@@ -124,21 +124,41 @@ silently remove Foundation's.
 
 ### Step 3 — Section titles and entry construction (pure)
 
-- [ ] `backend/app/services/grouping.py` *(new)* — `SECTION_WORDS`, `QUALIFIERS`,
-      `is_section_title(line)`, `build_entries(items)`
+- [x] `backend/app/services/grouping.py` *(new)* — `SECTION_WORDS`, `QUALIFIERS`,
+      `SECTION_PREFIX`, `is_section_title(line)`, `strip_bullet_mark(line)`,
+      `assemble_text(lines)`, `AssembledItem`, `SupportsIdAllocation`,
+      `build_entries(items, *, ids)`
 
-**Tests** — `backend/tests/unit/test_grouping.py`
-- [ ] **REQUIRED: `"Python, SQL"` is not a section title** (team-reported)
-- [ ] **REQUIRED: `"Analyst Intern, Example Co"` is not a section title** (team-reported)
-- [ ] `EDUCATION`, `Relevant Coursework`, `Awards and Honors`, `TECHNICAL SKILLS` are titles
-- [ ] Case and trailing punctuation are ignored (`Education:` == `EDUCATION`)
-- [ ] A title needs at least one section word — `Relevant Additional` is not a title
-- [ ] §2.2: a bullet belongs to the nearest heading above it
-- [ ] §2.2: an entry ends at the next heading, at a section title, and at a change of section
-- [ ] A bullet with no heading above it is entry-less (`skl1` form)
-- [ ] P-RP-10 (property): every bullet with an `entry_id` has exactly one heading with that
-      `entry_id` above it (RI-2)
-- [ ] P-RP-9 (property): all items sharing an `entry_id` share a `section` (RI-4)
+**Tests** — `backend/tests/unit/test_grouping.py` — 46 tests
+- [x] **REQUIRED: `"Python, SQL"` is not a section title** (team-reported)
+- [x] **REQUIRED: `"Analyst Intern, Example Co"` is not a section title** (team-reported)
+- [x] `EDUCATION`, `Relevant Coursework`, `Awards and Honors`, `TECHNICAL SKILLS` are titles
+- [x] Case and trailing punctuation are ignored (`Education:` == `EDUCATION`)
+- [x] A title needs at least one section word — `Relevant Additional` is not a title; asserted
+      for *every* qualifier, not just that one
+- [x] Every section word alone is a title (Hypothesis over the whole vocabulary)
+- [x] §2.2: a bullet belongs to the nearest heading above it
+- [x] §2.2: an entry ends at the next heading, at a section title, and at a change of section
+- [x] A bullet with no heading above it is entry-less (`skl1` form)
+- [x] The Q2 fallback shape produces only entry-less items
+- [x] Bullet numbers never reset within an entry; a heading and an entry-less item share the
+      prefix counter, which is what stops `exp2` naming both an entry and an item
+- [x] P-RP-10 (property): exactly one heading per `entry_id` (RI-2), and every heading has one
+      (RI-1)
+- [x] P-RP-9 (property): all items sharing an `entry_id` share a `section` (RI-4)
+- [x] P-ID-2 (property): every minted ID is unique
+- [x] (property) `build_entries` adds, drops and reorders nothing — it only assigns IDs
+
+**Two design points settled while writing this:**
+
+*`build_entries` takes an allocator, not a session.* `SupportsIdAllocation` is a Protocol naming
+exactly the two methods it needs, `next_id` and `next_bullet_id`. `SessionState` satisfies it
+structurally. The entry rules are then testable without a session, and the function cannot reach
+for anything else on the session by accident.
+
+*`AssembledItem.after_section_title` carries "a confirmed section title sits above this item"* as
+a flag rather than a line number. §2.2 ends an entry at a section title, but line arithmetic
+belongs to the C1–C5 checks (Step 4), not here. The flag keeps the entry rules free of it.
 
 *Covers*: business-logic-model.md §2.1–§2.2, business-rules.md §2, RI-2, RI-4.
 
