@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SessionStateResponse, Suggestion, SuggestionDecision } from '../api/types'
 import styles from './SuggestionCard.module.css'
-import { CONFIRM_HINT, FACT_NOTE, flagText } from './suggestionText'
+import { CONFIRM_HINT, FACT_NOTE, flagText, sourceLine } from './suggestionText'
 
 const STATUS_LABEL: Record<Suggestion['status'], string> = {
   pending: 'Pending',
@@ -47,13 +47,6 @@ export function SuggestionCard({ busy, session, suggestion, onDecide, onConfirm 
   const factIds = new Set(session.facts.map((fact) => fact.id))
   const usesFact = suggestion.source_ids.some((id) => factIds.has(id))
 
-  const sourceLine = (id: string): string | null => {
-    const item = session.resume_items.find((entry) => entry.id === id)
-    if (item) return `From your resume: ${item.text}`
-    const fact = session.facts.find((entry) => entry.id === id)
-    return fact ? `Your answer: ${fact.answer}` : null
-  }
-
   return (
     <li className={styles.card} data-testid={`suggestion-${suggestion.id}`}>
       <div className={styles.pair}>
@@ -83,7 +76,7 @@ export function SuggestionCard({ busy, session, suggestion, onDecide, onConfirm 
         <summary>Sources</summary>
         <ul>
           {suggestion.source_ids.map((id) => {
-            const line = sourceLine(id)
+            const line = sourceLine(id, session.resume_items, session.facts)
             return line ? <li key={id}>{line}</li> : null
           })}
         </ul>

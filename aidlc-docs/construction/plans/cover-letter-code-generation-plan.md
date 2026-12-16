@@ -67,10 +67,10 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       `api/client.ts` (three functions), fixtures; `api/unit4.test.ts` checks method, URL and body
 
 ## Step 7 — The real step 8 screen
-- [ ] Move the source-line helper into `suggestionText.ts` (step 7 uses it unchanged); extend
+- [x] Move the source-line helper into `suggestionText.ts` (step 7 uses it unchanged); extend
       `flagText` with the three format flags
-- [ ] `LetterParagraph.tsx`, `CoverLetterStep.tsx` (+ CSS modules) per frontend-components.md
-- [ ] `components/unit4.test.tsx` (RTL): letter shown as exported (greeting, paragraphs, closing,
+- [x] `LetterParagraph.tsx`, `CoverLetterStep.tsx` (+ CSS modules) per frontend-components.md
+- [x] `components/unit4.test.tsx` (RTL): letter shown as exported (greeting, paragraphs, closing,
       name); missing-name note is not letter text; warnings per paragraph; Sources open and resolved
       to final text; edit sends typed text and keeps the draft on refusal; replace-edits confirm
       appears only when a paragraph is edited; company/role pre-filled and capped at 100
