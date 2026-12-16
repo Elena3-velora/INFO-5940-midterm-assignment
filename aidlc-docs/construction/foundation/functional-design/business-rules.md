@@ -56,10 +56,20 @@ with **the same value and the same unit**. Anything else is flagged.
 below.
 
 ```
-1. FIND each numeric core, scanning both sides:
-     optional "$", optional single space, then digits with "," and an optional ".fraction"
-     SKIP any core immediately preceded by a letter  (B2B, H1B, v2 are not numbers)
-     plus word numbers one..ten, matched as whole words.
+1. FIND each numeric core, scanning both sides, taking the LONGEST match at each position:
+     a) optional "$", optional single space, then digits with "," and an optional ".fraction"
+        SKIP any core immediately preceded by a letter  (B2B, H1B, v2 are not numbers)
+     b) a WORD NUMBER, 1 to 99:
+          units  one..nine
+          ten, plus the teens eleven..nineteen
+          tens   twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety
+          compounds <tens><sep><unit>, separator a hyphen or a single space
+            -> ONE value: "twenty-five" and "twenty five" are both 25, never 20 and 5
+        Longest match is what makes this work: at "twenty-five" the parser must take the
+        compound, not stop at "twenty".
+     c) the ARTICLE "a" or "an", but ONLY when immediately followed by a magnitude word
+        (step 4), separator a space or a hyphen -> value 1
+          "a million" -> 1,000,000;  "an hour" -> no token, hour is not a magnitude word
 
 2. READ the SUFFIX: a run of letters immediately after the digits, with NO space.
 
@@ -74,7 +84,8 @@ below.
      separator: a single space OR a hyphen
      word (case-insensitive, optional trailing "s"):
          hundred -> 100 | thousand -> 1_000 | million -> 1_000_000 | billion -> 1_000_000_000
-     applies after a digit core AND after a word number  ("two hundred" -> 200)
+     applies after a digit core, after a word number 1..99, and after the article a/an
+       "two hundred" -> 200;  "twenty-five million" -> 25,000,000;  "a thousand" -> 1,000
      AT MOST ONE multiplier per token: steps 3 and 4 are mutually exclusive.
 
 5. READ a UNIT WORD, space allowed: %, percent, percentage, dollar, dollars, usd
@@ -135,22 +146,58 @@ Two design points the rule had to settle, neither of them asked:
 adjectives: `10-person team`, `3-month internship`, `5-star rating`. None of those words is a
 magnitude word, so each stays a bare number — required test 23 pins this.
 
-### Known residual in this family — **flagged, not fixed**
+### Word numbers 1 to 99 and the article rule (third amendment, 2026-12-16) — **residual closed**
 
-**Word numbers above ten are still not recognised at all.** `twenty million users` produces **no
-token**, because `twenty` is outside the one-to-ten list the rule has carried since it was first
-approved. Neither does `a million users`, which has no numeric core.
+The residual flagged by the second amendment is **fixed**. `twenty million users` and
+`a million users` previously produced **no token at all**, so the checker could not flag either —
+the under-flagging direction, and the same PR-1 exposure as the two reported defects.
 
-This matters because the failure direction is **under-flagging**: a number the checker cannot see
-is a number it cannot flag, which is exactly the PR-1 exposure of the two defects already
-reported. It is the third instance of one pattern.
+Three additions, in step 1:
 
-**Recommendation: extend the word-number list** to `eleven` through `twenty`, then the tens
-(`thirty`, `forty`, `fifty`, `sixty`, `seventy`, `eighty`, `ninety`), and treat the article `a`
-or `an` before a magnitude word as 1 (`a million` = 1,000,000). That is a data change in one
-dictionary plus one article rule — no change to the algorithm's shape and no interface change.
-Not applied, because it was not asked for and the two previous amendments were both scoped
-precisely to what the team specified.
+| Addition | Effect |
+|---|---|
+| **Word numbers 11 to 99** | `eleven` = 11, `ninety-nine` = 99 |
+| **Compounds are one value** | `twenty-five` and `twenty five` are both **25, never 20 and 5** |
+| **`a` / `an` before a magnitude word = 1** | `a million` = 1,000,000; `a hundred` = 100. The article is recognised **only** before a magnitude word, so `an hour` yields nothing |
+
+**Longest match is load-bearing**, not an optimisation. A parser that scans left to right and
+stops at the first match reads `twenty-five` as `twenty` (20), then `five` (5) — two tokens whose
+values are both wrong, and neither of which is 25. Property P-NUM-19 states this directly.
+
+The article rule is narrow on purpose. `a` is one of the commonest words in English; admitting it
+as a number in any other position would produce a token in almost every sentence.
+
+### Known limitations — the number rule as shipped for the MVP
+
+**This is the final state of the rule for the MVP** (team instruction, 2026-12-16). What follows
+is every limit known at that point. The **direction** column is the one that matters:
+
+- **Over-flag** is safe. FR-431 shows the suggestion with a warning badge and requires the user to
+  edit it before accepting. The cost is an unnecessary edit.
+- **Under-flag** is unsafe. The number reaches the user as a clean suggestion, which is the PR-1
+  failure all three reported defects shared.
+
+| # | Limitation | Example | Direction |
+|---|---|---|---|
+| L-1 | **Additive chains are not parsed.** A magnitude word multiplies one preceding number; it does not sum a following one | `two hundred fifty` → tokens 200 and 50, not 250 | **Over-flag** |
+| L-2 | **Word numbers above 99 only via a magnitude word** | `one hundred twenty-three` → 100 and 23 (see L-1) | **Over-flag** |
+| L-3 | **Ordinal suffixes become units** | `3rd` → `(3, "rd")`, so it does not match a bare `3`. Two identical spellings still match each other | **Over-flag** |
+| L-4 | **Ranges lose the shared magnitude** | `5-10 million` → 5 and 10,000,000; the 5 is not read as 5,000,000 | **Over-flag** |
+| L-5 | **Written decimals are not composed** | `two point five` → 2 and 5, not 2.5 | **Over-flag** |
+| L-6 | **Misspelled number words are invisible** | `fourty`, `milion` → no token | **UNDER-FLAG** |
+| L-7 | **European decimal notation is misread** | `1.200` meaning 1,200 parses as 1.2, which a source `1.2` would then support | **UNDER-FLAG** |
+| L-8 | **Only `$` is a currency sign** | `€5` or `£5` → `(5, bare)`, which a source `5 teams` would support | **UNDER-FLAG** |
+| L-9 | **`one` is read as a number in prose** | `one of three teams` → tokens 1 and 3 | **Over-flag** |
+
+Six of the nine over-flag, which is the correct failure direction and costs the user an edit.
+
+**The three under-flagging limits are the ones that carry PR-1 risk**, and all three are narrow:
+L-6 requires a misspelling, and L-7 and L-8 both require non-US notation in a product whose
+stated market is North America (`vision.md`). None is a silent failure of the common path —
+`10K`, `$5M`, `10 million`, `twenty-five` and `$5 million` are all handled correctly.
+
+**Residual risk accepted**: all nine are left as-is for the MVP at the team's instruction. L-6,
+L-7 and L-8 are the ones to fix first if the rule is revisited, in that order.
 
 ### Every named case, each a required test
 
@@ -181,7 +228,16 @@ amendment.
 | `two-hundred` | `200` | **supported** | Hyphen separator equals space |
 | `5 million dollars` | `$5,000,000` | **supported** | Unit word after a magnitude word |
 | `10-person team` | `10 people` | **supported** | `person` is not a magnitude word — both bare `10` |
-| `twenty million` | *(anything)* | **no token** | Residual: word numbers above ten are unrecognised |
+| `eleven` | `11` | **supported** | Word numbers 11 to 99 |
+| `twenty-five` | `25` | **supported** | Compound as one value |
+| `twenty five` | `25` | **supported** | Space separator equals hyphen |
+| `twenty-five` | `20 teams and 5 projects` | **FLAGGED** | 25 is not 20, and not 5 — the compound is **one** token |
+| `ninety-nine` | `99` | **supported** | Top of the word-number range |
+| `twenty-five million` | `25,000,000` | **supported** | Word number x magnitude word |
+| `a million` | `1,000,000` | **supported** | Article before a magnitude word |
+| `a hundred` | `100` | **supported** | Same rule, smaller magnitude |
+| `an hour` | *(anything)* | **no token** | `hour` is not a magnitude word — the article rule stays narrow |
+| `two hundred fifty` | `250` | **FLAGGED** | Known limitation L-1 — over-flags, which is the safe direction |
 
 ### Two things this rule deliberately does not do
 
@@ -424,6 +480,11 @@ Rules:
 | P-NUM-15 | At most one multiplier applies per token — no letter suffix and magnitude word compound |
 | P-NUM-16 | For any non-magnitude word following a number, the token stays bare (`10-person`, `3-month`) |
 | P-NUM-17 | For any non-zero `v` and magnitude word `w`, a source containing bare `v` never supports `v w` (**the second reported gap, as a property**) |
+| P-NUM-18 | For every word number 1 to 99, its token equals the token of its digits |
+| P-NUM-19 | For any tens/unit compound, exactly **one** token is produced, equal to their sum — never two (**the longest-match requirement**) |
+| P-NUM-20 | For any magnitude word `w`, `a w` and `an w` produce the token of `1 x w` |
+| P-NUM-21 | For any word that is not a magnitude word, a preceding `a`/`an` produces no token |
+| P-NUM-22 | For every word number 1 to 99 and magnitude word `w`, `n w` equals the digits of `n` times `w` |
 
 ### Verb inflation — **PBT-03 enforced**
 
@@ -470,6 +531,21 @@ Added with the 2026-12-16 spelled-out magnitude amendment, one per case as the t
 21. `two-hundred` supported by `200` — hyphen separator
 22. `5 million dollars` supported by `$5,000,000` — unit word after a magnitude word
 23. `10-person team` supported by `10 people` — guards against over-matching the hyphen form
+
+Added with the 2026-12-16 word-number amendment, one per case as the team instructed:
+
+24. `eleven` supported by `11`
+25. `twenty-five` supported by `25`
+26. `twenty five` supported by `25` — space separator
+27. `ninety-nine` supported by `99`
+28. `twenty-five` **not** supported by `20 teams and 5 projects` — **the compound-as-one-value
+    guard**; this is the test that fails if longest match is not implemented
+29. `twenty-five million` supported by `25,000,000`
+30. `a million` supported by `1,000,000`
+31. `a hundred` supported by `100`
+32. `an hour` produces no numeric token — the article rule stays narrow
+33. `two hundred fifty` **not** supported by `250` — pins known limitation L-1, so the behaviour
+    is deliberate rather than discovered
 
 ### Source resolution
 

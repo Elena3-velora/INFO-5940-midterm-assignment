@@ -310,14 +310,20 @@ def find_unsupported_numbers(proposed: str, sources: list[str]) -> list[str]:
 
     SUPERSEDED 2026-12-16 (Foundation Functional Design Q5 = D, amended the same day). The
     substring test below lets "5" be "supported" by a source containing "15%", and the NUMBER
-    pattern cannot see "percent", "$", word numbers, the magnitude suffixes K/M/B, the written-out
-    magnitudes hundred/thousand/million/billion, or unit suffixes such as the "x" in "3x". In
-    particular it reads both "10K users" and "10 million users" as the value 10, so a source
-    saying "10 teams" would support either. The binding rule is FR-421; the implemented algorithm
-    resolves every magnitude form as a multiplier and compares complete numeric tokens by value
-    AND unit. It is specified in
-    aidlc-docs/construction/foundation/functional-design/business-rules.md. This example is
-    retained only to show the shape of the function.
+    FULLY SUPERSEDED. Do not restore or "simplify" toward this version. The substring test
+    below lets "5" be supported by a source containing "15%", and the NUMBER pattern cannot see
+    "percent", "$", word numbers, the magnitude suffixes K/M/B, the written-out magnitudes
+    hundred/thousand/million/billion, or unit suffixes such as the "x" in "3x". In particular it
+    reads "10K users", "10 million users" and "twenty-five users" all as small bare integers or
+    as nothing, so a source saying "10 teams" would support the first two.
+
+    The binding rule is FR-421. The implemented algorithm compares complete numeric tokens by
+    value AND unit, resolves K/M/B and hundred/thousand/million/billion as multipliers, reads
+    word numbers 1 to 99 including compounds such as "twenty-five" as one value, and treats
+    "a"/"an" before a magnitude word as 1. It reached its final MVP form on 2026-12-16 after
+    three amendments, and its nine known limitations are recorded with it. Specified in
+    aidlc-docs/construction/foundation/functional-design/business-rules.md sections 2 and 9.
+    This example is retained only to show the shape of the function.
     """
     source_text = " ".join(sources)
     return [n for n in NUMBER.findall(proposed) if n not in source_text]

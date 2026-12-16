@@ -640,8 +640,12 @@ and `...-clarification-questions.md`. The team approved every edit listed here.
   value, and a letter run immediately after the digits is the unit (so `3x` differs from `3`).
   **Amended a second time** the same day for the written-out form — `hundred`, `thousand`,
   `million` and `billion` are multipliers after a digit or a word number, so `$5 million` equals
-  `$5M` and `two hundred` equals 200. Both remain implementation details of FR-421, so FR-421's
-  text remains as approved. The same answer **supersedes `technical-environment.md` §9's reference
+  `$5M` and `two hundred` equals 200. **Amended a third time and closed for the MVP** — word
+  numbers 1 to 99 including compounds (`twenty-five` is 25, never 20 and 5), and `a`/`an` before
+  a magnitude word as 1. All three remain implementation details of FR-421, so FR-421's text
+  remains as approved. The rule's **nine known limitations** are recorded in the unit's
+  `business-rules.md` §2 rather than here, since they describe the implementation and not the
+  requirement. The same answer **supersedes `technical-environment.md` §9's reference
   `find_unsupported_numbers`**, whose substring test would let `5` be supported by `15%`; §9 is
   labelled "Example Code Patterns" and FR-421 is the binding requirement.
 - **FR-430 is unchanged.** It already required the withheld count; only

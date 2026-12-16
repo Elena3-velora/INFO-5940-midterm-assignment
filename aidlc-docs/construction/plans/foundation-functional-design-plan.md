@@ -344,6 +344,14 @@ number, with a space or hyphen allowed, so `$5 million` equals `$5M` and `two hu
 numbers above ten are still unrecognised, so `twenty million` produces no token at all. See
 `business-rules.md` §2, "The spelled-out magnitude gap".
 
+**AMENDED A THIRD TIME 2026-12-16, and CLOSED for the MVP.** The team directed that the flagged
+residual be fixed: **word numbers 1 to 99** are recognised, **compounds such as `twenty-five` are
+one value (25, never 20 and 5)**, and **`a`/`an` before a magnitude word is 1**. Ten further
+required tests (24 to 33). The team declared this **the last change to the number rule for the
+MVP** and asked that remaining limits be recorded as known limitations — **nine are listed** in
+`business-rules.md` §2, "Known limitations", each marked over-flag (safe) or under-flag (PR-1
+risk). Three under-flag; all three require a misspelling or non-US notation.
+
 ---
 
 ### Business Logic — Staleness

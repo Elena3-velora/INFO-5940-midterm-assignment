@@ -1175,3 +1175,119 @@ still open, and it is recorded rather than left for a fourth round.
 **No blocking findings.**
 
 ---
+
+## Defect Fix (3rd, FINAL) — Word Numbers 1 to 99; Number Rule Closed for the MVP
+**Timestamp**: 2026-12-16T17:32:36Z *(read from `date -u` per Standing Rule 3)*
+**User Input**: "Yes, please fix it. Recognize written numbers from eleven to ninety-nine, including compounds such as \"twenty-five\" as one value (25, not 20 and 5), and treat \"a\" or \"an\" before a magnitude word as 1. Add a test for each case. This is the last change to the number rule for the MVP. Record any remaining limits as known limitations."
+**AI Response**: "Residual closed. Word numbers 1 to 99 with compounds parsed by longest match,
+and `a`/`an` before a magnitude word as 1. Ten further required tests (24 to 33) and five
+further properties. **Nine known limitations recorded**, each marked over-flag or under-flag.
+Rule marked FINAL for the MVP in all four documents."
+**Context**: CONSTRUCTION → third and final defect fix to the number rule in the **approved**
+`business-rules.md`. NFR Requirements remains at its approval gate, untouched by all three
+fixes.
+
+### What was added
+
+| Addition | Effect |
+|---|---|
+| **Word numbers 11 to 99** | `eleven` = 11, `ninety-nine` = 99, joining the existing one..ten |
+| **Compounds as one value** | `twenty-five` and `twenty five` are both **25, never 20 and 5** |
+| **Article rule** | `a`/`an` before a magnitude word is 1 — `a million` = 1,000,000 |
+
+### Longest match is load-bearing, not an optimisation
+
+A parser that scans left to right and stops at the first match reads `twenty-five` as
+`twenty` (20) and then `five` (5) — **two tokens, both values wrong, neither of them 25**. The
+team's parenthetical ("25, not 20 and 5") names exactly this failure. It is stated as property
+P-NUM-19 and pinned by required test 28, which is the test that fails if longest match is not
+implemented.
+
+### The article rule is deliberately narrow
+
+`a` is among the commonest words in English. It is recognised as a number **only** immediately
+before a magnitude word, so `an hour` yields nothing (required test 32). Admitting it anywhere
+else would produce a spurious token in nearly every sentence of a resume.
+
+### Nine known limitations recorded, as the team asked
+
+Recorded in `business-rules.md` §2 under "Known limitations", each classified by **failure
+direction** — the framing that matters, because the two directions have very different costs:
+
+- **Over-flag is safe.** FR-431 shows the suggestion with a warning badge and requires an edit
+  before acceptance. Cost: an unnecessary edit.
+- **Under-flag is unsafe.** The number reaches the user as a clean suggestion — the PR-1 failure
+  all three reported defects shared.
+
+| # | Limitation | Direction |
+|---|---|---|
+| L-1 | Additive chains unparsed: `two hundred fifty` → 200 and 50, not 250 | Over-flag |
+| L-2 | Word numbers above 99 only via a magnitude word | Over-flag |
+| L-3 | Ordinal suffixes become units: `3rd` → `(3, "rd")` | Over-flag |
+| L-4 | Ranges lose the shared magnitude: `5-10 million` | Over-flag |
+| L-5 | Written decimals uncomposed: `two point five` → 2 and 5 | Over-flag |
+| L-6 | Misspelled number words invisible: `fourty`, `milion` | **UNDER-FLAG** |
+| L-7 | European decimal notation misread: `1.200` parses as 1.2 | **UNDER-FLAG** |
+| L-8 | Only `$` is a currency sign: `€5` → `(5, bare)` | **UNDER-FLAG** |
+| L-9 | `one` read as a number in prose: `one of three teams` | Over-flag |
+
+Six of nine fail in the safe direction. **The three under-flagging limits carry PR-1 risk**, and
+each requires either a misspelling (L-6) or non-US notation (L-7, L-8) in a product whose stated
+market is North America (`vision.md`). None affects the common path: `10K`, `$5M`,
+`10 million`, `twenty-five` and `$5 million` are all handled correctly. Recommended fix order
+if the rule is ever revisited: L-6, then L-7, then L-8.
+
+**Residual risk accepted** at the team's instruction. L-1 is pinned by required test 33, so the
+behaviour is deliberate rather than discovered later.
+
+### Rule marked FINAL
+
+The team declared this the last change for the MVP. Recorded as such in all four documents.
+`technical-environment.md` §9's note was strengthened from "SUPERSEDED" to **"FULLY SUPERSEDED.
+Do not restore or 'simplify' toward this version"** — the example regex is now four amendments
+behind the implemented rule, and it is the single most likely thing for a developer to copy by
+mistake, since it sits in the project's own code-patterns section.
+
+### The three defects, as one pattern
+
+| # | Gap | Found by | Direction |
+|---|---|---|---|
+| 1 | `10K users` read as 10 | Team, reading the written rule | Under-flag |
+| 2 | `10 million users` read as 10 | Team, reading the written rule | Under-flag |
+| 3 | `twenty million` read as nothing | **Flagged by this process** after fix 2, fixed on instruction | Under-flag |
+
+All three were found by **reading the rule**, never by a test, and all three failed in the unsafe
+direction. Both reported gaps and the compound-splitting failure are now invariants (P-NUM-9,
+P-NUM-17, P-NUM-19), so a regression in any of them fails loudly. That the first two were caught
+by the team rather than by this process is the reason the nine limitations above are now written
+down rather than left implicit.
+
+### Document sweep — same four, same verdicts
+
+| Document | Action |
+|---|---|
+| `business-rules.md` | §2 step 1 rewritten with longest match, word numbers 1 to 99 and the article rule; residual section replaced with the resolution plus **nine known limitations**; case table 24 rows → 34; §9 gained P-NUM-18 to P-NUM-22 and required tests 24 to 33 |
+| `technical-environment.md` §9 | Note strengthened to FULLY SUPERSEDED with an explicit do-not-restore warning, and the final rule summarised |
+| `foundation-functional-design-plan.md` | Third dated amendment note. **The recorded Q5 answer was again not rewritten** |
+| `requirements.md` §15 | Traceability sentence extended; states that the nine limitations live in `business-rules.md` because they describe the implementation, not the requirement |
+| `requirements.md` FR-421, §8.2; `stories.md`; `component-methods.md`; `components.md` | **No change.** `find_unsupported_numbers(proposed, sources) -> list[str]` is unchanged across all three amendments — **no unit interface moved at any point** |
+
+### Standing Rule 1 assessment
+
+**No impact on `requirements.md` requirement text or on `stories.md`.** The only
+`requirements.md` edit is one sentence in §15's revision history. No prompt required; none
+issued.
+
+### Extension compliance
+
+| Rule | Status | Rationale |
+|---|---|---|
+| PBT-03 Invariant properties | **Compliant** | 5 new properties; P-NUM-19 states the compound-splitting failure as an invariant, P-NUM-21 guards the article rule's narrowness |
+| PBT-02 Structure | **Compliant** | Properties quantify over the whole 1-to-99 range and all four magnitude words, not over examples |
+| PBT-07 Generators | **Compliant** | Generator need added: word numbers 1 to 99 with both separators, and article/magnitude pairs |
+| SECURITY-11 Secure design | **Compliant** | Internal to `find_unsupported_numbers`; verification stays isolated in `app/verification/` (NFR-603). The nine limitations are now documented residual risk rather than unknown risk |
+| Resiliency Baseline | **Skipped** | Opted out at Requirements Analysis; rules file never loaded |
+
+**No blocking findings.**
+
+---
