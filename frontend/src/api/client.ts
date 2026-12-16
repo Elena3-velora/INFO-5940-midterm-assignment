@@ -6,6 +6,7 @@ import type {
   RequirementEdit,
   ResumeItemEdit,
   SessionStateResponse,
+  SuggestionDecision,
 } from './types'
 
 // NFR-404: the server's own deadline is 120s, so the client waits longer and the
@@ -178,10 +179,27 @@ export const api = {
       { method: 'POST', body: JSON.stringify(body) },
     ),
 
-  /** FR-330. Shared with Unit 3's suggestions screen. */
-  createFact: (sessionId: string, question: string, answer: string) =>
+  /**
+   * FR-330 to FR-332. CHANGED by Unit 3 (F1, D-1): names the suggestion, so the
+   * server creates the fact and re-checks that suggestion in one request. The
+   * question is written by the server. No screen called the old signature.
+   */
+  createFact: (sessionId: string, suggestionId: string, answer: string) =>
     request<SessionStateResponse>(`/api/sessions/${sessionId}/facts`, {
       method: 'POST',
-      body: JSON.stringify({ question, answer }),
+      body: JSON.stringify({ suggestion_id: suggestionId, answer }),
+    }),
+
+  /** FR-401. One LLM call, started by a button, never on mount. */
+  generateSuggestions: (sessionId: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/suggestions`, {
+      method: 'POST',
+    }),
+
+  /** FR-440, FR-441. Accept, reject or edit; any decision may follow any other. */
+  decideSuggestion: (sessionId: string, suggestionId: string, body: SuggestionDecision) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/suggestions/${suggestionId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
     }),
 }

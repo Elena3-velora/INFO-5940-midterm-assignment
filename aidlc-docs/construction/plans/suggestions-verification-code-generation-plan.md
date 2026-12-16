@@ -66,9 +66,9 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: NFR-602, NFR-310, NFR-804, SECURITY-05, SECURITY-08
 
 ## Step 7 — Frontend API layer
-- [ ] `types.ts`: `Suggestion.group`, `suggestions_generated`, `SuggestionDecision`
-- [ ] `client.ts`: `generateSuggestions`, `decideSuggestion`, `createFact(sid, suggestionId, answer)`
-- [ ] Client tests: exact request each function sends
+- [x] `types.ts`: `Suggestion.group`, `suggestions_generated`, `SuggestionDecision`
+- [x] `client.ts`: `generateSuggestions`, `decideSuggestion`, `createFact(sid, suggestionId, answer)`
+- [x] Client tests: exact request each function sends
 
 ## Step 8 — The real step 7 screen
 - [ ] `SuggestionsReview`, `GenerateBar`, `WithheldNotice`, `EmptyResult`, `SuggestionGroup`,

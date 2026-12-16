@@ -136,15 +136,7 @@ describe('answerQuestion', () => {
   })
 })
 
-describe('createFact', () => {
-  it('posts the question and answer (FR-330)', async () => {
-    await api.createFact('s1', 'Is this true?', 'Yes, I led it.')
-
-    const call = only()
-    expect(call.url).toBe('/api/sessions/s1/facts')
-    expect(body(call)).toEqual({ question: 'Is this true?', answer: 'Yes, I led it.' })
-  })
-})
+// createFact moved to unit3.test.ts: its body changed with Unit 3's F1.
 
 describe('every Unit 2 call', () => {
   it('returns a full SessionStateResponse so the shell stores one shape', async () => {
@@ -154,7 +146,6 @@ describe('every Unit 2 call', () => {
       api.runMatching('s1'),
       api.generateQuestions('s1'),
       api.answerQuestion('s1', 'q1', { outcome: 'skip' }),
-      api.createFact('s1', '?', 'yes'),
     ])
 
     for (const session of results) {

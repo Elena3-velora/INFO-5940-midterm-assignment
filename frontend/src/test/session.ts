@@ -29,5 +29,6 @@ export const makeSession = (
   export_block_reasons: [],
   entries: [],
   grouping_failed: false,
+  suggestions_generated: false,
   ...over,
 })

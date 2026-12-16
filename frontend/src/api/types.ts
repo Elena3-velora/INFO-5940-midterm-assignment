@@ -87,8 +87,16 @@ export interface Suggestion {
   proposed_text: string
   source_ids: string[]
   rationale: string
+  /** Set by code (FR-411): `jd` when the bullet is evidence for a requirement. */
+  group: SuggestionGroup
   status: SuggestionStatus
   flags: string[]
+}
+
+/** PATCH /suggestions/{id} (FR-440, FR-441). `text` is used only for `edit`. */
+export interface SuggestionDecision {
+  decision: 'accept' | 'reject' | 'edit'
+  text?: string
 }
 
 /**
@@ -151,6 +159,8 @@ export interface SessionStateResponse {
   entries: EntryRef[]
   /** FR-120 §3: the parse fell back, so the review screen shows an extra notice. */
   grouping_failed: boolean
+  /** Unit 3 F3: tells "generated, nothing suggested" from "never generated". */
+  suggestions_generated: boolean
 }
 
 export interface ErrorEnvelope {
