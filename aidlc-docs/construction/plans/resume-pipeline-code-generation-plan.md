@@ -519,26 +519,29 @@ a resume by default; the gate itself is tested explicitly, with an empty session
 
 ### Step 13 — Documentation
 
-- [ ] `backend/README.md` *(modify)* — the three new routes; what Unit 5 owns
-- [ ] `aidlc-docs/construction/resume-pipeline/code/code-summary.md` *(new)* — measured results,
-      defects found, requirements implemented, extension compliance, known gaps
-- [ ] `aidlc-docs/aidlc-state.md`, `audit.md` *(modify)*
+- [x] `backend/README.md` *(modify)* — a full route table with owners, and the upload rules
+- [x] `aidlc-docs/construction/resume-pipeline/code/code-summary.md` *(new)* — measured results,
+      eleven defects, requirements implemented, extension compliance, six known gaps
+- [x] `aidlc-docs/aidlc-state.md`, `audit.md` *(modify)*
 
 ---
 
 ### Step 13.5 — Manual walkthrough *(team's instruction, added 2026-12-16)*
 
-- [ ] Start the backend and the frontend, and go through steps 1 and 2 once by hand with
+- [x] Start the backend and the frontend, and go through steps 1 and 2 once by hand with
       **three inputs built from the made-up sample**: pasted text, a PDF, and a DOCX
-- [ ] Report anything that does not work, without smoothing it over
+- [x] Report anything that does not work, without smoothing it over — **three things did not
+      work, and all three are reported**: a 401 from the key in `backend/.env`, an
+      `AuthenticationError` escaping as a 500, and a duplicated sessionless log event
 
 ### Step 14 — One real API call *(the team's instruction)*
 
-- [ ] `backend/tests/eval/sample_resume.py` *(new)* — a **made-up** resume: fictional name,
+- [x] `backend/tests/eval/sample_resume.py` *(new)* — a **made-up** resume: fictional name,
       fictional university, fictional employers, invented numbers. No real person's data.
-- [ ] `backend/tests/eval/test_parse_smoke.py` *(new)* — marked `@pytest.mark.eval`, so it is
+- [x] `backend/tests/eval/test_parse_smoke.py` *(new)* — marked `@pytest.mark.eval`, so it is
       **excluded from the default run** by `addopts = "-m 'not eval'"` and only runs on
-      `uv run pytest -m eval`
+      `uv run pytest -m eval`. **It fails today**: the key in `backend/.env` is rejected with
+      `401 Invalid bearer token`. The failure is deliberate — see the note below.
 
 What it does, exactly once:
 
@@ -629,3 +632,23 @@ and I will stop and prompt before changing either document.
 Addition 1 is the one that would have been hardest to find later: nothing errors, nothing logs, and
 the symptom is a user reloading step 2 to find the fallback warning gone and the Move control
 missing.
+
+
+---
+
+## 7. Outcome (added 2026-12-16T20:17:41Z, after execution)
+
+All 14 steps executed without stopping. No conflict with an approved document was hit; one rule
+was **added** where Foundation's table was silent (the duplicate-merge 422), recorded in this
+unit's own `business-rules.md` and flagged for confirmation rather than resolved unilaterally.
+
+**The eval test fails on purpose, and that matters.** Without `assert not grouping_failed`, Step
+14 would pass on a 401: the FR-120 fallback satisfies all three of the team's rules by
+construction — every text copied, no line lost, everything under `other` — so a smoke check
+asserting only those would report success while never reaching the model. That is the fourth
+instance in this unit of *a test that asserts what the code does rather than what the contract
+requires*, after the `EntryRef` mismatch, the bullet-mark property, and Unit 1's phone bug. The
+assertion closes it, and the honest result is a red test.
+
+Full measured results, the eleven defects, and the six known gaps are in
+`aidlc-docs/construction/resume-pipeline/code/code-summary.md`.

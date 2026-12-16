@@ -73,8 +73,34 @@ app/
   llm/             client.py is the ONLY module importing anthropic (NFR-301)
   llm/prompts/     wrap_untrusted() plus one empty module per unit
   verification/    deterministic truthfulness checks, isolated per NFR-603
-  services/        shared.py now; one module per unit as they are built
+  services/        shared.py (Foundation), resume.py + grouping.py (Unit 5)
 ```
+
+## Routes
+
+| Method | Path | Owner | Notes |
+|---|---|---|---|
+| POST | `/api/sessions` | Foundation | Creates a session; the ID is its only credential |
+| GET | `/api/sessions/{sid}` | Foundation | The single read model |
+| PUT | `/api/sessions/{sid}/step` | Foundation | FR-905; marks nothing stale |
+| POST | `/api/sessions/{sid}/resume` | **Unit 5** | Multipart: `file` *or* `text`. One LLM call. **Replaces** any previous resume and retires its IDs |
+| PATCH | `/api/sessions/{sid}/items` | **Unit 5** | FR-130, FR-134 corrections. All or nothing |
+| PATCH | `/api/sessions/{sid}/contact` | **Unit 5** | FR-133. Marks nothing stale |
+| POST | `/api/sessions/{sid}/facts` | Unit 2 | **Not yet implemented** (known gap) |
+
+All three Unit 5 routes return `SessionStateResponse`, so the browser stores one
+shape and a reload never loses `entries` or `grouping_failed`.
+
+### Uploads
+
+A file arrives as a multipart `UploadFile` and stays a `BytesIO`. It never
+enters a Pydantic model, because that would materialise the file into a second
+place NFR-102 then has to cover. `ResumeUpload` in `models/resume.py` therefore
+has a `text` field and no bytes field — deliberately.
+
+The browser must **not** set `Content-Type` on a multipart request: it sets it
+itself, with the boundary the server needs. `frontend/src/api/client.ts` omits
+the header when the body is `FormData`.
 
 ## What Foundation owns
 

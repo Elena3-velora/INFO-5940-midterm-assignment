@@ -126,6 +126,21 @@ class LLMClient:
                 log_event(LogEvent.llm_call_retried, count=attempt)
                 await asyncio.sleep(RETRY_DELAY_SECONDS)
                 continue
+            # Everything else the SDK can raise -- 401, 403, 400, an unknown
+            # 5xx shape, a client-side encoding error -- is permanent, so it is
+            # not retried, but it IS an LLMError.
+            #
+            # ADDED 2026-12-16 (Unit 5 Step 13.5, found by running the app
+            # against a rejected key). The docstring above already promised
+            # "Raises LLMError on every failure path" and NFR-303 requires one
+            # uniform message; without this clause an AuthenticationError
+            # escaped as a bare 500, and the FR-120 fallback -- which exists so
+            # the user is never stuck on the upload screen -- never fired. No
+            # test caught it: every test simulated a failure the tuples above
+            # already name.
+            except Exception as exc:
+                log_event(LogEvent.llm_call_failed, count=attempt)
+                raise LLMError(f"permanent failure: {type(exc).__name__}") from None
 
             return self._parse(response, schema=schema, attempt=attempt)
 

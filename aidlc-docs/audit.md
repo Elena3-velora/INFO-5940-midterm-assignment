@@ -2158,3 +2158,31 @@ Accessibility note: `ItemRow`'s labels are visually hidden but carry the item's 
 The placeholder text remains for steps 3–9 only. Removing it there would leave those steps blank; two tests assert it is absent on steps 1 and 2.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Steps 13, 13.5 and 14 complete
+**Timestamp**: 2026-12-16T20:16:05Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Steps 13 (documentation), 13.5 (manual walkthrough) and 14 (one real API call) complete. `backend/README.md` gains a route table and the upload rules; `aidlc-docs/construction/resume-pipeline/code/code-summary.md` records measured results, eleven defects, requirements, extension compliance and six known gaps. **660 backend tests pass** (1 deselected), **127 frontend tests pass**, all four quality gates clean."
+**Context**: Steps 13–14 of 14. **The one thing that does not work, stated plainly: the real API call fails.** The key in `backend/.env` is rejected with `401 Authentication Error, Invalid API key provided`. The key is well-formed (111 characters, `sk-ant-` prefix, no stray whitespace, no wrapping quotes, not a placeholder) and does reach the client, so it is expired, revoked, or from another account. `backend/.env` was never opened, and no part of the key appears in any file, log or message.
+
+Three findings from running the app, which no test had caught:
+
+1. **An `AuthenticationError` escaped as a bare 500.** `structured()` caught only `APITimeoutError` and three transient types, so a 401 propagated raw — and the FR-120 fallback, which exists precisely so the user is never stuck on the upload screen, never fired. Fixed with a catch-all that is not retried; four new tests cover 401, 403, 400 and an undocumented exception.
+
+2. **`resume_extracted` was logged twice, once without a session**, on the file paths only. Found by reading the server's log. Fixed and tested.
+
+3. **The eval smoke test passed on the 401.** The fallback satisfies all three of the team's rules by construction, so a test asserting only those reported success while never reaching the model. `assert not grouping_failed` now closes it, and the test fails today — which is the truth, and the fourth instance in this unit of "a test that asserts what the code does cannot fail".
+
+Because the model is unreachable, the walkthrough was run twice: once against the real client (exercising the failure path, which behaved exactly as §3 specifies — HTTP 200, `grouping_failed: true`, all 21 lines preserved, no stack trace) and once with only the single network call stubbed. Everything around the model is therefore verified through real HTTP, real multipart parsing and the real session lock. All three inputs — pasted text, PDF, DOCX — produced byte-identical results, and an independent C5 check confirmed no line was lost on any of them.
+
+---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Part 2 COMPLETE
+**Timestamp**: 2026-12-16T20:17:41Z
+**User Input**: *(no new input — the approved 14-step run is finished)*
+**AI Response**: "All 14 steps complete. **660 backend tests, 127 frontend tests, all six quality gates clean.** Eleven defects found and fixed; the real API call fails on a rejected key, which is reported rather than smoothed over. `aidlc-state.md` and the plan are both marked complete. Awaiting the team's Request Changes / Continue decision."
+**Context**: End of Unit 5 Code Generation. No conflict with an approved document was hit, so the run did not stop. One rule was **added** where Foundation's §4 table was silent (a merge naming the same item twice → 422), recorded in this unit's `business-rules.md` and flagged for the team's confirmation rather than resolved unilaterally.
+
+Definitive diagnosis of the Step 14 failure, for the record: `ANTHROPIC_API_KEY` is loaded from `backend/.env` by `app/config.py`. The shell this session runs in also sets `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL`, so the first hypothesis was an endpoint mismatch — but testing the key directly against `api.anthropic.com` with those two variables cleared returned `401 Invalid bearer token`. The key is therefore genuinely invalid, expired, or from another account. `backend/.env` was never opened and no part of the key appears in any file, log, commit or message.
+
+---

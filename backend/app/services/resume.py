@@ -135,7 +135,10 @@ def extract_text(content: bytes, source: Source) -> str:
             "We couldn't read any text from that file — it may be a scanned image. "
             "Please paste your resume text instead."
         )
-    log_event(LogEvent.resume_extracted, chars=len(text))
+    # No log_event here. The ROUTE logs resume_extracted, with the session id;
+    # logging it again from this function emitted a second, SESSIONLESS copy on
+    # the two file paths only -- useless for tracing and misleading in a count.
+    # Found by reading the real server's log during the Step 13.5 walkthrough.
     return text
 
 

@@ -14,7 +14,10 @@ import pytest
 from anthropic import (
     APIConnectionError,
     APITimeoutError,
+    AuthenticationError,
+    BadRequestError,
     InternalServerError,
+    PermissionDeniedError,
     RateLimitError,
 )
 from pydantic import BaseModel
@@ -404,3 +407,64 @@ def test_only_the_client_module_imports_anthropic() -> None:
             if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("anthropic"):
                 offenders.append(f"{path.relative_to(app_dir)}:{node.lineno}")
     assert not offenders, f"anthropic imported outside app/llm/client.py: {offenders}"
+
+
+# --- Every failure path is an LLMError (NFR-303, NFR-304) ---------------------
+
+
+def _status_error(cls: type[Any], status: int) -> Any:
+    return cls(
+        str(status),
+        response=httpx.Response(status, request=httpx.Request("POST", "http://x")),
+        body=None,
+    )
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        _status_error(AuthenticationError, 401),
+        _status_error(PermissionDeniedError, 403),
+        _status_error(BadRequestError, 400),
+        ValueError("something the SDK does not document"),
+    ],
+    ids=["401", "403", "400", "undocumented"],
+)
+async def test_a_permanent_failure_becomes_an_llm_error(error: Exception) -> None:
+    """Found by RUNNING the app against a rejected key (Unit 5 Step 13.5).
+
+    structured()'s docstring already promised "Raises LLMError on every failure
+    path" and NFR-303 requires one uniform message, but an AuthenticationError
+    escaped as a bare 500 -- so the FR-120 fallback, which exists precisely so
+    the user is never stuck on the upload screen, never fired.
+
+    No test caught it because every test simulated a failure the transient
+    tuples already name. The gap was in what was never asked.
+    """
+    llm, _parse, _clock = build([error])
+
+    with pytest.raises(LLMError):
+        await llm.structured(system="s", user="u", schema=Answer)
+
+
+async def test_a_permanent_failure_is_not_retried() -> None:
+    """A 401 will be a 401 again. Retrying costs two seconds of the user's wait
+    and one attempt of the budget, for nothing (NFR-307, NFR-405)."""
+    llm, parse, _clock = build([_status_error(AuthenticationError, 401)])
+
+    with pytest.raises(LLMError):
+        await llm.structured(system="s", user="u", schema=Answer)
+
+    assert len(parse.calls) == 1
+
+
+async def test_a_permanent_failure_keeps_the_uniform_public_message() -> None:
+    """NFR-303: the user is told the same thing whatever went wrong, and a
+    provider's wording never reaches them."""
+    llm, _parse, _clock = build([_status_error(AuthenticationError, 401)])
+
+    with pytest.raises(LLMError) as raised:
+        await llm.structured(system="s", user="u", schema=Answer)
+
+    assert raised.value.public_message == "We could not generate that. Please retry."
+    assert "401" not in raised.value.public_message

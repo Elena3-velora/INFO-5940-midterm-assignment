@@ -198,3 +198,20 @@ def test_extraction_never_touches_the_filesystem(monkeypatch: pytest.MonkeyPatch
 
 def test_newlines_are_normalised_so_line_numbers_are_stable() -> None:
     assert normalise_newlines("a\r\nb\rc\nd") == "a\nb\nc\nd"
+
+
+def test_extraction_logs_nothing_itself(caplog: pytest.LogCaptureFixture) -> None:
+    """The ROUTE logs resume_extracted, with the session id.
+
+    This function logged it too, which emitted a second, sessionless copy on the
+    two file paths only -- useless for tracing and misleading in any count.
+    Found by reading the real server's log during the Step 13.5 walkthrough, not
+    by a test; recorded as one now.
+    """
+    import logging
+
+    with caplog.at_level(logging.INFO, logger="storywell"):
+        extract_text(make_pdf(LONG), "pdf")
+        extract_text(make_docx(LONG), "docx")
+
+    assert [r for r in caplog.records if "resume_extracted" in r.getMessage()] == []

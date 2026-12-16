@@ -236,8 +236,34 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
     - [x] **Part 1 (plan) COMPLETE 2026-12-16T19:27:55Z** — 14 steps, 31 new files, 8 modified,
           ordered by dependency depth so the suite runs from Step 2. Includes the real step 1 and
           step 2 screens (no placeholders), the transferred contact endpoint, and one real API
-          call against a made-up resume as Step 14. **Awaiting plan approval**
-    - [ ] Part 2 (generation) — not started
+          call against a made-up resume as Step 14. **APPROVED 2026-12-16T19:30Z with 3 team
+          additions**: `SessionStateResponse` gains `entries` and `grouping_failed` and all three
+          routes return it; `request()` omits `Content-Type` for a `FormData` body; the Continue
+          gate lives in one place
+    - [x] **Part 2 (generation) COMPLETE 2026-12-16T20:16:05Z** — all 14 steps executed without
+          stopping, committed and pushed after each. **660 backend tests** (+224 since Unit 1),
+          **127 frontend tests**; `ruff`, `ruff format`, `mypy app`, `tsc --noEmit` and
+          `eslint src` all clean. See
+          `construction/resume-pipeline/code/code-summary.md`.
+
+          **Eleven defects found and fixed**, the three most serious being: `EntryRef.id`
+          returned the heading item's ID so **every "Move to" would have 422'd** (FR-134 dead on
+          arrival, with a Step 0 test that asserted the wrong value and so passed); an
+          `AuthenticationError` escaped `structured()` as a bare 500, making the FR-120 fallback
+          unreachable for a whole class of failure; and `apply_corrections` was not
+          transactional, so a rejected batch left edits applied and IDs consumed.
+
+          **Step 13.5 walkthrough**: steps 1 and 2 walked by hand through the running backend and
+          Vite proxy with pasted text, a PDF and a DOCX — all three byte-identical, contact
+          extraction exact, C5 confirmed from the outside on every input.
+
+          **Step 14 — the one thing that does not work.** The real API call fails. The key in
+          `backend/.env` is rejected by `api.anthropic.com` with `401 Invalid bearer token`. The
+          key is well-formed and does reach the client, so it is expired, revoked, or from
+          another account. The model's own grouping quality is therefore **unverified**;
+          everything around it is verified through real HTTP. `uv run pytest -m eval` fails
+          today, deliberately, and will pass once a working key is in place.
+  - [ ] **Awaiting the team's Request Changes / Continue decision**
 
 **Route ownership RESOLVED 2026-12-16T19:22:30Z** (team's decision). Foundation's
 `business-logic-model.md` §7 declared two routes that Unit 1 **never implemented and never
