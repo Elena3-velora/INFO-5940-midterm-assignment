@@ -1,7 +1,23 @@
-# macOS Finder files
-.DS_Store
-
-# Local secrets (API keys); commit only .env.example
+# Secrets - never commit (NFR-205, SECURITY-12)
+backend/.env
 .env
-.env.*
-!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# OS
+.DS_Store
