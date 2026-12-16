@@ -1,6 +1,12 @@
 // The single fetch path. One parse, one error vocabulary, one timeout.
 
-import type { ContactUpdate, ResumeItemEdit, SessionStateResponse } from './types'
+import type {
+  AnswerInput,
+  ContactUpdate,
+  RequirementEdit,
+  ResumeItemEdit,
+  SessionStateResponse,
+} from './types'
 
 // NFR-404: the server's own deadline is 120s, so the client waits longer and the
 // server always fails first. Raised from 90s at the team's instruction after the
@@ -135,5 +141,47 @@ export const api = {
     request<SessionStateResponse>(`/api/sessions/${sessionId}/contact`, {
       method: 'PATCH',
       body: JSON.stringify(update),
+    }),
+
+  // --- Unit 2: JD & Matching, steps 3 to 6 ---------------------------------
+
+  /** FR-201, FR-210. One LLM call. Replaces the requirement list. */
+  submitJd: (sessionId: string, text: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/jd`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }),
+
+  /** FR-211. One batch; every index refers to the pre-batch list (R9). */
+  patchRequirements: (sessionId: string, edits: RequirementEdit[]) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/requirements`, {
+      method: 'PATCH',
+      body: JSON.stringify(edits),
+    }),
+
+  /** FR-220 to FR-224. One LLM call, started by a button (correction 6). */
+  runMatching: (sessionId: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/requirements/match`, {
+      method: 'POST',
+    }),
+
+  /** FR-301. One LLM call, or none when there are no gaps. */
+  generateQuestions: (sessionId: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/questions`, {
+      method: 'POST',
+    }),
+
+  /** FR-320, FR-321. The answer is stored verbatim and cannot be changed. */
+  answerQuestion: (sessionId: string, questionId: string, body: AnswerInput) =>
+    request<SessionStateResponse>(
+      `/api/sessions/${sessionId}/questions/${questionId}/answer`,
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+
+  /** FR-330. Shared with Unit 3's suggestions screen. */
+  createFact: (sessionId: string, question: string, answer: string) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/facts`, {
+      method: 'POST',
+      body: JSON.stringify({ question, answer }),
     }),
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { EntryRef, ResumeItem, SessionStateResponse } from '../api/types'
 import { ParsedResumeReview } from './ParsedResumeReview'
+import { makeSession } from '../test/session'
 
 const ITEMS: ResumeItem[] = [
   { id: 'edu1.h', entry_id: 'edu1', kind: 'heading', section: 'education', text: 'Cornell University' },
@@ -17,32 +18,20 @@ const ENTRIES: EntryRef[] = [
   { id: 'exp1', heading_text: 'Research Assistant', section: 'experience' },
 ]
 
-const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse => ({
-  session_id: 'abc',
-  current_step: 2,
-  contact: {
-    name: 'Alex Chen',
-    email: 'alex@example.com',
-    phone: null,
-    location: 'Ithaca, NY',
-    links: [],
-  },
-  resume_items: ITEMS,
-  jd_text: null,
-  requirements: [],
-  matches: [],
-  facts: [],
-  suggestions: [],
-  withheld_suggestion_count: 0,
-  cover_letter_body: null,
-  style: null,
-  stale: { matches: false, suggestions: false, cover_letter: false },
-  export_blocked: false,
-  export_block_reasons: [],
-  entries: ENTRIES,
-  grouping_failed: false,
-  ...over,
-})
+const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse =>
+  makeSession({
+    current_step: 2,
+    contact: {
+      name: 'Alex Chen',
+      email: 'alex@example.com',
+      phone: null,
+      location: 'Ithaca, NY',
+      links: [],
+    },
+    resume_items: ITEMS,
+    entries: ENTRIES,
+    ...over,
+  })
 
 function setup(over: Partial<SessionStateResponse> = {}, busy = false) {
   const onEdit = vi.fn()

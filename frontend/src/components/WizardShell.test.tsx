@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionStateResponse } from '../api/types'
 import { WizardShell } from './WizardShell'
+import { makeSession } from '../test/session'
 
 /**
  * A session with a resume already loaded.
@@ -13,28 +14,14 @@ import { WizardShell } from './WizardShell'
  * display and retry -- not as the subject. The gate itself is tested
  * explicitly in the "Continue gate" block below, with an empty session.
  */
-const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse => ({
-  session_id: 'abc',
-  current_step: 1,
-  contact: { name: '', email: null, phone: null, location: null, links: [] },
-  resume_items: [
-    { id: 'exp1.h', entry_id: 'exp1', kind: 'heading', section: 'experience', text: 'Acme' },
-  ],
-  jd_text: null,
-  requirements: [],
-  matches: [],
-  facts: [],
-  suggestions: [],
-  withheld_suggestion_count: 0,
-  cover_letter_body: null,
-  style: null,
-  stale: { matches: false, suggestions: false, cover_letter: false },
-  export_blocked: true,
-  export_block_reasons: [],
-  entries: [],
-  grouping_failed: false,
-  ...over,
-})
+const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse =>
+  makeSession({
+    resume_items: [
+      { id: 'exp1.h', entry_id: 'exp1', kind: 'heading', section: 'experience', text: 'Acme' },
+    ],
+    export_blocked: true,
+    ...over,
+  })
 
 function stubFetch(handler: (url: string, init?: RequestInit) => unknown) {
   const fn = vi.fn(async (url: string, init?: RequestInit) => {

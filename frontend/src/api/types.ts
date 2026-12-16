@@ -28,6 +28,49 @@ export interface ConfirmedFact {
   id: string
   question: string
   answer: string
+  /**
+   * The requirement this fact was raised against, or null.
+   *
+   * Null for a fact created from a flagged suggestion (FR-330), which is linked
+   * to a suggestion rather than a requirement. The checklist reads "You
+   * confirmed" from THIS field, not from the question, because questions are
+   * cleared on a new JD, a requirement edit or a successful re-run while the
+   * facts survive.
+   */
+  requirement: string | null
+}
+
+export type QuestionState = 'unanswered' | 'answered' | 'no' | 'skipped'
+
+/** A follow-up question about a requirement the resume does not evidence. */
+export interface FollowUpQuestion {
+  id: string
+  requirement: string
+  question: string
+  state: QuestionState
+  /** An audit link to the fact this produced. Not what the checklist reads. */
+  fact_id: string | null
+}
+
+export type AnswerOutcome = 'answer' | 'no' | 'skip'
+
+export interface AnswerInput {
+  outcome: AnswerOutcome
+  /** Required for 'answer', and forbidden otherwise (A3, A5). */
+  answer?: string
+}
+
+export interface RequirementEdit {
+  op: 'add' | 'edit' | 'delete'
+  /**
+   * The row's position in the list as currently rendered.
+   *
+   * EVERY index in a batch refers to that same pre-batch list (R9). The screen
+   * must not renumber after a delete: the server resolves them all against the
+   * list the user was looking at.
+   */
+  index?: number
+  text?: string
 }
 
 export interface RequirementMatch {
@@ -97,6 +140,8 @@ export interface SessionStateResponse {
   requirements: string[]
   matches: RequirementMatch[]
   facts: ConfirmedFact[]
+  /** Added with the team's approval (Unit 2, decision 3) so a reload keeps them. */
+  questions: FollowUpQuestion[]
   suggestions: Suggestion[]
   withheld_suggestion_count: number
   cover_letter_body: string | null
