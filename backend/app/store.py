@@ -225,6 +225,7 @@ class SessionState:
             export_block_reasons=self.export_block_reasons(),
             entries=self.entries(),
             grouping_failed=self.grouping_failed,
+            suggestions_generated=self.is_generated("suggestions"),
         )
 
 

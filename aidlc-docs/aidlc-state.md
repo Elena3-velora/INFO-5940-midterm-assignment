@@ -452,7 +452,7 @@ directions. Foundation ships **three** routes.
         and **9 design choices** (D-1–D-9) reported for approval. Pipeline S1–S7, term check
         T1–T4 (FR-424), invariants SI-1–SI-12 with properties P-SG-1–P-SG-12.
   - [~] Code Generation
-    - [~] **Part 1 (plan) WRITTEN 2026-12-16T22:39:13Z, AWAITING APPROVAL** —
+    - [x] **Part 1 (plan) APPROVED 2026-12-16T22:40:50Z** (written 2026-12-16T22:39:13Z) —
           `construction/plans/suggestions-verification-code-generation-plan.md`, 13 steps (0–12):
           the real step 7 screen (Steps 8–9) and a real API check running generation 3 times on
           the sample resume and JD, with every original line next to its rewrite for one run

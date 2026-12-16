@@ -11,6 +11,7 @@ from app.models.api import (
     SessionStateResponse,
     SetStepRequest,
     StaleFlags,
+    SuggestionDecision,
 )
 from app.models.export import ExportContent
 from app.models.jd import (
@@ -38,8 +39,11 @@ from app.models.resume import (
     Section,
 )
 from app.models.suggestions import (
+    ProposedRewrite,
+    ProposedRewrites,
     Suggestion,
     SuggestionBatch,
+    SuggestionGroup,
     SuggestionStatus,
 )
 
@@ -74,7 +78,11 @@ __all__ = [
     "SessionStateResponse",
     "SetStepRequest",
     "StaleFlags",
+    "ProposedRewrite",
+    "ProposedRewrites",
     "Suggestion",
     "SuggestionBatch",
+    "SuggestionDecision",
+    "SuggestionGroup",
     "SuggestionStatus",
 ]

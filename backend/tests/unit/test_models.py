@@ -50,6 +50,7 @@ def suggestions(draw: st.DrawFn) -> Suggestion:
         proposed_text=draw(text),
         source_ids=draw(st.lists(ids, min_size=1, max_size=4)),
         rationale=draw(text),
+        group=draw(st.sampled_from(["jd", "wording"])),
         status=draw(st.sampled_from(["pending", "rejected", "edited"])),
         flags=draw(st.lists(st.sampled_from(["unsupported_number:40%"]), max_size=2)),
     )
@@ -152,6 +153,7 @@ def test_empty_source_ids_rejected() -> None:
             proposed_text="new",
             source_ids=[],
             rationale="because",
+            group="jd",
         )
 
 
@@ -164,6 +166,7 @@ def test_accepted_suggestion_cannot_be_flagged() -> None:
             proposed_text="new",
             source_ids=["exp1.b1"],
             rationale="because",
+            group="jd",
             status="accepted",
             flags=["unsupported_number:40%"],
         )

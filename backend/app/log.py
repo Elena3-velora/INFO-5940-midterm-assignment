@@ -52,6 +52,11 @@ class LogEvent(StrEnum):
     matching_completed = "matching_completed"
     questions_generated = "questions_generated"
 
+    # Unit 3 - Suggestions & Verification, added 2026-12-16 (F6).
+    suggestions_generated = "suggestions_generated"
+    suggestion_decided = "suggestion_decided"
+    suggestion_confirmed = "suggestion_confirmed"
+
 
 def log_event(
     event: LogEvent,

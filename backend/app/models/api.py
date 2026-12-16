@@ -55,6 +55,10 @@ class SessionStateResponse(BaseModel):
     #: also what a genuinely unstructured resume looks like, so deriving it would
     #: show a failure notice to a user whose parse succeeded.
     grouping_failed: bool = False
+    #: Added 2026-12-16 with the team's approval (Unit 3, F3). "Generated, and
+    #: the model suggested nothing" and "never generated" both show an empty
+    #: list; only this flag tells them apart, and the step 7 gate needs it.
+    suggestions_generated: bool = False
 
 
 class CreateSessionResponse(BaseModel):
@@ -167,3 +171,14 @@ class ErrorBody(BaseModel):
 
 class ErrorEnvelope(BaseModel):
     error: ErrorBody
+
+
+#: The edit cap, the same 1,000 characters as a follow-up answer (A6).
+MAX_EDIT_CHARS = 1_000
+
+
+class SuggestionDecision(BaseModel):
+    """PATCH /api/sessions/{sid}/suggestions/{id} (FR-440, FR-441)."""
+
+    decision: Literal["accept", "reject", "edit"]
+    text: str | None = Field(default=None, max_length=MAX_EDIT_CHARS)

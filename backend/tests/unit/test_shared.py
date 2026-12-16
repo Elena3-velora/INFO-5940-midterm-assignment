@@ -199,6 +199,7 @@ def _with_suggestion(status: str, proposed: str = "Rewritten bullet") -> Session
             proposed_text=proposed,
             source_ids=["exp1.b1"],
             rationale="tightens the phrasing",
+            group="wording",
             status=status,  # type: ignore[arg-type]
         )
     ]

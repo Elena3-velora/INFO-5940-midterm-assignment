@@ -18,12 +18,12 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 ---
 
 ## Step 0 — Model and contract changes (F2–F6, D-1)
-- [ ] `models/suggestions.py`: `SuggestionGroup`; `Suggestion.group` (required); SG-6 validator
+- [x] `models/suggestions.py`: `SuggestionGroup`; `Suggestion.group` (required); SG-6 validator
       (non-empty `proposed_text`); `ProposedRewrite`, `ProposedRewrites`
-- [ ] `models/api.py`: `SuggestionDecision`; `SessionStateResponse.suggestions_generated`;
+- [x] `models/api.py`: `SuggestionDecision`; `SessionStateResponse.suggestions_generated`;
       `store.py` `to_response()` fills it
-- [ ] `log.py`: `suggestions_generated`, `suggestion_decided`, `suggestion_confirmed`
-- [ ] Existing tests and the Hypothesis `Suggestion` generator pass `group`; contract read set
+- [x] `log.py`: `suggestions_generated`, `suggestion_decided`, `suggestion_confirmed`
+- [x] Existing tests and the Hypothesis `Suggestion` generator pass `group`; contract read set
       gains `suggestions_generated`; PBT-02 round-trips for the new models
 *Covers*: FR-411, FR-444 (data), PBT-02, PBT-07
 

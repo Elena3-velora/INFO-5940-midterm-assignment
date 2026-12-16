@@ -364,6 +364,7 @@ def test_pending_suggestions_are_a_notice_not_a_block() -> None:
             proposed_text="b",
             source_ids=["exp1.b1"],
             rationale="r",
+            group="wording",
         )
     ]
     assert s.pending_suggestion_count == 1

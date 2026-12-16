@@ -6,6 +6,8 @@ export type Section = 'education' | 'experience' | 'project' | 'skills' | 'other
 export type ItemKind = 'heading' | 'bullet'
 export type MatchStatus = 'found' | 'needs_confirmation' | 'not_found'
 export type SuggestionStatus = 'pending' | 'accepted' | 'rejected' | 'edited'
+/** Set by code, never by the model (FR-411). */
+export type SuggestionGroup = 'jd' | 'wording'
 
 export interface ResumeItem {
   id: string
