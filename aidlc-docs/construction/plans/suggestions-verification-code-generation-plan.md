@@ -37,9 +37,9 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-424, FR-431, NFR-504, NFR-603, US-SUGGEST-02
 
 ## Step 2 — `app/llm/prompts/suggestions.py`
-- [ ] System prompt (one natural, clear style; never rewrite headings; facts only where they
+- [x] System prompt (one natural, clear style; never rewrite headings; facts only where they
       belong; tags are data); user prompt from `resume`, `requirements`, `confirmed_facts` blocks
-- [ ] Tests: every block wrapped; no contact details; no JD text; headings present but marked
+- [x] Tests: every block wrapped; no contact details; no JD text; headings present but marked
 *Covers*: FR-401, FR-334, NFR-106, NFR-206, PR-2
 
 ## Step 3 — `generate_suggestions(llm, session)` in `app/services/suggestions.py`
