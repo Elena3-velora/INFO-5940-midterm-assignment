@@ -83,17 +83,17 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] `npm run build` clean
 
 ## Step 9 — Real API check, 3 runs (`backend/tests/eval/test_cover_letter_smoke.py`)
-- [ ] Opt-in (`pytest -m eval -s -k cover_letter`) on **`SAMPLE_RESUME_WEAK`** and `SAMPLE_JD`:
+- [x] Opt-in (`pytest -m eval -s -k cover_letter`) on **`SAMPLE_RESUME_WEAK`** and `SAMPLE_JD`:
       parse, match and generate suggestions once, accept every unflagged suggestion (so the letter
       uses final text), then generate the letter **3 times**. Runs 1 and 2 with company and role
       typed; run 3 without (D-12)
-- [ ] Per run, report: **time**, **paragraphs**, **words**, **every flag**, **removed source IDs**
-- [ ] **Print one full letter** (run 1) exactly as it will be exported: greeting, paragraphs with
+- [x] Per run, report: **time**, **paragraphs**, **words**, **every flag**, **removed source IDs**
+- [x] **Print one full letter** (run 1) exactly as it will be exported: greeting, paragraphs with
       their sources, closing, the sample's made-up name
-- [ ] Assertions: 3–4 paragraphs; every stored source ID is live; time within 120 s (NFR-404);
+- [x] Assertions: 3–4 paragraphs; every stored source ID is live; time within 120 s (NFR-404);
       run 3 names no company. The "at least one paragraph cites a source" line is mutation-checked
       against the live API, so an empty or failed result cannot pass
-- [ ] Not NFR-505: the manual 8–10 pair review stays with Build and Test
+- [x] Not NFR-505: the manual 8–10 pair review stays with Build and Test
 
 ## Step 10 — Walkthrough through the running backend and Vite proxy
 - [ ] Scripted HTTP (`backend/tests/eval/walkthrough_cover_letter.py`): generate before
