@@ -13,6 +13,13 @@ from app.models.api import (
     StaleFlags,
 )
 from app.models.export import ExportContent
+from app.models.jd import (
+    ProposedMatch,
+    ProposedMatches,
+    ProposedQuestion,
+    ProposedQuestions,
+    ProposedRequirements,
+)
 from app.models.matching import (
     ConfirmedFact,
     FollowUpQuestion,
@@ -44,6 +51,11 @@ __all__ = [
     "ResumeUpload",
     "ProposedItem",
     "ParsedGrouping",
+    "ProposedMatch",
+    "ProposedMatches",
+    "ProposedQuestion",
+    "ProposedQuestions",
+    "ProposedRequirements",
     "ContactUpdate",
     "EntryRef",
     "CreateSessionResponse",
