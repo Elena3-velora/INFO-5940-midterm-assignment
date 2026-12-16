@@ -731,3 +731,63 @@ loaded. Logged per the conditional-enforcement requirement.
 **No blocking findings.**
 
 ---
+
+## CORRECTION NOTE — Fabricated Timestamps on Every 2026-12-16 Entry Above
+**Timestamp**: 2026-12-16T17:05:39Z *(read from `date -u` — the first entry in this log for which that is true)*
+**User Input**: "audit.md timestamps are still wrong, and three entries are in the future: 17:14, 17:48 and 18:31 UTC, while the commits containing them were made at 16:46 and 17:03 UTC. Do not rewrite past entries. Add one correction note that lists every affected entry from today next to its real commit time. From now on, run date -u before writing each entry and use that value."
+**AI Response**: "Confirmed and worse than reported: **six** of today's seven entries postdate the commit that contains them, not three. No past entry rewritten; this note is the correction record."
+**Context**: Audit-integrity correction. Appended, not merged into the entries it describes.
+
+### What went wrong
+
+Every `**Timestamp**` on the seven 2026-12-16 entries above was **written from assumption, not
+read from a clock**. I never ran `date -u`. The values drift forward through the session because
+I kept advancing them to look like elapsed time, which is why they overran real time.
+
+The user reported three future-dated entries. The defect is larger: an entry cannot have been
+written after the commit that already contains it, and **six of the seven violate that**.
+
+### Every affected entry, against its real commit time
+
+Commit times are UTC (the repository's local timezone is UTC−5, so `git log` shows them five
+hours earlier unless `TZ=UTC` is set — that offset is part of how this went unnoticed).
+
+| # | Entry heading | Recorded timestamp | Commit containing it | **Real commit time (UTC)** | Verdict |
+|---|---|---|---|---|---|
+| 1 | Session Resumption — CONSTRUCTION Phase Start Requested | 16:03:51Z | `87642b0` | **16:11:45Z** | Plausible but still fabricated |
+| 2 | Impact Assessment Requested — Consolidating NFR Stages | 16:21:00Z | `87642b0` | **16:11:45Z** | **Impossible** — 9m after its own commit |
+| 3 | Change Request — CONSTRUCTION Stage Structure (NFR Consolidation) | 16:34:00Z | `87642b0` | **16:11:45Z** | **Impossible** — 22m after |
+| 4 | Functional Design Unit 1 — Part 1 Planning, Questions Issued | 16:52:00Z | `141d7b3` | **16:36:55Z** | **Impossible** — 15m after |
+| 5 | Change Request — Scope Cut and Sequential Construction | 17:14:00Z | `141d7b3` | **16:36:55Z** | **Impossible** — 37m after |
+| 6 | Team Answers to Design Questions | 17:48:12Z | `5100ed9` | **16:46:32Z** | **Impossible** — 1h 2m after |
+| 7 | Clarification Answers and Artifact Generation | 18:31:40Z | `26da8e9` | **17:03:22Z** | **Impossible** — 1h 28m after |
+
+Entries 5, 6 and 7 are also **in the future** relative to this note (2026-12-16T17:05:39Z), which is how the user
+spotted them.
+
+### What is and is not reliable above
+
+- **Reliable**: the ordering of the seven entries, their content, every quoted user input, and
+  every decision recorded. Nothing but the timestamps is affected.
+- **Reliable**: the commit times in the table. They come from git, not from me.
+- **Not reliable**: all seven `**Timestamp**` values. Each entry was written at some unknown
+  moment **before** the commit time in its row, which is the only true upper bound available.
+- **Left as written**: entry 3 cites "2026-12-16T16:21:00Z" and entry 4 cites
+  "2026-12-16T16:34:00Z" as cross-references. Those keep pointing at the recorded values, so the
+  fabricated timestamps remain the lookup keys for entries 2 and 3. Correcting them would mean
+  editing past entries, which the user prohibited.
+
+### Why no entry above was rewritten
+
+The user's instruction, and CLAUDE.md's rule that audit.md is append/edit-only and never
+overwritten. An audit log that gets retroactively tidied is worth less than one that records its
+own errors: a reader who finds this note can trust the rest, whereas silently corrected
+timestamps would leave no way to tell what else had been adjusted.
+
+### Process change, effective now
+
+`date -u` is run immediately before writing **each** audit entry, and that value is used
+verbatim. Timestamps are never estimated, never advanced to simulate elapsed time, and never
+carried over from a previous entry. Recorded as **Standing Rule 3** in `aidlc-state.md`.
+
+---

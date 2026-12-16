@@ -35,6 +35,13 @@ CONSTRUCTION**, in addition to the rules in CLAUDE.md and the stage rule files.
 2. **Design-decision documentation**: When a design decision is made during Code Generation,
    the documentation must be updated to reflect that decision **before proceeding** with
    further code. No undocumented design decisions may be carried forward.
+3. **Audit timestamps are read, never assumed** (adopted 2026-12-16T17:05:39Z after every
+   timestamp on that day's first seven entries was found to be fabricated). Run `date -u`
+   immediately before writing **each** `audit.md` entry and use that value verbatim. Never
+   estimate a timestamp, never advance one to simulate elapsed time, and never carry one over
+   from a previous entry. Note that `git log` renders commit times in the repository's local
+   timezone (UTC−5) unless `TZ=UTC` is set — compare like with like before concluding a
+   timestamp is sound. See `audit.md` → "CORRECTION NOTE — Fabricated Timestamps".
 
 ## Workspace State
 - **Existing Code**: No
