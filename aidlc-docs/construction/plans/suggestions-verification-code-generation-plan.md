@@ -43,9 +43,9 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-401, FR-334, NFR-106, NFR-206, PR-2
 
 ## Step 3 — `generate_suggestions(llm, session)` in `app/services/suggestions.py`
-- [ ] Preconditions G1–G3; one call, `effort="high"`; pipeline S1–S7 with **S5b source scope**;
+- [x] Preconditions G1–G3; one call, `effort="high"`; pipeline S1–S7 with **S5b source scope**;
       `group` by code; document order; commit after the await (P6); staleness; log counts
-- [ ] Required tests 1–6, 10, 11 and 13 (**a number taken from another job**); properties
+- [x] Required tests 1–6, 10, 11 and 13 (**a number taken from another job**); properties
       P-SG-1 to 6, 10, 13
 *Covers*: FR-401, FR-410–413, FR-420–424, FR-430, FR-440 (regenerate), US-SUGGEST-01/02/03
 
