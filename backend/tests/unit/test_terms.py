@@ -193,8 +193,10 @@ words = st.sampled_from(
     ["Built", "dashboards", "AWS", "Docker", "pandas", "sales", "Tableau", "data", "Go", "the"]
 )
 sentences = st.lists(words, min_size=1, max_size=8).map(" ".join)
-jds = st.lists(st.sampled_from(["We use AWS.", "Docker daily.", "Know Tableau and Go well.", "Strong skills."]),
-               max_size=4).map(" ".join)  # fmt: skip
+jd_lines = st.sampled_from(
+    ["We use AWS.", "Docker daily.", "Know Tableau and Go well.", "Strong skills."]
+)
+jds = st.lists(jd_lines, max_size=4).map(" ".join)
 
 
 @given(sentences, jds)
