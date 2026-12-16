@@ -33,7 +33,7 @@ from app.models import (
 )
 
 StaleFlag = Literal["matches", "suggestions", "cover_letter"]
-ChangeKind = Literal["resume", "requirements", "suggestion_decision", "confirmed_fact"]
+ChangeKind = Literal["resume", "requirements", "suggestion_decision", "confirmed_fact", "matches"]
 
 #: Changes that invalidate only the cover letter (FR-903.1).
 _LETTER_ONLY: frozenset[ChangeKind] = frozenset({"suggestion_decision", "confirmed_fact"})
@@ -131,7 +131,16 @@ class SessionState:
 
     def mark_dependents_stale(self, *, changed: ChangeKind) -> None:
         """Mark every result that `changed` invalidates - if it exists."""
-        targets = _LETTER_ONLY_TARGETS if changed in _LETTER_ONLY else _ALL_FLAGS
+        if changed == "matches":
+            # Unit 2 team addition, 2026-12-16: a successful re-run of matching
+            # invalidates what was built FROM the old matches, and nothing else.
+            # `matches` itself is deliberately absent -- the operation doing the
+            # marking is the one that just refreshed it.
+            targets: frozenset[str] = _MATCH_TARGETS
+        elif changed in _LETTER_ONLY:
+            targets = _LETTER_ONLY_TARGETS
+        else:
+            targets = _ALL_FLAGS
         # The intersection IS FR-903.2: a result that was never generated is
         # never marked, so a user is never blocked by a result they never asked for.
         self._stale |= targets & self._generated
@@ -211,6 +220,7 @@ class SessionState:
             requirements=list(self.requirements),
             matches=list(self.matches),
             facts=list(self.facts),
+            questions=list(self.questions),
             suggestions=list(self.suggestions),
             withheld_suggestion_count=self.withheld_suggestion_count,
             cover_letter_body=self.cover_letter_body,
@@ -224,6 +234,8 @@ class SessionState:
 
 
 _LETTER_ONLY_TARGETS: frozenset[str] = frozenset({"cover_letter"})
+#: What a fresh set of matches invalidates (Unit 2 team addition).
+_MATCH_TARGETS: frozenset[str] = frozenset({"suggestions", "cover_letter"})
 
 
 class SessionStore:

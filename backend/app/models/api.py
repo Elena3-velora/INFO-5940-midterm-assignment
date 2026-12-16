@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.models.matching import ConfirmedFact, RequirementMatch
+from app.models.matching import ConfirmedFact, FollowUpQuestion, RequirementMatch
 from app.models.resume import ContactInfo, EntryRef, ResumeItem, Section
 from app.models.suggestions import StyleChoice, Suggestion
 
@@ -36,6 +36,11 @@ class SessionStateResponse(BaseModel):
     requirements: list[str] = Field(default_factory=list)
     matches: list[RequirementMatch] = Field(default_factory=list)
     facts: list[ConfirmedFact] = Field(default_factory=list)
+    #: Added 2026-12-16 with the team's approval (Unit 2, decision 3). SessionState
+    #: already held the field; the response did not, so every question was lost on
+    #: reload -- the identical defect as Unit 5's `entries`, which is why the
+    #: contract test in tests/unit/test_api_models.py now checks the whole set.
+    questions: list[FollowUpQuestion] = Field(default_factory=list)
     suggestions: list[Suggestion] = Field(default_factory=list)
     withheld_suggestion_count: int = 0
     cover_letter_body: str | None = None
@@ -110,9 +115,53 @@ class ResumeItemEdit(BaseModel):
 
 
 class RequirementEdit(BaseModel):
+    """One change to the requirement list (FR-211).
+
+    `index` always refers to the list as it was BEFORE the batch (R9): the browser
+    sends row positions as the user saw them, and resolving them sequentially
+    would make the second index mean a row they never selected.
+    """
+
     op: Literal["add", "edit", "delete"]
     index: int | None = None
-    text: str | None = None
+    #: R7 / SECURITY-05. Declared here so an oversized payload is refused at the
+    #: edge, and checked again in the service so a direct caller cannot bypass it.
+    text: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def _shape_matches_op(self) -> RequirementEdit:
+        # R1-R3. Each op needs a different pair of fields, and a shape that cannot
+        # be acted on is a 422 rather than a surprise later.
+        if self.op == "add" and not self.text:
+            raise ValueError("add needs text")
+        if self.op == "edit" and (self.index is None or not self.text):
+            raise ValueError("edit needs an index and text")
+        if self.op == "delete" and self.index is None:
+            raise ValueError("delete needs an index")
+        return self
+
+
+class JDInput(BaseModel):
+    """The pasted job description (FR-201). Size is checked by validate_size()."""
+
+    text: str
+
+
+class AnswerInput(BaseModel):
+    """One of the three outcomes for a follow-up question (FR-320, FR-321)."""
+
+    outcome: Literal["answer", "no", "skip"]
+    #: A6 / SECURITY-05.
+    answer: str | None = Field(default=None, max_length=1_000)
+
+    @model_validator(mode="after")
+    def _shape_matches_outcome(self) -> AnswerInput:
+        # A3, A5.
+        if self.outcome == "answer" and not (self.answer and self.answer.strip()):
+            raise ValueError("an answer needs text")
+        if self.outcome != "answer" and self.answer is not None:
+            raise ValueError("only an answer carries text")
+        return self
 
 
 class ErrorBody(BaseModel):

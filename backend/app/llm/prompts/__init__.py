@@ -15,7 +15,18 @@ from app.errors import InvalidInputError
 #: The only tags that exist. There is deliberately NO tag for contact details:
 #: ContactInfo must never reach a prompt (NFR-106, V-1), and the absence of a tag
 #: is what makes that structural rather than a rule someone has to remember.
-UntrustedTag = Literal["resume", "job_description", "writing_sample"]
+UntrustedTag = Literal[
+    "resume",
+    "job_description",
+    "writing_sample",
+    # Added 2026-12-16 for Unit 2 (correction 7). A requirement is UNTRUSTED even
+    # though the model wrote it: it is job-description text that made a round trip
+    # through the model and the user, who can type anything into a requirement
+    # row. Treating it as trusted on the way back is how an injection launders
+    # itself. A confirmed fact is the user's own words, verbatim, by design.
+    "requirements",
+    "confirmed_facts",
+]
 
 #: FR-113 size caps, enforced server-side. The browser may also check; the
 #: server always does (Cross-Unit Constraint 2).
@@ -23,6 +34,10 @@ SIZE_LIMITS: Final[dict[str, int]] = {
     "resume": 20_000,
     "job_description": 15_000,
     "writing_sample": 3_000,
+    # 20 requirements x 300 chars (R7) plus separators.
+    "requirements": 8_000,
+    # Answers are capped at 1,000 each (A6); this bounds the whole block.
+    "confirmed_facts": 25_000,
 }
 
 _LIMIT_MESSAGE: Final[dict[str, str]] = {
@@ -32,6 +47,13 @@ _LIMIT_MESSAGE: Final[dict[str, str]] = {
     ),
     "writing_sample": (
         "That writing sample is too long. Please shorten it to 3,000 characters or fewer."
+    ),
+    "requirements": (
+        "That requirement list is too long. Please shorten it to 8,000 characters or fewer."
+    ),
+    "confirmed_facts": (
+        "You have confirmed too much detail to send. "
+        "Please shorten it to 25,000 characters or fewer."
     ),
 }
 

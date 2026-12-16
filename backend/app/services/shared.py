@@ -202,7 +202,9 @@ _PHONE_MIN_DIGITS = 7
 _PHONE_MAX_DIGITS = 15
 
 
-def create_confirmed_fact(session: SessionState, *, question: str, answer: str) -> ConfirmedFact:
+def create_confirmed_fact(
+    session: SessionState, *, question: str, answer: str, requirement: str | None = None
+) -> ConfirmedFact:
     """Record a user's answer as a verification source (FR-320, FR-330).
 
     Three things, all of them part of the contract rather than the caller's job:
@@ -217,9 +219,20 @@ def create_confirmed_fact(session: SessionState, *, question: str, answer: str) 
        FR-903.1 exists to prevent: a cover letter written before the fact
        existed, presented as current.
 
+    `requirement` is OPTIONAL and defaults to None (Unit 2, decision 4). FR-330
+    creates a fact from a flagged suggestion, where there is no requirement at
+    all, so requiring it would force that caller to invent one. When it IS given,
+    two Unit 2 readers depend on it being an exact text snapshot: the checklist's
+    "You confirmed" and already_confirmed().
+
     Synchronous. Nothing here awaits; it appends to a list and sets flags.
     """
-    fact = ConfirmedFact(id=session.next_id("fact"), question=question, answer=answer)
+    fact = ConfirmedFact(
+        id=session.next_id("fact"),
+        question=question,
+        answer=answer,
+        requirement=requirement,
+    )
     session.facts.append(fact)
     session.mark_dependents_stale(changed="confirmed_fact")
     return fact

@@ -1,9 +1,11 @@
 """Pydantic models - the single source of truth for every structured type."""
 
 from app.models.api import (
+    AnswerInput,
     CreateSessionResponse,
     ErrorBody,
     ErrorEnvelope,
+    JDInput,
     RequirementEdit,
     ResumeItemEdit,
     SessionStateResponse,
@@ -11,7 +13,13 @@ from app.models.api import (
     StaleFlags,
 )
 from app.models.export import ExportContent
-from app.models.matching import ConfirmedFact, FollowUpQuestion, MatchStatus, RequirementMatch
+from app.models.matching import (
+    ConfirmedFact,
+    FollowUpQuestion,
+    MatchStatus,
+    QuestionState,
+    RequirementMatch,
+)
 from app.models.parsing import ParsedGrouping, ProposedItem
 from app.models.resume import (
     ContactInfo,
@@ -30,6 +38,7 @@ from app.models.suggestions import (
 )
 
 __all__ = [
+    "AnswerInput",
     "ConfirmedFact",
     "ContactInfo",
     "ResumeUpload",
@@ -43,7 +52,9 @@ __all__ = [
     "ExportContent",
     "FollowUpQuestion",
     "ItemKind",
+    "JDInput",
     "MatchStatus",
+    "QuestionState",
     "RequirementEdit",
     "RequirementMatch",
     "ResumeItem",

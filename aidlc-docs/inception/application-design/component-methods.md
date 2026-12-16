@@ -154,8 +154,12 @@ The last three were added by Foundation's Functional Design and were never liste
 ### `app/services/shared.py`
 
 ```python
+# CHANGED 2026-12-16 (Unit 2 Functional Design approval, decision 4): `requirement` added.
+# Optional, because FR-330 creates a fact from a flagged suggestion where there is no
+# requirement at all. Unit 2's checklist and already_confirmed() both read it as an exact
+# text snapshot.
 def create_confirmed_fact(
-    session: SessionState, *, question: str, answer: str
+    session: SessionState, *, question: str, answer: str, requirement: str | None = None
 ) -> ConfirmedFact:
     """Used by follow-up answers (FR-320) and suggestion-screen confirmation (FR-330).
 

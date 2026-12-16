@@ -63,7 +63,13 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
     (find_verb_inflation, ["proposed", "sources"], set()),
     (verify_suggestion, ["proposed", "source_ids", "known"], set()),
     (verify_match_evidence, ["status", "evidence_ids"], set()),
-    (create_confirmed_fact, ["session", "question", "answer"], {"question", "answer"}),
+    # `requirement` added 2026-12-16 with the team's approval (Unit 2, decision 4).
+    # Keyword-only and defaulted, so Unit 3's FR-330 call site is unaffected.
+    (
+        create_confirmed_fact,
+        ["session", "question", "answer", "requirement"],
+        {"question", "answer", "requirement"},
+    ),
     (build_final_resume_content, ["session"], set()),
     (extract_contact_block, ["raw_text"], set()),
     (get_style_context, ["session"], set()),
