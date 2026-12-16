@@ -96,12 +96,12 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] Not NFR-505: the manual 8–10 pair review stays with Build and Test
 
 ## Step 10 — Walkthrough through the running backend and Vite proxy
-- [ ] Scripted HTTP (`backend/tests/eval/walkthrough_cover_letter.py`): generate before
+- [x] Scripted HTTP (`backend/tests/eval/walkthrough_cover_letter.py`): generate before
       suggestions (409 message), generate, gate fields, edit a paragraph, save a flagged paragraph
       unchanged (422, if the model flagged one), change a suggestion decision (letter out of date,
       edit refused 409 with E2's message, export reason present), regenerate (old IDs → 422),
       remove the letter (export reasons clear). Each check asserts the message
-- [ ] No browser driver: the team clicks through step 8 themselves
+- [x] No browser driver: the team clicks through step 8 themselves
 
 ## Step 11 — Documentation and summary
 - [ ] `component-methods.md` and the design-contract test match the built signatures
