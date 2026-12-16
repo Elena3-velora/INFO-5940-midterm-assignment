@@ -114,11 +114,8 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
     expect(canAdvance({ ...initialState, sessionId: 'abc', session: null })).toBe(false)
   })
 
-  // P-RPF-11: a unit that has not added its row behaves exactly as before.
-  // Steps 3-6 gained gates with Unit 2 and step 7 with Unit 3; 8 is Unit 4's.
-  it.each([8])('never blocks ungated step %i', (step) => {
-    expect(canAdvance(at(step, { resume_items: [] }))).toBe(true)
-  })
+  // P-RPF-11 held until Unit 4: every step that can advance now has a row
+  // (step 9 is last and never advances), so there is no ungated step left to test.
 
   it('blocks the last step, which has nowhere to advance to', () => {
     expect(canAdvance(at(TOTAL_STEPS, WITH_RESUME))).toBe(false)
@@ -128,7 +125,7 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
     // Foundation 1-2, Unit 2 3-6. The assertion is the table's CONTENTS, so a
     // guard smuggled into a step body instead of a row here is still visible as
     // a missing key.
-    expect(Object.keys(STEP_GATES)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+    expect(Object.keys(STEP_GATES)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
   })
 
   // --- Unit 3's gate (test 10, FR-444) --------------------------------------
@@ -192,5 +189,38 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
 
   it('never blocks step 6, because FR-311 and FR-312 grant the right to continue', () => {
     expect(canAdvance(at(6, { questions: [] }))).toBe(true)
+  })
+
+  // --- Unit 4's gate (decision 7, FR-708, CL-11) ----------------------------
+
+  describe('step 8', () => {
+    const letter = (flags: string[] = []): SessionStateResponse['cover_letter'] => ({
+      paragraphs: [
+        { id: 'para1', text: 'One.', source_ids: [], flags: [], edited: false },
+        { id: 'para2', text: 'Two.', source_ids: [], flags, edited: false },
+        { id: 'para3', text: 'Three.', source_ids: [], flags: [], edited: false },
+      ],
+      company: null,
+      role_title: null,
+      greeting: 'Dear Hiring Manager,',
+      closing: 'Sincerely,',
+    })
+    const stale = { matches: false, suggestions: false, cover_letter: true }
+
+    it('lets the user continue with no letter, because it is optional', () => {
+      expect(canAdvance(at(8, { cover_letter: null }))).toBe(true)
+    })
+
+    it('lets the user continue with a current letter that has no flags', () => {
+      expect(canAdvance(at(8, { cover_letter: letter() }))).toBe(true)
+    })
+
+    it('blocks a letter with a flagged paragraph', () => {
+      expect(canAdvance(at(8, { cover_letter: letter(['greeting']) }))).toBe(false)
+    })
+
+    it('blocks an out-of-date letter', () => {
+      expect(canAdvance(at(8, { cover_letter: letter(), stale }))).toBe(false)
+    })
   })
 })

@@ -98,6 +98,14 @@ export const STEP_GATES: Record<number, (session: SessionStateResponse) => boole
   // `suggestions_generated`, not `suggestions.length`: a generation that
   // suggested nothing is a real result and may continue.
   7: (session) => session.suggestions_generated && !session.stale.suggestions,
+
+  // Unit 4, step 8 (decision 7, FR-708, CL-11). The letter is optional: with no
+  // letter the user may continue. A letter that exists must be current and have
+  // no flagged paragraph -- the same rule the server applies to export (D-4).
+  8: (session) =>
+    session.cover_letter === null ||
+    (!session.stale.cover_letter &&
+      session.cover_letter.paragraphs.every((paragraph) => paragraph.flags.length === 0)),
 }
 
 export function canAdvance(state: AppState): boolean {

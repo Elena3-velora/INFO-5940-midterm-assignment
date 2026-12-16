@@ -22,6 +22,7 @@ import { SessionEndedScreen } from './SessionEndedScreen'
 import { StaleBanner } from './StaleBanner'
 import { StepFrame } from './StepFrame'
 import { SuggestionsReview } from './SuggestionsReview'
+import { CoverLetterStep } from './CoverLetterStep'
 import styles from './WizardShell.module.css'
 
 /** sessionStorage holds the session ID and nothing else (V-6). */
@@ -36,6 +37,7 @@ const STEP_TITLES: Record<number, string> = {
   5: 'See how you match',
   6: 'Fill in the gaps',
   7: 'Review suggested rewrites',
+  8: 'Cover letter (optional)',
 }
 
 interface Attempt {
@@ -258,6 +260,31 @@ export function WizardShell() {
     [sessionId, onMutate],
   )
 
+  // --- Unit 4, step 8 ---------------------------------------------------------
+
+  const generateCoverLetter = useCallback(
+    (company: string, roleTitle: string) => {
+      if (!sessionId) return
+      void onMutate(() => api.generateCoverLetter(sessionId, company, roleTitle), {
+        generating: true,
+      })
+    },
+    [sessionId, onMutate],
+  )
+
+  const editLetterParagraph = useCallback(
+    (paragraphId: string, text: string) => {
+      if (!sessionId) return
+      void onMutate(() => api.editLetterParagraph(sessionId, paragraphId, text))
+    },
+    [sessionId, onMutate],
+  )
+
+  const discardCoverLetter = useCallback(() => {
+    if (!sessionId) return
+    void onMutate(() => api.discardCoverLetter(sessionId))
+  }, [sessionId, onMutate])
+
   if (state.status === 'session-ended') {
     return <SessionEndedScreen onStartOver={() => window.location.reload()} />
   }
@@ -338,8 +365,17 @@ export function WizardShell() {
             onConfirm={confirmSuggestion}
           />
         )}
-        {/* Steps 8-9 are owned by their own units; Foundation ships the frame. */}
-        {step > 7 && <p>This step is provided by its own unit.</p>}
+        {step === 8 && state.session && (
+          <CoverLetterStep
+            busy={busy}
+            session={state.session}
+            onGenerate={generateCoverLetter}
+            onEdit={editLetterParagraph}
+            onDiscard={discardCoverLetter}
+          />
+        )}
+        {/* Step 9 is owned by its own unit; Foundation ships the frame. */}
+        {step > 8 && <p>This step is provided by its own unit.</p>}
       </StepFrame>
     </main>
   )

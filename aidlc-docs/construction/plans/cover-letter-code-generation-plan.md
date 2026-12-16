@@ -76,11 +76,11 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       appears only when a paragraph is edited; company/role pre-filled and capped at 100
 
 ## Step 8 — Wire step 8 into the wizard
-- [ ] `WizardShell.tsx`: title "Cover letter (optional)", handlers through `onMutate`, renders
+- [x] `WizardShell.tsx`: title "Cover letter (optional)", handlers through `onMutate`, renders
       `CoverLetterStep`; the placeholder moves to step > 8
-- [ ] `state/reducer.ts` `STEP_GATES[8]` (CL-11); reducer and shell tests: no letter passes, stale
+- [x] `state/reducer.ts` `STEP_GATES[8]` (CL-11); reducer and shell tests: no letter passes, stale
       blocks, flagged blocks, clean passes
-- [ ] `npm run build` clean
+- [x] `npm run build` clean
 
 ## Step 9 — Real API check, 3 runs (`backend/tests/eval/test_cover_letter_smoke.py`)
 - [ ] Opt-in (`pytest -m eval -s -k cover_letter`) on **`SAMPLE_RESUME_WEAK`** and `SAMPLE_JD`:
