@@ -2032,3 +2032,17 @@ modified. Ready to proceed to Part 2 (Generation)?* No code will be written unti
 approves.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 2 complete
+**Timestamp**: 2026-12-16T19:40:12Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 2 (intake validation) complete. Wrote `backend/app/services/resume.py` with `validate_upload`, `validate_pasted`, `extract_text` and `normalise_newlines`; added 5 Unit 5 members to `LogEvent`; added `backend/tests/fixtures/documents.py` building real PDF and DOCX bytes in memory. 23 new tests in `test_resume_intake.py`, all passing. **490 backend tests pass** (+28 since Step 1), `ruff check` clean, `ruff format --check` clean, `mypy app` clean (33 files)."
+**Context**: Step 2 of 14. Three findings recorded rather than silently fixed:
+
+1. **Plan deviation (signature).** The plan specified one `validate_upload(filename, content, text)`. Written as two functions instead — `validate_upload(filename, content)` and `validate_pasted(text)` — because correction 6 of the Functional Design approval requires the two routes to give different messages, and a single function would carry a dead parameter on every call. `component-methods.md` updated to match. `validate_upload` also now returns `Source` rather than `None`, so the caller need not re-derive from the extension the very claim the signature check just tested.
+
+2. **Test defect in Foundation, fixed.** `test_log.py::test_event_is_a_closed_vocabulary` asserted `len(list(LogEvent)) == 15` and failed the moment Unit 5 added events. A test that breaks on every future unit was asserting a count, not the property it meant. Replaced with: every member's `value == name`, lowercase, alphanumeric after underscores, plus `FOUNDATION_EVENTS` as a subset check so a unit may add events but never silently remove Foundation's. 25 tests pass in that file.
+
+3. **Two test-side errors found by running, not by reading.** `InvalidInputError` exposes `public_message`, not `message` (I wrote the latter). And `test_extraction_never_touches_the_filesystem` failed on its own fixture: `docx.Document()` reads a default template from site-packages, so the trap caught the test's setup rather than the code under test. Fixtures are now built before the trap is armed. Both were my errors; the code under test was correct in both cases.
+
+---

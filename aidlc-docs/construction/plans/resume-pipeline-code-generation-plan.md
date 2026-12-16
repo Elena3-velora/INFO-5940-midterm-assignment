@@ -86,19 +86,37 @@ the React component name.
 
 ### Step 2 — Intake validation (FR-111 to FR-115)
 
-- [ ] `backend/app/services/resume.py` *(new)* — `validate_upload(filename, content, text)`,
-      `extract_text(content, source)`
-- [ ] `backend/app/errors.py` *(modify)* — only if a new code is genuinely needed; expected to
-      reuse `InvalidInputError`
+- [x] `backend/app/services/resume.py` *(new)* — `validate_upload(filename, content)`,
+      `validate_pasted(text)`, `extract_text(content, source)`, `normalise_newlines(text)`
+- [x] `backend/app/errors.py` — unchanged. `InvalidInputError` already carries a per-instance
+      message (NFR-804), so no new code was needed.
+- [x] `backend/app/log.py` *(modify)* — 5 Unit 5 events added
+- [x] `backend/tests/fixtures/documents.py` *(new)* — `make_pdf(text, pages=1)`, `make_docx(text)`
+      build real documents in memory rather than committing opaque binaries
 
-**Tests** — `backend/tests/unit/test_resume_intake.py`
-- [ ] V1–V5 each reject with their exact message, in first-failure-wins order
-- [ ] **V6a** (file under 200 chars) and **V6b** (paste under 200 chars) give *different*
-      messages — the FR-114 amendment
-- [ ] A `.pdf` extension with a ZIP signature is rejected (V2 checks both, FR-111)
-- [ ] A 5 MB boundary case passes, 5 MB + 1 byte fails
-- [ ] A 4-page PDF passes, 5 pages fails
-- [ ] `extract_text` never writes to disk — asserted by patching `open`/`Path.write_*`
+**Tests** — `backend/tests/unit/test_resume_intake.py` — 23 tests
+- [x] V1–V5 each reject with their exact message, in first-failure-wins order
+- [x] **V6a** (file under 200 chars) and **V6b** (paste under 200 chars) give *different*
+      messages — the FR-114 amendment, asserted both by message and by direct inequality
+- [x] A `.pdf` extension with a ZIP signature is rejected, and `.docx` with a PDF signature
+      (V2 checks both, FR-111)
+- [x] A 5 MB boundary case passes, 5 MB + 1 byte fails
+- [x] A 4-page PDF passes, 5 pages fails and names the count
+- [x] `extract_text` never writes to disk — asserted by patching `open`/`Path.write_*`/`tempfile`
+- [x] DOCX table cells survive extraction (two-column resumes keep whole sections in tables)
+
+**Deviation from the plan**: the signature was written as two functions, `validate_upload(filename,
+content)` and `validate_pasted(text)`, not one `validate_upload(filename, content, text)`. The
+plan's single signature would have taken two mutually exclusive inputs and branched internally;
+correction 6 of the Functional Design approval requires the two routes to produce different
+messages, which is clearer as two functions than as one with a dead parameter on each call.
+`component-methods.md` is updated to match.
+
+**One test defect found and fixed**: `test_log.py::test_event_is_a_closed_vocabulary` asserted
+`len(list(LogEvent)) == 15`, which fails the moment any unit adds an event. Replaced with the
+property it was reaching for — every member's `value == name`, lowercase, alphanumeric after
+underscores — plus `FOUNDATION_EVENTS` as a subset check, so a unit may add events but not
+silently remove Foundation's.
 
 *Covers*: US-RESUME-01 AC 1–4, FR-111–115, business-rules.md §1.
 

@@ -41,10 +41,43 @@ def test_no_parameter_accepts_free_text() -> None:
         assert sig.parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
 
 
+#: The 15 events Foundation defined. A later unit may ADD members -- the enum is
+#: the extension point -- but removing one would break whoever logs it.
+FOUNDATION_EVENTS = frozenset(
+    {
+        "session_created",
+        "session_expired",
+        "session_busy",
+        "resume_parsed",
+        "jd_received",
+        "llm_call_started",
+        "llm_call_succeeded",
+        "llm_call_retried",
+        "llm_call_failed",
+        "llm_refusal_fallback",
+        "verification_run",
+        "suggestion_flagged",
+        "export_built",
+        "export_blocked",
+        "step_changed",
+    }
+)
+
+
 def test_event_is_a_closed_vocabulary() -> None:
-    assert len(list(LogEvent)) == 15
+    """CHANGED 2026-12-16: was `len(list(LogEvent)) == 15`.
+
+    A hardcoded count made every unit's first log event a test failure, which
+    teaches the next person to edit the number rather than think. The property
+    that actually matters is that `event` is a closed enum of snake_case names
+    with no free-text escape hatch -- so that is what is asserted, plus that
+    Foundation's 15 are all still present.
+    """
     for member in LogEvent:
         assert member.value == member.name
+        assert member.name.islower()
+        assert member.name.replace("_", "").isalnum()
+    assert {m.name for m in LogEvent} >= FOUNDATION_EVENTS
 
 
 def test_log_event_emits_only_permitted_fields(caplog: pytest.LogCaptureFixture) -> None:

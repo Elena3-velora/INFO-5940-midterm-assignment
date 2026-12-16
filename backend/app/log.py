@@ -35,6 +35,16 @@ class LogEvent(StrEnum):
     export_blocked = "export_blocked"
     step_changed = "step_changed"
 
+    # Unit 5 - Resume Pipeline, added 2026-12-16. The enum is closed by design
+    # (Foundation Q: `event` is a fixed set, not free text), so a unit adds its
+    # own members here rather than passing a string. Each records counts and
+    # timings only, never content (NFR-103).
+    resume_extracted = "resume_extracted"
+    resume_replaced = "resume_replaced"
+    grouping_fallback = "grouping_fallback"
+    items_corrected = "items_corrected"
+    contact_saved = "contact_saved"
+
 
 def log_event(
     event: LogEvent,

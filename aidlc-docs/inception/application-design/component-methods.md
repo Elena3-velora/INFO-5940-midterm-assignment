@@ -200,13 +200,38 @@ def get_style_context(session: SessionState) -> tuple[StyleChoice, str | None]:
 ### `app/services/resume.py`
 
 ```python
-def validate_upload(filename: str, content: bytes) -> None:
-    """Raises UploadRejected on bad extension/signature/size/page-count/likely-scanned-PDF
-    (FR-111-114)."""
+def validate_upload(filename: str, content: bytes) -> Source:
+    """V1-V4. Raises InvalidInputError on bad extension, wrong magic bytes, over 5 MB, or
+    over 4 pages; returns the confirmed source ("pdf" | "docx") (FR-110-112).
 
-def extract_text(content: bytes | str, source: Literal["pdf", "docx", "text"]) -> str:
-    """Deterministic text extraction: pdfplumber, python-docx, or the string as given.
-    No LLM. Its output is what extract_contact_block() then runs on."""
+    UPDATED 2026-12-16 (Unit 5 Step 2): was `-> None`. Returning the source removes the
+    caller's need to re-derive it from the extension -- which is the claim validate_upload
+    just finished checking against the file's own signature.
+
+    The likely-scanned-PDF floor (V6a) is NOT here: it needs the extracted text, so it
+    lives in extract_text().
+
+def validate_pasted(text: str) -> None:
+    """V5, V6b. Raises InvalidInputError if pasted text is over 20,000 characters or under
+    200 (FR-113, FR-114).
+
+    ADDED 2026-12-16 (Unit 5 Step 2). The Resume Pipeline code plan had one
+    `validate_upload(filename, content, text)` taking two mutually exclusive inputs. Split
+    because correction 6 of the Unit 5 Functional Design approval requires the pasted-text
+    route to give its own message: telling someone who has just pasted 40 characters to
+    "paste your resume text instead" is advice they have already taken.
+
+def extract_text(content: bytes, source: Source) -> str:
+    """Deterministic text extraction via pdfplumber or python-docx. No LLM. Enforces V6a:
+    under 200 characters means a scanned image (FR-114). Its output is what
+    extract_contact_block() then runs on.
+
+    BytesIO only -- nothing is written to disk or to a temp file (FR-115, NFR-102), which
+    test_extraction_never_touches_the_filesystem asserts by patching open/Path.write_*.
+
+def normalise_newlines(text: str) -> str:
+    """CRLF and CR to LF, so line numbers are stable across platforms before the LLM is
+    given a numbered listing (FR-120)."""
 
 async def parse_resume(
     session: SessionState, text: str, *, llm: SupportsStructured
