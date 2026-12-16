@@ -1,6 +1,6 @@
 // The single fetch path. One parse, one error vocabulary, one timeout.
 
-import type { SessionStateResponse } from './types'
+import type { ContactUpdate, ResumeItemEdit, SessionStateResponse } from './types'
 
 // NFR-404: the server's own deadline is 120s, so the client waits longer and the
 // server always fails first. Raised from 90s at the team's instruction after the
@@ -53,10 +53,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
+    // A FormData body must NOT carry an explicit Content-Type: the browser sets
+    // it itself, with the multipart boundary the server needs to parse the
+    // parts. Sending `application/json` here made every upload unparseable.
+    // Corrected at the team's instruction, 2026-12-16.
+    const isFormData = init?.body instanceof FormData
     const response = await fetch(path, {
       ...init,
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      headers: {
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(init?.headers ?? {}),
+      },
     })
 
     if (response.status === 404) throw new SessionEndedError('session ended')
@@ -93,5 +101,39 @@ export const api = {
     request<SessionStateResponse>(`/api/sessions/${sessionId}/step`, {
       method: 'PUT',
       body: JSON.stringify({ step }),
+    }),
+
+  /** FR-110: the file never becomes a string here -- it is streamed as multipart. */
+  uploadResume: (sessionId: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<SessionStateResponse>(`/api/sessions/${sessionId}/resume`, {
+      method: 'POST',
+      body,
+    })
+  },
+
+  /** FR-113. Multipart for this too, so the server has one code path. */
+  pasteResume: (sessionId: string, text: string) => {
+    const body = new FormData()
+    body.append('text', text)
+    return request<SessionStateResponse>(`/api/sessions/${sessionId}/resume`, {
+      method: 'POST',
+      body,
+    })
+  },
+
+  /** FR-130, FR-134. A rejected batch changes nothing server-side. */
+  patchItems: (sessionId: string, edits: ResumeItemEdit[]) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/items`, {
+      method: 'PATCH',
+      body: JSON.stringify(edits),
+    }),
+
+  /** FR-133. Marks nothing stale. */
+  patchContact: (sessionId: string, update: ContactUpdate) =>
+    request<SessionStateResponse>(`/api/sessions/${sessionId}/contact`, {
+      method: 'PATCH',
+      body: JSON.stringify(update),
     }),
 }

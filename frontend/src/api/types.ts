@@ -47,6 +47,39 @@ export interface Suggestion {
   flags: string[]
 }
 
+/**
+ * One live entry, for the FR-134 "Move to" list.
+ *
+ * `id` is the ENTRY id (`exp1`), not the heading item's id (`exp1.h`): it is
+ * sent back as `to_entry_id`, which the server matches against `entry_id`.
+ */
+export interface EntryRef {
+  id: string
+  heading_text: string
+  section: Section
+}
+
+export type ItemOperation = 'edit' | 'section' | 'merge' | 'split' | 'delete' | 'move'
+
+/** One correction (FR-130, FR-134). The server validates the shape too. */
+export interface ResumeItemEdit {
+  operation: ItemOperation
+  item_ids: string[]
+  text?: string
+  texts?: string[]
+  section?: Section
+  to_entry_id?: string
+}
+
+/** The contact panel's save payload (FR-133). Every field optional. */
+export interface ContactUpdate {
+  name?: string
+  email?: string | null
+  phone?: string | null
+  location?: string | null
+  links?: string[]
+}
+
 export interface StaleFlags {
   matches: boolean
   suggestions: boolean
@@ -71,6 +104,10 @@ export interface SessionStateResponse {
   stale: StaleFlags
   export_blocked: boolean
   export_block_reasons: string[]
+  /** Live headings, server-computed, so the Move list can never offer a retired one. */
+  entries: EntryRef[]
+  /** FR-120 §3: the parse fell back, so the review screen shows an extra notice. */
+  grouping_failed: boolean
 }
 
 export interface ErrorEnvelope {

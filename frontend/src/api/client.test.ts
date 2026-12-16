@@ -117,3 +117,91 @@ describe('requests', () => {
     expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
   })
 })
+
+describe('resume routes (Unit 5)', () => {
+  // Team addition 2, 2026-12-16. request() set Content-Type: application/json
+  // unconditionally, which made every multipart upload unparseable: the browser
+  // must set that header itself so it carries the boundary.
+  it('sends no Content-Type for a FormData body', async () => {
+    const fn = mockFetch(200, { session_id: 'abc' })
+    const file = new File(['%PDF-1.4 ...'], 'resume.pdf', { type: 'application/pdf' })
+
+    await api.uploadResume('abc', file)
+
+    const headers = fn.mock.calls[0][1].headers as Record<string, string>
+    expect(headers['Content-Type']).toBeUndefined()
+  })
+
+  it('still sends Content-Type: application/json for a JSON body', async () => {
+    const fn = mockFetch(200, { session_id: 'abc' })
+
+    await api.patchContact('abc', { phone: '(607) 555-0199' })
+
+    const headers = fn.mock.calls[0][1].headers as Record<string, string>
+    expect(headers['Content-Type']).toBe('application/json')
+  })
+
+  it('uploadResume sends FormData carrying the file, not JSON', async () => {
+    const fn = mockFetch(200, { session_id: 'abc' })
+    const file = new File(['%PDF-1.4 ...'], 'resume.pdf', { type: 'application/pdf' })
+
+    await api.uploadResume('abc', file)
+
+    const body = fn.mock.calls[0][1].body as FormData
+    expect(body).toBeInstanceOf(FormData)
+    expect(body.get('file')).toBe(file)
+    expect(fn.mock.calls[0][0]).toBe('/api/sessions/abc/resume')
+    expect(fn.mock.calls[0][1].method).toBe('POST')
+  })
+
+  it('pasteResume sends the text as FormData', async () => {
+    const fn = mockFetch(200, { session_id: 'abc' })
+
+    await api.pasteResume('abc', 'Alex Chen\nEDUCATION\nCornell')
+
+    const body = fn.mock.calls[0][1].body as FormData
+    expect(body).toBeInstanceOf(FormData)
+    expect(body.get('text')).toBe('Alex Chen\nEDUCATION\nCornell')
+  })
+
+  it('patchItems sends the edits as a JSON array', async () => {
+    const fn = mockFetch(200, { session_id: 'abc' })
+
+    await api.patchItems('abc', [{ operation: 'delete', item_ids: ['exp1.b1'] }])
+
+    expect(fn.mock.calls[0][1].method).toBe('PATCH')
+    expect(JSON.parse(fn.mock.calls[0][1].body as string)).toEqual([
+      { operation: 'delete', item_ids: ['exp1.b1'] },
+    ])
+  })
+
+  // NFR-804: an intake rejection names something the user can fix, so its
+  // message must survive rather than become the uniform one.
+  it('keeps the server message on a 422', async () => {
+    mockFetch(422, {
+      error: { code: 'INVALID_INPUT', message: 'That file is over 5 MB. Please upload a smaller file.' },
+    })
+
+    await expect(api.pasteResume('abc', 'x')).rejects.toThrow(
+      'That file is over 5 MB. Please upload a smaller file.',
+    )
+    await expect(api.pasteResume('abc', 'x')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('raises SessionEndedError on a 404 from an upload', async () => {
+    mockFetch(404, {})
+    const file = new File(['%PDF'], 'resume.pdf', { type: 'application/pdf' })
+    await expect(api.uploadResume('gone', file)).rejects.toBeInstanceOf(SessionEndedError)
+  })
+
+  it('applies the 150s timeout to the upload call', async () => {
+    const fn = mockFetch(200, { session_id: 'abc' })
+    const file = new File(['%PDF'], 'resume.pdf', { type: 'application/pdf' })
+
+    await api.uploadResume('abc', file)
+
+    // NFR-404: longer than the server's 120s, so the server always fails first.
+    expect(REQUEST_TIMEOUT_MS).toBe(150_000)
+    expect(fn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+  })
+})

@@ -381,21 +381,27 @@ test fixture, not of extraction — pdfplumber reads whatever is on the page.
 
 ### Step 9 — Frontend API layer
 
-- [ ] `frontend/src/api/types.ts` *(modify)* — `ParsedResumeReview`, `EntryRef`,
-      `ResumeItemEdit`, `ContactUpdate`
-- [ ] `frontend/src/api/client.ts` *(modify)* — `uploadResume`, `pasteResume`, `patchItems`,
+- [x] `frontend/src/api/types.ts` *(modify)* — `EntryRef`, `ItemOperation`, `ResumeItemEdit`,
+      `ContactUpdate`, plus `entries` and `grouping_failed` on `SessionStateResponse`.
+      No `ParsedResumeReview`: addition 1 of this approval replaced it with `SessionStateResponse`.
+- [x] `frontend/src/api/client.ts` *(modify)* — `uploadResume`, `pasteResume`, `patchItems`,
       `patchContact`, and **the `FormData` Content-Type fix** (team addition 2): `request()`
       unconditionally set `Content-Type: application/json`, which breaks a multipart upload — the
       browser must set the header itself so it carries the boundary. The header is now omitted
       when the body is `FormData`
 
-**Tests** — `frontend/src/api/client.test.ts` *(modify)*
-- [ ] `uploadResume` sends `FormData`, not JSON
-- [ ] A 422 keeps the server's message (`CODES_WITH_OWN_MESSAGE`)
-- [ ] A 404 raises `SessionEndedError`
-- [ ] The 150 s timeout applies to the upload call
-- [ ] **A `FormData` body sends no `Content-Type` header** (team addition 2)
-- [ ] A JSON body still sends `Content-Type: application/json`
+**Tests** — `frontend/src/api/client.test.ts` *(modify)* — 8 tests added, 23 in the file
+- [x] `uploadResume` sends `FormData`, not JSON, carrying the `File` itself
+- [x] `pasteResume` sends the text as `FormData` too, so the server has one code path
+- [x] `patchItems` sends the edits as a JSON array
+- [x] A 422 keeps the server's message (`CODES_WITH_OWN_MESSAGE`)
+- [x] A 404 raises `SessionEndedError`
+- [x] The 150 s timeout applies to the upload call
+- [x] **A `FormData` body sends no `Content-Type` header** (team addition 2)
+- [x] A JSON body still sends `Content-Type: application/json`
+
+Two existing test factories needed `entries: []` and `grouping_failed: false` — `tsc` caught both
+immediately, which is the reason `types.ts` is hand-written rather than inferred.
 
 ---
 

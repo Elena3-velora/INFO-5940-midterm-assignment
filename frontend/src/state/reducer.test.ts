@@ -18,6 +18,8 @@ const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse
   stale: { matches: false, suggestions: false, cover_letter: false },
   export_blocked: true,
   export_block_reasons: ['Your name is required before export.'],
+  entries: [],
+  grouping_failed: false,
   ...over,
 })
 

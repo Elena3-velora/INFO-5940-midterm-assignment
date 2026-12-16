@@ -2120,3 +2120,11 @@ approves.
 2. **`apply_corrections` was not transactional** (P6). The route cannot roll a batch back itself, because each edit is validated against the list as it stands when *it* runs — edit 2's legality can depend on edit 1, so the batch cannot be validated up front. `_all_or_nothing` now restores items, the ID counters *and* the retired set; a rejected batch must consume no IDs, or a user who merges and gets a 422 would find their next successful merge minting `exp1.b7` with b3–b6 retired against nothing.
 
 ---
+
+## Construction / Unit 5 (Resume Pipeline) / Code Generation — Step 9 complete
+**Timestamp**: 2026-12-16T20:00:08Z
+**User Input**: *(no new input — continuing the approved 14-step run)*
+**AI Response**: "Step 9 (frontend API layer) complete. `types.ts` gains `EntryRef`, `ResumeItemEdit`, `ContactUpdate` and the two new `SessionStateResponse` fields; `client.ts` gains `uploadResume`, `pasteResume`, `patchItems`, `patchContact` and **the FormData Content-Type fix** from addition 2 of the plan approval. **64 frontend tests pass** (+8), `tsc --noEmit` clean, `eslint src` clean."
+**Context**: Step 9 of 14. The FormData fix is applied exactly as the team specified: `request()` omits `Content-Type` when `init.body instanceof FormData`, so the browser sets it with the multipart boundary the server needs. Two tests assert both sides — no header for FormData, `application/json` still for JSON — because the bug was invisible in the JSON path and would have broken every upload. Adding `entries` and `grouping_failed` to `SessionStateResponse` immediately broke two existing test factories with a type error, which is the reason `types.ts` is hand-written from the design rather than inferred from responses.
+
+---
