@@ -1,0 +1,4 @@
+:root { color-scheme: light; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
+button { font: inherit; padding: .4rem .9rem; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .6; }

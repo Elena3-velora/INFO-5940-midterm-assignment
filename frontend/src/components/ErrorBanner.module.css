@@ -1,0 +1,4 @@
+/* ErrorBanner */
+.banner { border: 1px solid #c33; background: #fdeaea; padding: .75rem 1rem; border-radius: .25rem; margin-bottom: 1rem; }
+.message { margin: 0 0 .5rem; }
+.actions { display: flex; gap: .5rem; }
