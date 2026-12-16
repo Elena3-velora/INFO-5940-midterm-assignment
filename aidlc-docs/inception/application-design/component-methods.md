@@ -305,10 +305,16 @@ def apply_requirement_edits(
 # CHANGED 2026-12-16 (Foundation FD gap 2): `requirements` added. The old signature took only
 # jd_text, so matching would have re-derived the requirement list from the JD and silently
 # discarded the user's FR-211 edits — a conflict with FR-211 and FR-212.
+# CHANGED 2026-12-16 (Unit 2 Code Generation, Step 5): the return type is now
+# `tuple[list[RequirementMatch], int]`. The int is M3's dropped-evidence count. M3 drops an
+# evidence ID the model invented, and how many it dropped is a signal about the model's output
+# that NFR-103 lets us log as a count. Discarding it inside the function would mean the only
+# record of a bad run is the absence of evidence on a match, which is indistinguishable from a
+# resume that genuinely has none. No other unit calls this function.
 async def match_requirements(
     llm: LLMClient, items: list[ResumeItem], facts: list[ConfirmedFact],
     requirements: list[str], jd_text: str
-) -> list[RequirementMatch]:
+) -> tuple[list[RequirementMatch], int]:
     """FR-220-224. `requirements` is the user-edited list (FR-211) and is AUTHORITATIVE; it
     must not be re-extracted from jd_text, which is retained only as context for emphasis
     ordering (FR-310). Headings are eligible evidence (requirements.md §7.3). Calls
@@ -319,16 +325,34 @@ async def match_requirements(
 ### `app/services/follow_up.py`
 
 ```python
+# CHANGED 2026-12-16 (Unit 2 Functional Design approval, decision 3 and correction 2). Takes
+# the SESSION, not a match list, for two reasons the old signature could not serve:
+#   - decision 3 stores the questions on the session so a reload keeps them, so the function
+#     must write there rather than hand a list back to a caller that would have to do it;
+#   - correction 2 says not to re-ask a requirement that already has a confirmed fact, which
+#     needs `session.facts` as well as `session.matches`.
+# It also makes NO LLM CALL when there is no gap to ask about (correction 3), which is why the
+# llm parameter is keyword-only: the call is conditional, not the point of the function.
 async def generate_follow_up_questions(
-    llm: LLMClient, matches: list[RequirementMatch]
+    session: SessionState, *, llm: LLMClient
 ) -> list[FollowUpQuestion]:
     """FR-301. Caller orders into rounds of 3 by JD emphasis (FR-310)."""
 
-async def record_answer(
-    session: SessionState, question: FollowUpQuestion, answer: str | None
+# CHANGED 2026-12-16 (Unit 2, decision 4 and Code Generation Step 7). Three differences:
+#   - `question_id: str`, not a FollowUpQuestion. The question lives on the session, and
+#     accepting a caller's copy would let a stale browser tab submit against an object that no
+#     longer matches stored state. MI-9 (a retired ID is never accepted) needs the lookup.
+#   - `answer: AnswerInput`, not `str | None`. Decision 4 has THREE outcomes, not two: a real
+#     answer, "no", and "skipped". `None` cannot distinguish the last two, and they are
+#     recorded differently on the question.
+#   - SYNCHRONOUS. Nothing here awaits; Foundation took the same deviation for
+#     create_confirmed_fact().
+def record_answer(
+    session: SessionState, question_id: str, answer: AnswerInput
 ) -> ConfirmedFact | None:
-    """FR-320-321. answer=None means "no" (FR-321): returns None, creates no fact. Otherwise
-    delegates to services/shared.py's create_confirmed_fact()."""
+    """FR-320-321. Only a real answer creates a fact, linked to its requirement (decision 4).
+    "no" and "skipped" are recorded on the question and return None. The match status is never
+    changed (decision 5). Delegates to services/shared.py's create_confirmed_fact()."""
 ```
 
 ---

@@ -320,7 +320,7 @@ already listed `app/api/facts.py`. Both use Foundation models and services uncha
 now listed as known Unit 1 gaps in `foundation/code/code-summary.md`. The same table also
 **omitted `PUT /api/sessions/{sid}/step`**, which was built and tested — so it was wrong in both
 directions. Foundation ships **three** routes.
-- [~] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
+- [x] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
   - [x] Functional Design — **COMPLETE AND APPROVED 2026-12-16T21:00:30Z** with F1-F5 accepted
         and 8 corrections applied.
         4 artifacts in `construction/jd-matching/functional-design/` (789 lines), plan at
@@ -366,7 +366,42 @@ directions. Foundation ships **three** routes.
         **(C7)** Caps R7 (300) and A6 (1,000). Surfaced **F5**: `UntrustedTag` has no value for
         requirements or confirmed facts, so two are added. Still **no tag for contact details**.
         **(C8)** Known limitation recorded: a submitted answer cannot be changed.
-  - [~] Code Generation — **PLAN WRITTEN 2026-12-16T21:08:18Z, AWAITING APPROVAL**.
+  - [x] Code Generation — **PLAN APPROVED, STEPS 0-17 COMPLETE 2026-12-16T21:48:03Z, AWAITING
+        UNIT APPROVAL**. One addition approved with the plan: a successful re-run of matching
+        marks existing suggestions and the cover letter stale (`ChangeKind` gained `"matches"`;
+        only results that exist are marked, per FR-903.2).
+        **Gates, all six clean**: 870 backend tests, 178 frontend tests, ruff, ruff format
+        (82 files), mypy (40 files), tsc, eslint, and a clean `npm run build`.
+        Unit 2 added **160 backend tests** and **47 frontend tests**.
+        **Step 17, six real runs** (three before `dropped_evidence` was added to the output,
+        three after), **all six agreeing**: 7 requirements, found=3 needs_confirmation=2
+        not_found=2, 4 questions, 0 defaulted by Q5, dropped_evidence=0. AWS and Docker
+        `not_found` every run. **SQL came back `needs_confirmation` every run**, which was not
+        designed in and is the most useful thing the runs showed: the resume says "Wrote a SQL
+        dashboard" while the JD asks for tuning queries against a warehouse, so the model read
+        the evidence as real but partial — exactly FR-222's distinction.
+        The eval's load-bearing line is `assert gaps`, **mutation-checked against the live
+        API**: emptying `GAP_STATUSES` fails run 1 with its own message while matching still
+        returns found=3 needs_confirmation=2 not_found=2, so the gap assertion is what catches
+        it. Closes the trap that let the Unit 5 eval pass on a 401.
+        **Step 16 walkthrough: 56 checks, 56 passed** against a live server.
+        **Honest limit**: the screens were NOT clicked — no browser driver is installed and
+        adding one was out of scope. Covered instead by 35 RTL tests asserting the exact request
+        each control sends. Visual rendering in a browser remains unverified → Build and Test.
+        **Defect 3.7, the one the walkthrough found, was mine**: my script sent the edit batch
+        as `{"edits": [...]}` where the route takes a bare array, FastAPI returned a generic
+        422, and my `status == 422` check PASSED — reporting R8 as working without ever
+        reaching it. The frontend was checked at once and sends a bare array, so there was no
+        integration defect; but neither side's unit tests could have shown that, because each
+        asserts its own shape against itself. The script now asserts the message.
+        **Four further design differences found by the final comparison and now recorded** in
+        `component-methods.md`: `match_requirements()` also returns M3's dropped count;
+        `generate_follow_up_questions()` takes the session (decisions 3 and correction 2 both
+        require it); `record_answer()` takes a question ID and an `AnswerInput` (three
+        outcomes, and MI-9 needs the lookup); the four screens take the whole
+        `SessionStateResponse`. No undocumented difference remains.
+        Summary: `construction/jd-matching/code/code-summary.md`.
+  - [x] *(superseded)* Code Generation plan — written 2026-12-16T21:08:18Z.
         `construction/plans/jd-matching-code-generation-plan.md`, 18 steps (0-17).
         Step 0 carries the 4 approved Foundation changes plus a **contract test** that every
         `SessionState` field a screen reads appears in `SessionStateResponse` — the test that

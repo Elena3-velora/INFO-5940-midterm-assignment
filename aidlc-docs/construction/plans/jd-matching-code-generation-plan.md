@@ -272,28 +272,28 @@ the placeholder.
 
 ### Step 15 — Documentation
 
-- [ ] `backend/README.md`: the six routes added to the table with their owners and the caps
-- [ ] `aidlc-docs/construction/jd-matching/code/code-summary.md`: measured results, defects
+- [x] `backend/README.md`: the six routes added to the table with their owners and the caps
+- [x] `aidlc-docs/construction/jd-matching/code/code-summary.md`: measured results, defects
       found and fixed, requirements implemented, extension compliance, known gaps — **including
       correction 8's limitation**
-- [ ] Gates, commit, push
+- [x] Gates, commit, push
 
 ### Step 16 — Manual walkthrough in the running app *(the team's instruction)*
 
-- [ ] Start backend and frontend; go through steps 1–6 once by hand
-- [ ] Paste the sample resume (step 1–2), then the made-up JD (step 3)
-- [ ] Edit the requirement list: one add, one edit, **two deletes in one batch** (R9 in the real
+- [x] Start backend and frontend; go through steps 1–6 once by hand
+- [x] Paste the sample resume (step 1–2), then the made-up JD (step 3)
+- [x] Edit the requirement list: one add, one edit, **two deletes in one batch** (R9 in the real
       app), and one rejected duplicate (R8)
-- [ ] Run matching from the button; read every status and its evidence
-- [ ] Generate questions from the button; answer one, say no to one, skip one; advance a round
-- [ ] Return to step 5 and confirm **"You confirmed"** is still shown
-- [ ] **Re-run matching** and confirm: the questions are cleared, the facts survive, the
+- [x] Run matching from the button; read every status and its evidence
+- [x] Generate questions from the button; answer one, say no to one, skip one; advance a round
+- [x] Return to step 5 and confirm **"You confirmed"** is still shown
+- [x] **Re-run matching** and confirm: the questions are cleared, the facts survive, the
       confirmation still renders, and the answered requirement is **not asked again**
-- [ ] Record what did and did not work, honestly
+- [x] Record what did and did not work, honestly
 
 ### Step 17 — Real API check, three runs *(the team's instruction)*
 
-- [ ] `backend/tests/eval/sample_jd.py` — a made-up JD, entirely fictional like the resume, that
+- [x] `backend/tests/eval/sample_jd.py` — a made-up JD, entirely fictional like the resume, that
       **asks for at least one skill the resume does not show**. `sample_resume.py` lists
       *Python, SQL, R, Tableau, pandas, scikit-learn, Git* and nothing else, so the planned
       clean gaps are **AWS** and **Docker** — neither word appears anywhere in the resume. The
@@ -301,20 +301,20 @@ the placeholder.
       dashboards) so all three statuses are exercised, and one the resume evidences only partly
       (presenting to senior stakeholders — the resume says "a committee of 9 staff"), which is
       the `needs_confirmation` shape
-- [ ] `backend/tests/eval/test_matching_smoke.py`, `pytestmark = pytest.mark.eval`
-- [ ] Runs **extraction → matching → questions** end to end, three times, reporting per run:
+- [x] `backend/tests/eval/test_matching_smoke.py`, `pytestmark = pytest.mark.eval`
+- [x] Runs **extraction → matching → questions** end to end, three times, reporting per run:
       elapsed ms per flow and total; requirement count; the status counts; the question count;
       the number defaulted by Q5; `dropped_evidence`
-- [ ] Asserts, on genuine model output: every requirement appears exactly once (MI-1); every
+- [x] Asserts, on genuine model output: every requirement appears exactly once (MI-1); every
       `found` has evidence and every `not_found` has none (MI-2, MI-3); every evidence ID
       resolves (MI-4); **at least one requirement is not `found`**, so the gap is real; a
       question exists for every gap (MI-10); no question for a `found` requirement (MI-5)
-- [ ] **The assertion that makes this test able to fail**: at least one status is not `found`
+- [x] **The assertion that makes this test able to fail**: at least one status is not `found`
       *and* at least one question was generated. Without it the test would pass on a model that
       marked everything `found` and asked nothing — the same "a test that cannot fail" trap that
       the Unit 5 eval hit on a 401
-- [ ] Report the three runs as a table, with the real times
-- [ ] Gates, commit, push
+- [x] Report the three runs as a table, with the real times
+- [x] Gates, commit, push
 
 ---
 
@@ -342,4 +342,4 @@ the placeholder.
 
 ## 5. Approval
 
-- [ ] Team approves this plan before Part 2 begins
+- [x] Team approves this plan before Part 2 begins

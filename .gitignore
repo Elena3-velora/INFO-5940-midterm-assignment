@@ -21,3 +21,6 @@ dist/
 
 # OS
 .DS_Store
+
+# TypeScript incremental build cache
+*.tsbuildinfo
