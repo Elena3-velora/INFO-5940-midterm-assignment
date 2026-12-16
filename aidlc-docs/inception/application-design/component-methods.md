@@ -106,10 +106,22 @@ def verify_match_evidence(status: str, evidence_ids: list[str]) -> bool:
 ### `app/services/shared.py`
 
 ```python
-async def create_confirmed_fact(
+def create_confirmed_fact(
     session: SessionState, *, question: str, answer: str
 ) -> ConfirmedFact:
-    """Used by follow-up answers (FR-320) and suggestion-screen confirmation (FR-330)."""
+    """Used by follow-up answers (FR-320) and suggestion-screen confirmation (FR-330).
+
+    Allocates the fact id, stores `answer` VERBATIM, appends it to session.facts, and calls
+    session.mark_dependents_stale(changed="confirmed_fact") (FR-903.1). The append and the
+    staleness call are part of the contract, not the caller's job: a fact that exists without
+    its dependents marked is exactly the state FR-903.1 exists to prevent.
+
+    CORRECTED 2026-12-16 (code review): was declared `async def` here while
+    business-logic-model.md section 5 declared it synchronous. Nothing in the body awaits -- it
+    appends to a list and sets flags -- so the synchronous form is the contract and this
+    signature was the one that was wrong. An async declaration would have forced every caller
+    in Units 2 and 3 into an await for no I/O.
+    """
 
 def build_final_resume_content(session: SessionState) -> list[ResumeItem]:
     """Assembles the 'final resume content' defined term (requirements.md §5):
@@ -118,6 +130,12 @@ def build_final_resume_content(session: SessionState) -> list[ResumeItem]:
 
     CORRECTED 2026-12-16: this docstring still said "in accepted bullet order", a straggler
     the reordering-cut sweep missed. There is no accepted bullet order after the cut.
+
+    The parameter is the SESSION, not a list of items: the function has to see
+    session.suggestions to know which text to emit for each item. A version taking
+    list[ResumeItem] cannot implement FR-412 at all -- it has no access to the decisions.
+    Per-item rule: heading -> unchanged; latest suggestion accepted or edited ->
+    proposed_text; rejected, pending, or no suggestion -> the item's original text.
     """
 
 # NEW 2026-12-16 (Foundation FD CQ2): deterministic, runs BEFORE any resume text reaches the

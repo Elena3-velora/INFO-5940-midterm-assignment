@@ -1677,3 +1677,22 @@ remains 24.
 complete for Unit 1. All 121 plan checkboxes marked. Next: Unit 5 (Resume Pipeline), build 2 of 6.
 
 ---
+
+## Code Generation (Unit 1) — Change Request
+**Timestamp**: 2026-12-16T18:40:13Z
+**User Input**: "Request Changes. We ran the code and compared it with the approved design. Fix the design first where it is wrong, then regenerate only the affected files:
+
+1. extract_contact_block() silently deletes resume content. With a header line \"Ithaca, NY | email | phone | linkedin.com/...\", it takes \"2021 - 2025\" as the phone and \"Analyst Intern, Example Co\" as the location, and removes both lines. With \"Alex Chen | email | phone\" on one line, it takes \"EDUCATION\" as the name. Update business-logic-model.md §5: stop at the first section heading, split header lines on separators such as | and •, find every field within one line, never read year ranges as phone numbers, and remove only text identified as contact details. Any other text must stay in the resume.
+2. build_final_resume_content() returns the items unchanged. The approved design takes the session and uses the proposed text for accepted and edited suggestions, and the original text for rejected, pending or missing ones.
+3. create_confirmed_fact() does not add the fact to the session or call mark_dependents_stale(changed=\"confirmed_fact\"), as the design requires.
+4. The ErrorBanner Retry button only saves the step again. It must re-run the action that failed.
+5. npm run lint fails because ESLint is not installed or configured (NFR-503).
+6. The root README still mentions `ant auth login` and lacks the install steps. Use backend/.env only, and install from uv.lock with `uv sync --extra dev`.
+
+Add tests that would have caught 1 to 4, including both headers above. Then compare every function in component-methods.md that belongs to Unit 1 with the code, and report any other difference. Commit and push.
+
+If everything passes and no other difference remains, we approve Unit 1. Then start Unit 5 (Resume Pipeline) Functional Design. Our decision on the open item: parse_resume() uses an LLM call to group lines into entries, after the contact block is removed. Code must check that every item's text is copied from the resume and that no line is lost. Lines that cannot be placed are kept under \"other\". Update component-methods.md to match."
+**AI Response**: "Accepted all six defect reports. Beginning verification of each against the approved design before making changes."
+**Context**: Construction / Unit 1 Foundation / Code Generation — Part 2 review feedback. Six defects reported; Unit 5 open item decided.
+
+---

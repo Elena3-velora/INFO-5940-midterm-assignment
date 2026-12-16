@@ -178,12 +178,15 @@ Test — without editing code under deadline pressure.
 
 ### Authentication for local development
 
-Each teammate needs their own credential. Either works with the zero-argument
-`anthropic.AsyncAnthropic()` constructor that tech-env §9 specifies:
+Each teammate needs their own credential.
 
-- `ant auth login` — browser sign-in to a Claude Console account, no key to create or store. The
-  SDK picks up the profile automatically.
-- `export ANTHROPIC_API_KEY=...` in `backend/.env` — the documented path in tech-env §8.
+**AMENDED 2026-12-16 (team's instruction, code-plan review and code review): `backend/.env` is the
+only documented path.** This section previously offered a browser sign-in (`ant auth login`) as an
+alternative. Two documented paths meant two ways for a teammate's setup to be wrong and two things
+for the README to explain, for no gain on a local-only app. One path it is:
+
+- `ANTHROPIC_API_KEY=...` in `backend/.env`, read by `python-dotenv` in `app/config.py` and picked
+  up by the zero-argument `anthropic.AsyncAnthropic()` constructor that tech-env §9 specifies.
 
 Each teammate runs this themselves. **No key is ever pasted into a document, a prompt, a commit,
 or this repository** (NFR-205); `.env` stays in `.gitignore` and only `.env.example` is

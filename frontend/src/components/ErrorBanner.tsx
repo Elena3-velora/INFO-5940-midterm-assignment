@@ -2,7 +2,12 @@ import styles from './ErrorBanner.module.css'
 
 interface Props {
   message: string
-  onRetry: () => void
+  /**
+   * Re-runs the operation that failed. Omitted when there is nothing recorded
+   * to retry, in which case no Retry button is rendered -- a button that cannot
+   * do what it says is worse than no button.
+   */
+  onRetry?: () => void
   onDismiss: () => void
 }
 
@@ -19,9 +24,11 @@ export function ErrorBanner({ message, onRetry, onDismiss }: Props) {
     <div className={styles.banner} role="alert">
       <p className={styles.message}>{message}</p>
       <div className={styles.actions}>
-        <button type="button" onClick={onRetry}>
-          Retry
-        </button>
+        {onRetry && (
+          <button type="button" onClick={onRetry}>
+            Retry
+          </button>
+        )}
         <button type="button" onClick={onDismiss}>
           Dismiss
         </button>

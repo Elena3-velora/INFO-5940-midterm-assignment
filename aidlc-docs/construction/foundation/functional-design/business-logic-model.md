@@ -287,14 +287,57 @@ flow and assert that no contact detail appears in any prompt actually sent.
 Runs on raw resume text **before any LLM call**, and returns the contact record plus the text
 remaining after the contact block is removed.
 
+**CORRECTED 2026-12-16 (code review).** The algorithm below replaces a line-level scan that
+deleted resume content. The failures and the corrections are recorded in §5.1; the governing
+rule is now stated as an invariant rather than left implicit.
+
+> **Invariant EC-1 — nothing is removed that was not identified as a contact field.**
+> Removal operates on *segments that matched a field*, never on whole lines and never on text
+> that merely sat near a match. A field the scan misses costs the user one typed box (FR-133);
+> a line the scan eats costs them resume content they cannot see is gone.
+
 ```
-1. Take the first 10 non-empty lines (contact blocks are at the top of every ATS resume).
-2. Scan that window for: an email (one @, a dot after it), a phone (7+ digits allowing
-   + ( ) - . and spaces), a URL or a bare linkedin.com/github.com reference.
-3. name     = the first line in the window containing none of the above and no digits.
-   location = a line matching "Town, ST" or "Town, Country" and nothing else.
-4. Mark every line that yielded a field, plus the name line, as consumed.
-5. Return ContactInfo(...) and raw_text with the consumed lines removed.
+1. WINDOW. Walk lines from the top. Stop at whichever comes first:
+     - the first SECTION HEADING (definition below), or
+     - 10 non-empty lines.
+   A section heading bounds the contact block by content, which is what actually
+   ends it. The 10-line cap is only a backstop for a resume with no headings.
+
+2. SEGMENTS. Split each window line on contact separators: | • · ∙ ▪ ● ◦ ¦ ‖,
+   a tab, or a run of 3+ spaces. A header line carries several fields side by
+   side; a whole-line scan can match at most one of them.
+   " - " is deliberately NOT a separator: a hyphen is part of phone numbers and
+   of hyphenated place names.
+
+3. FIELDS. Test EVERY segment and record EVERY hit — not the first hit per line:
+     email    one @, a dot after it, no spaces
+     url      http(s)://… or a bare linkedin.com / github.com path
+     phone    7-15 digits allowing + ( ) - . and spaces,
+              REJECTED when the whole segment is a year or a year range:
+                ^(19|20)\d\d$  or  ^(19|20)\d\d\s*[-–—]|to\s*((19|20)\d\d|present|current)$
+              and never tested inside a segment that is already a url
+     location ^Town, ST$ (2-letter code, optional 5-digit ZIP) or ^Town, Country$
+              where Country is in a closed list; no other digits allowed
+     name     the first unconsumed segment of the first window line that has one,
+              within the first 3 window lines, if it is 1-5 words, has no digit,
+              is not a heading word, and every word is capitalised
+
+4. CONSUME. Mark only the SEGMENTS that yielded a field.
+
+5. REBUILD. Re-join each line from its UNCONSUMED segments.
+     - all segments consumed  -> the line is removed
+     - some segments left     -> the line stays, carrying the leftover text
+   Return ContactInfo(...) and the rebuilt text.
+
+SECTION HEADING: a line whose letters-only lowercase form is in the heading
+vocabulary (education, experience, work/professional experience, employment,
+skills, technical skills, projects, leadership, activities, awards, honors,
+certifications, publications, summary, objective, profile, interests, volunteer,
+research, coursework, relevant coursework, additional, languages, references),
+OR — from the SECOND non-empty line onward only — an all-capitals line of at
+most 4 words with no digits. The first non-empty line is exempt from the
+all-capitals test because a name set in capitals is the commonest resume
+header there is.
 ```
 
 **Deterministic by requirement, not by preference.** The team's instruction: *"Code must extract
@@ -302,11 +345,28 @@ the contact block before any resume text is sent to the LLM."* An LLM-based extr
 require sending the contact block to the model, which is exactly what NFR-106 forbids. Order of
 operations is the enforcement mechanism.
 
-The heuristic will sometimes be wrong — a two-column header, a name written in capitals with a
-middle initial and a credential suffix. That is designed for, not designed against: FR-133 puts
-every field in an editable panel, pre-filled where extraction succeeded and empty where it
-failed. The cost of a miss is a field the user types; the cost of using an LLM here would be a
-privacy rule that cannot hold.
+The heuristic will still sometimes miss — a two-column header, a credential suffix, a name on a
+line below the email. That is designed for: FR-133 puts every field in an editable panel,
+pre-filled where extraction succeeded and empty where it failed. What is no longer tolerated is
+the other direction. Under EC-1 a miss leaves the text in the resume, where the user can see it.
+
+### 5.1 What the corrected algorithm fixes
+
+Both headers below are real failures the team found by running the code, and both are now
+regression tests (`test_contact_extraction.py`).
+
+**Header A — `Ithaca, NY | alex@example.com | (607) 555-0123 | linkedin.com/in/alexchen`**
+
+| Old behaviour | Cause | Now |
+|---|---|---|
+| `phone = "2021 - 2025"`, that line deleted | The phone test skipped any line containing a URL, so the real phone was never seen; the scan ran on down the resume and the next 7+ digit run was a date range | Segment-level scan finds the phone in its own segment; the year-range rule rejects `2021 - 2025` outright; the window stops at `EDUCATION` before reaching it |
+| `location = "Analyst Intern, Example Co"`, that line deleted | `^Town, ST$` was matched against the whole line, which the header failed and a job title passed | `Ithaca, NY` matches as a segment; the closed country list and the no-digits rule exclude `Example Co` |
+
+**Header B — `Alex Chen | alex@example.com | (607) 555-0123`**
+
+| Old behaviour | Cause | Now |
+|---|---|---|
+| `name = "EDUCATION"`, that line deleted | The name was "the first line with no contact field and no digits". The header line had digits, so it was skipped, and the first clean line left was the section heading | The name is the first *unconsumed segment* of that same line — `Alex Chen` — and `EDUCATION` is excluded twice over: it is a heading word and it ends the window |
 
 **Recorded open item** (team's direction, 2026-12-16): `execution-plan.md` describes Unit 5's
 parsing as an LLM call, while `component-methods.md` declares `parse_resume(content, source)`

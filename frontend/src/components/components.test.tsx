@@ -68,6 +68,12 @@ describe('ErrorBanner', () => {
     await userEvent.click(screen.getByRole('button', { name: /dismiss/i }))
     expect(onDismiss).toHaveBeenCalled()
   })
+
+  it('hides Retry when there is nothing to retry', () => {
+    render(<ErrorBanner message="x" onDismiss={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument()
+  })
 })
 
 describe('StepFrame', () => {

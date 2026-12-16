@@ -216,6 +216,34 @@ Renders `state.error`, which is always the uniform message:
 **Nothing partial is ever shown alongside it** (tech-env §3). The banner carries a Retry button
 that re-runs the same `onMutate` call.
 
+**CLARIFIED 2026-12-16 (code review).** "The same `onMutate` call" means *the operation that
+failed*, which the first implementation got wrong: it called `goToStep(step)`, so Retry re-saved
+the wizard position and reported success while the upload, the match run or the generation the
+user was actually waiting on had never been retried. The shell therefore records the last
+operation passed to `onMutate` and Retry re-invokes **that**:
+
+```
+onMutate(operation, options)  ->  lastAttempt = { operation, options }
+retry()                       ->  if (lastAttempt) onMutate(lastAttempt.operation,
+                                                            lastAttempt.options)
+```
+
+Two consequences are load-bearing:
+
+- The mount path (create-or-resume session) registers itself the same way, so a failure before
+  any session exists is retryable too. Before, `goToStep` returned immediately with no
+  `sessionId` and Retry did nothing at all.
+- `options.generating` is replayed with the operation, so a retried generation shows the
+  generating state rather than the plain loading state.
+
+`ErrorBanner.onRetry` is **optional**, and the button is not rendered without it — a Retry that
+cannot retry anything is worse than no button. `WizardShell` nonetheless passes it
+unconditionally, because both paths that can set `state.error` record the attempt *before*
+awaiting, so an error on screen always has something to replay. Gating the prop on the recorded
+attempt would mean reading a ref during render, which React forbids and `eslint`'s
+`react-hooks/refs` rule rejects. The optional prop is therefore a guard for callers, enforced by
+its own component test, not a branch the shell ever takes.
+
 **Amended 2026-12-16 (NFR Design Q2 = A, team addition 1).** The uniform message is the rule for
 `LLM_UNAVAILABLE` (502) — the case US-FOUNDATION-04 is about. Two codes are deliberately
 **exempt**, because each tells the user something specific and actionable that a uniform message

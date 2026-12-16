@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { SessionEndedError, api, messageFor } from '../api/client'
 import type { SessionStateResponse } from '../api/types'
 import { TOTAL_STEPS, currentStep, initialState, isBusy, reducer } from '../state/reducer'
@@ -13,8 +13,20 @@ import styles from './WizardShell.module.css'
 /** sessionStorage holds the session ID and nothing else (V-6). */
 const SID_KEY = 'storywell.sid'
 
+interface Attempt {
+  operation: () => Promise<SessionStateResponse>
+  options: { generating?: boolean }
+}
+
 export function WizardShell() {
   const [state, dispatch] = useReducer(reducer, initialState)
+
+  /**
+   * The operation that failed, so Retry can re-run THAT and not something else.
+   * A ref, not reducer state: it holds a closure, it is never rendered, and
+   * writing it must not itself cause a render.
+   */
+  const lastAttempt = useRef<Attempt | null>(null)
 
   /**
    * The single write path. Putting the lock, the timeout and the error mapping
@@ -26,6 +38,8 @@ export function WizardShell() {
       options: { generating?: boolean } = {},
     ) => {
       if (isBusy(state.status)) return // the client-side lock; the server has its own (NFR-310)
+      // Recorded BEFORE the await, so a failure always has an attempt to replay.
+      lastAttempt.current = { operation, options }
       dispatch({ type: 'request-started', generating: options.generating })
       try {
         dispatch({ type: 'session-loaded', session: await operation() })
@@ -41,29 +55,56 @@ export function WizardShell() {
     [state.status],
   )
 
+  /**
+   * Re-runs the operation that failed, with its original options so a retried
+   * generation still shows the generating state.
+   *
+   * The first implementation called goToStep(step) here: Retry re-saved the
+   * wizard position and reported success while the upload or generation the
+   * user was waiting on had never been retried at all.
+   *
+   * Passed unconditionally. Both paths that can set state.error -- onMutate's
+   * catch and the bootstrap's -- record the attempt before awaiting, so an
+   * error on screen always has something to replay. Gating the prop on
+   * lastAttempt.current would mean reading a ref during render, which React
+   * rightly forbids; the guard lives in ErrorBanner for callers that genuinely
+   * have nothing to retry.
+   */
+  const retry = useCallback(() => {
+    const attempt = lastAttempt.current
+    if (!attempt) return
+    void onMutate(attempt.operation, attempt.options)
+  }, [onMutate])
+
   // On mount: resume the stored session, or create one. The wizard reads state
   // on mount and after each mutation, and AT NO OTHER TIME -- a background poll
   // would refresh last_touched forever and silently delete FR-103.
   useEffect(() => {
     let cancelled = false
-    const start = async () => {
+
+    // Resume or create, returning the loaded session. Written as an operation of
+    // the same shape onMutate takes, so a failure here is retryable like any
+    // other. Before, Retry on a failed mount called goToStep with no sessionId
+    // and returned immediately -- the button did literally nothing.
+    const start = async (): Promise<SessionStateResponse> => {
       const stored = sessionStorage.getItem(SID_KEY)
+      if (stored) {
+        const session = await api.getSession(stored)
+        dispatch({ type: 'session-created', sessionId: stored })
+        return session
+      }
+      const { session_id } = await api.createSession()
+      sessionStorage.setItem(SID_KEY, session_id)
+      dispatch({ type: 'session-created', sessionId: session_id })
+      return api.getSession(session_id)
+    }
+
+    lastAttempt.current = { operation: start, options: {} }
+
+    const run = async () => {
       try {
-        if (stored) {
-          const session = await api.getSession(stored)
-          if (!cancelled) {
-            dispatch({ type: 'session-created', sessionId: stored })
-            dispatch({ type: 'session-loaded', session })
-          }
-          return
-        }
-        const { session_id } = await api.createSession()
-        sessionStorage.setItem(SID_KEY, session_id)
-        const session = await api.getSession(session_id)
-        if (!cancelled) {
-          dispatch({ type: 'session-created', sessionId: session_id })
-          dispatch({ type: 'session-loaded', session })
-        }
+        const session = await start()
+        if (!cancelled) dispatch({ type: 'session-loaded', session })
       } catch (error) {
         if (cancelled) return
         if (error instanceof SessionEndedError) {
@@ -74,7 +115,7 @@ export function WizardShell() {
         dispatch({ type: 'request-failed', message: messageFor(error) })
       }
     }
-    void start()
+    void run()
     return () => {
       cancelled = true
     }
@@ -111,7 +152,7 @@ export function WizardShell() {
       {state.error && (
         <ErrorBanner
           message={state.error}
-          onRetry={() => goToStep(step)}
+          onRetry={retry}
           onDismiss={() => dispatch({ type: 'error-dismissed' })}
         />
       )}

@@ -30,6 +30,35 @@ We also kept the scope realistic for the time we have. Several features are out 
 
 ## 3.1 Running the App
 
+**Prerequisites:** Python 3.12+, Node 20+, and [`uv`](https://docs.astral.sh/uv/).
+
+### Install
+
+```bash
+# Backend — installs the exact versions in uv.lock, including dev tools
+cd backend && uv sync --extra dev
+
+# Frontend
+cd ../frontend && npm install
+```
+
+`uv sync --extra dev` installs from `uv.lock`, so every teammate gets byte-identical versions.
+Do not `uv pip install` the dependencies by hand; that bypasses the lockfile.
+
+### Set the API key
+
+One path, and only one: put the key in **`backend/.env`**.
+
+```bash
+cd backend && cp .env.example .env    # then edit .env and set ANTHROPIC_API_KEY
+```
+
+`backend/.env` is git-ignored. Only `.env.example`, with an empty value, is committed. The key is
+never printed, logged, or returned by the API (NFR-205), and never appears in any document in this
+repository. Each teammate sets their own.
+
+### Run
+
 Two backend commands. The demo command deliberately omits `--reload`, because session state lives
 in memory in a single process: a file save during the demo would restart the server and drop the
 session mid-wizard.
@@ -45,11 +74,12 @@ port 8000.
 Neither backend command may add `--workers`: more than one worker process means requests land on a
 process that has never seen the session, which 404s at random.
 
-Authentication is either `ant auth login`, or `ANTHROPIC_API_KEY` in `backend/.env` (git-ignored;
-only `.env.example` with an empty value is committed).
+### Checks
 
-*The `backend/` and `frontend/` trees are created during Code Generation; the commands above are
-the approved targets from `technical-environment.md` §4.*
+| From | Command |
+|---|---|
+| `backend/` | `uv run pytest` · `uv run ruff check .` · `uv run mypy app` |
+| `frontend/` | `npm test` · `npm run lint` · `npm run typecheck` |
 
 ## 4. AI Development Tools
 

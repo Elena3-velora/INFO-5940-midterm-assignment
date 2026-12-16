@@ -8,7 +8,7 @@ from other machines (NFR-201).
 ```bash
 cd backend
 uv venv --python 3.12
-uv pip install -e ".[dev]"
+uv sync --extra dev         # installs the exact versions in uv.lock
 cp .env.example .env        # then put your key in .env
 ```
 

@@ -239,6 +239,115 @@ describe('error display', () => {
   })
 })
 
+describe('retry', () => {
+  /**
+   * Reported defect: Retry called goToStep(step), which re-saved the wizard
+   * position the server already had. It reported success while the operation
+   * the user was waiting on had never been retried.
+   *
+   * The discriminating assertion is the BODY of the second PUT. The failed
+   * operation was setStep(2); the server never advanced, so state.current_step
+   * is still 1. Old behaviour retried {step: 1}; correct behaviour retries
+   * {step: 2}.
+   */
+  it('re-runs the operation that failed, not the current step', async () => {
+    let failNext = true
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/sessions') {
+        return { ok: true, status: 200, json: async () => ({ session_id: 'abc' }) }
+      }
+      if (init?.method === 'PUT') {
+        if (failNext) {
+          failNext = false
+          return {
+            ok: false,
+            status: 502,
+            json: async () => ({
+              error: { code: 'LLM_UNAVAILABLE', message: 'We could not generate that. Please retry.' },
+            }),
+          }
+        }
+        return { ok: true, status: 200, json: async () => session({ current_step: 2 }) }
+      }
+      return { ok: true, status: 200, json: async () => session({ current_step: 1 }) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await mountPastPrivacy()
+    await waitFor(() => expect(screen.getByText(/Step 1 of 9/)).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }))
+    await screen.findByRole('alert')
+
+    await userEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    await waitFor(() => expect(screen.getByText(/Step 2 of 9/)).toBeInTheDocument())
+
+    const puts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')
+    expect(puts).toHaveLength(2)
+    expect(JSON.parse(String(puts[1][1]?.body))).toEqual({ step: 2 })
+  })
+
+  /**
+   * Before, a failure during bootstrap left Retry inert: goToStep returned
+   * immediately because there was no sessionId yet.
+   */
+  it('retries the bootstrap when the session failed to load', async () => {
+    sessionStorage.setItem('storywell.sid', 'existing')
+    let failNext = true
+    const fetchMock = vi.fn(async () => {
+      if (failNext) {
+        failNext = false
+        return {
+          ok: false,
+          status: 502,
+          json: async () => ({
+            error: { code: 'LLM_UNAVAILABLE', message: 'We could not generate that. Please retry.' },
+          }),
+        }
+      }
+      return { ok: true, status: 200, json: async () => session({ current_step: 3 }) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await mountPastPrivacy()
+    await screen.findByRole('alert')
+    const before = fetchMock.mock.calls.length
+
+    await userEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    await waitFor(() => expect(screen.getByText(/Step 3 of 9/)).toBeInTheDocument())
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(before)
+  })
+
+  it('clears the banner once the retry succeeds', async () => {
+    let failNext = true
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === '/api/sessions') {
+          return { ok: true, status: 200, json: async () => ({ session_id: 'abc' }) }
+        }
+        if (init?.method === 'PUT') {
+          if (failNext) {
+            failNext = false
+            return {
+              ok: false,
+              status: 502,
+              json: async () => ({ error: { code: 'LLM_UNAVAILABLE', message: 'nope' } }),
+            }
+          }
+          return { ok: true, status: 200, json: async () => session({ current_step: 2 }) }
+        }
+        return { ok: true, status: 200, json: async () => session({ current_step: 1 }) }
+      }),
+    )
+    await mountPastPrivacy()
+    await waitFor(() => expect(screen.getByText(/Step 1 of 9/)).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }))
+    await screen.findByRole('alert')
+    await userEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+})
+
 describe('staleness', () => {
   // US-FOUNDATION-02 / P-FE-2
   it('renders one banner per stale flag from server state', async () => {
