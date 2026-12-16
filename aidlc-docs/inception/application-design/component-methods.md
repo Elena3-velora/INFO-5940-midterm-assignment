@@ -428,8 +428,11 @@ async def draft_cover_letter(
 
     CHANGED 2026-12-16 (Foundation FD CQ2): returns the letter BODY only. ContactInfo is never
     put in the prompt (NFR-106), so the sign-off name and the contact block are added by
-    deterministic code in the export renderers (FR-705, FR-804). Caller must have called
-    session.require_fresh("matches", "suggestions") first (Q7).
+    deterministic code in the export renderers (FR-705, FR-804).
+
+    CHANGED 2026-12-16 (Unit 4 Code Generation Step 11): the function runs
+    session.require_fresh("matches", "suggestions") itself (Unit 4 business-rules G3), after
+    G1 and G2; the caller need not call it first (Q7).
     """
 
 # NEW 2026-12-16 (Unit 4 FD). Synchronous; no model call.

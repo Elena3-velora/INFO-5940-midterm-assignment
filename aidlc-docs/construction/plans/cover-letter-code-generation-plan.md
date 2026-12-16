@@ -104,10 +104,10 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] No browser driver: the team clicks through step 8 themselves
 
 ## Step 11 — Documentation and summary
-- [ ] `component-methods.md` and the design-contract test match the built signatures
-- [ ] `construction/cover-letter/code/code-summary.md`: files, tests, defects found, Step 9
+- [x] `component-methods.md` and the design-contract test match the built signatures
+- [x] `construction/cover-letter/code/code-summary.md`: files, tests, defects found, Step 9
       results, walkthrough, differences from the design
-- [ ] `aidlc-state.md`, `audit.md`; all gates plus `npm run build`
+- [x] `aidlc-state.md`, `audit.md`; all gates plus `npm run build`
 
 ---
 

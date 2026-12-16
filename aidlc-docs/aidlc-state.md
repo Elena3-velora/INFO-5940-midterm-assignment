@@ -7,8 +7,9 @@
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
-  **Current stage** (updated 2026-12-16T23:29:48Z): **Unit 4 (Cover Letter)**, build 5 of 6 — Functional Design
-  and Code Generation plan **APPROVED 2026-12-16T23:32:38Z**; **Code Generation Part 2 in progress** (Steps 0–11).
+  **Current stage** (updated 2026-12-16T23:55:54Z): **Unit 4 (Cover Letter)**, build 5 of 6 — Functional Design
+  and Code Generation plan **APPROVED 2026-12-16T23:32:38Z**; **Code Generation Part 2 COMPLETE** (Steps 0–11),
+  **awaiting the team's approval**.
   Units 1, 5, 2 and 3 are complete and approved. Do not start Unit 6.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
@@ -481,6 +482,13 @@ directions. Foundation ships **three** routes.
           `construction/plans/cover-letter-code-generation-plan.md`, 12 steps (0–11): the real
           step 8 screen (Steps 7–8) and a real API check running the letter 3 times on the weak
           sample resume and printing one full letter (Step 9)
+    - [x] Part 2 (generation) — **COMPLETE 2026-12-16T23:55:54Z, awaiting approval**. Steps 0–11, each gated,
+          committed and pushed (2269be0 … Step 11). 1,120 backend + 227 frontend tests pass; ruff,
+          mypy (47 files), tsc, eslint, build clean. Real API: 3 letter runs on the weak resume,
+          4 paragraphs each, 11.3–15.7 s, 0 unknown IDs, run 3 guessed no company; every run had
+          1–3 flags (figurative verbs; skills in an uncited closing). Walkthrough through the Vite
+          proxy: 24 of 24 checks. 9 code-vs-design differences, none behavioural, in
+          `construction/cover-letter/code/code-summary.md` §4.
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
 
 **UNIT 1 (FOUNDATION) IS COMPLETE AND APPROVED 2026-12-16T18:58:12Z**, after a team code review
@@ -498,9 +506,12 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-16T23:29:48Z)**: Units 1, 5, 2 and 3 are complete and approved. Unit 4 Functional
-Design and its Code Generation plan are written and **await the team's approval of both**; do not
-start Part 2 before it.
+**Current resume point (2026-12-16T23:55:54Z)**: Units 1, 5, 2 and 3 are complete and approved. Unit 4 Code
+Generation is complete and **awaits the team's approval** (summary in
+`construction/cover-letter/code/code-summary.md`); the team clicks through step 8 in a browser.
+Do not start Unit 6 before that approval.
+
+*(Previous resume point, 2026-12-16T23:29:48Z: Unit 4 FD and Code Generation plan awaiting approval.)*
 
 *(Previous resume point, 2026-12-16T23:14:44Z: Unit 4 not started.)*
 

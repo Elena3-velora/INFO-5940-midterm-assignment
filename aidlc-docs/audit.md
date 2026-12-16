@@ -2580,3 +2580,15 @@ At the end, report the real test results, the table of three real API runs with 
 **Context**: CONSTRUCTION — Unit 4 Code Generation Part 2 started.
 
 ---
+
+## Unit 4 (Cover Letter) — Code Generation Part 2 complete; approval requested
+**Timestamp**: 2026-12-16T23:55:54Z
+**User Input**: *(same message as the entry above, 2026-12-16T23:32:38Z; no new input)*
+**AI Response**: "Steps 0-11 executed without stopping; gates, commit and push after each step. Backend 1,120 pass (5 opt-in eval deselected), frontend 227 pass; ruff, ruff format, mypy (47 files), tsc, eslint, npm run build clean. Step 9 real API, weak sample resume: run 1 (company+role) 14,776 ms 4 paragraphs 283 words, flags para1 verb_inflation:building, para4 unsupported_term:SQL, para4 unsupported_term:Python; run 2 (company+role) 11,280 ms 4/300, flags para5 verb_inflation:building, para6 unsupported_number:one, para6 verb_inflation:developing; run 3 (nothing typed) 15,742 ms 4/289, flags para9 verb_inflation:writing, para10 verb_inflation:building, no company guessed; 0 unknown source IDs in all runs. Step 10 walkthrough through the Vite proxy: 24 of 24 checks passed. Step 11: design-contract test gained the 5 Unit 4 signatures and an async check; component-methods.md draft_cover_letter docstring corrected (G3 runs inside the function). 9 code-vs-design differences, none behavioural, recorded in code-summary.md §4. Prompt change for figurative verbs and uncited closings left for the team.
+
+**Document-change impact check (standing rule 1)**: requirements.md — NO IMPACT (no FR added, changed or removed in Part 2). stories.md — NO IMPACT. component-methods.md — docstring of draft_cover_letter corrected to match business-rules G3 (dated note); signatures unchanged.
+
+Approval of Unit 4 Code Generation requested; Unit 6 not started."
+**Context**: CONSTRUCTION — Unit 4 Code Generation Part 2 complete, awaiting approval.
+
+---
