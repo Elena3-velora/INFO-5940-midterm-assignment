@@ -1491,3 +1491,97 @@ not contradict it. Story count remains 24.
 message. Next stage on approval: Code Generation for Unit 1.
 
 ---
+
+## CONSTRUCTION — NFR Design APPROVED with corrections; Code Generation Part 1 (plan)
+**Timestamp**: 2026-12-16T17:56:34Z
+**User Input**: "Approve NFR Design with the corrections below. Apply them first, then continue to the Code Generation plan for Unit 1. If any correction conflicts with an approved document, stop and ask us.
+
+1. Use app/store.py, as in technical-environment.md §5, components.md and unit-of-work.md. The new documents say app/sessions/store.py.
+2. The extension compliance table in nfr-design-patterns.md §9 does not match the rule names and scope in requirements.md §8. For example, SECURITY-04 is HTTP security headers and is enforced, SECURITY-06 is IAM, PBT-02 is round-trip, and PBT-09 is framework selection with no CI. Please re-check every row against the rule files, include the enforced rules that are missing, and make sure the Unit 1 code plan includes the security headers.
+3. log_event() still accepts any text in its event field. Limit event to a fixed set of names using an enum or Literal.
+4. Yes, add NFR-310 (concurrency control) to requirements.md.
+
+For the Code Generation plan, list every file to create with its exact path, its tests, and the story or requirement it covers. Order the steps so the backend tests can run as early as possible."
+
+**AI Response**: "All four corrections verified against their sources and applied. **No correction conflicts with any approved document** — each one restores what an approved document already said. Code Generation plan written."
+
+### Correction 1 — module path. VERIFIED, APPLIED.
+
+`app/store.py` confirmed in all three cited documents: `technical-environment.md` §5 directory
+layout, `components.md` §"`app/store.py` — Session Store and Session State", and
+`unit-of-work.md` ("Responsibilities: `app/models/`, `app/store.py`"). I had invented a
+`sessions/` subpackage. **A second invented path was found during the same sweep and also
+fixed**: `app/llm/prompts/_wrap.py` → **`app/llm/prompts/__init__.py`**, which
+`business-logic-model.md` §"`app/llm/prompts/`" (Q11 = A) already settled. Both corrected in both
+NFR Design documents; a grep confirms no stale path remains.
+
+### Correction 2 — extension compliance table. VERIFIED, SECTION REBUILT.
+
+The team is right, and this was the most serious error in the stage. Every rule title checked
+against `.aidlc-rule-details/extensions/security/baseline/security-baseline.md` and
+`.../testing/property-based/property-based-testing.md`, and every scope against
+`requirements.md` §8. **Six errors found, all mine:**
+
+| # | Error | Consequence had it stood |
+|---|---|---|
+| 1 | **SECURITY-04 omitted**, folded into an "N/A" group | A rule the project marks **Enforced** would have had no implementation. Unit 1 ships with **no security headers** |
+| 2 | SECURITY-06 called "secrets management" | It is **Least-Privilege Access Policies** (N/A). Secrets are SECURITY-12 — also missing. Compliance recorded against the wrong rule, right rule absent |
+| 3 | SECURITY-09, 10, 11, 12, 13, 14, 15 omitted | Seven rules unexamined; four (09, 11, 12, 15) are ones this stage bears on |
+| 4 | SECURITY-01 rationale "`127.0.0.1`, no network hop" | §8.1's reason is "no persistence store". Right verdict, wrong reason — the reason is what a reviewer checks |
+| 5 | PBT-02 called "properties stated before code" | That is PBT-01 (**advisory**). PBT-02 is **round-trip**, so the enforced rule went unevaluated |
+| 6 | PBT-09 called "CI integration ... runs with the suite" | PBT-09 is **framework selection**. **This project has no CI** and PBT-08's CI sub-requirement is formally waived (§8.2, C1 = A). The claim was false, not just mislabelled |
+
+§9 rebuilt as 9.1 (all 15 security rules), 9.2 (all PBT rules), 9.3 (resiliency), and **9.4, which
+records these six errors rather than quietly fixing them**. Rule names are now quoted from the
+rule files' own headings and scopes from `requirements.md` §8, so future drift shows as a mismatch
+between adjacent columns instead of hiding inside a plausible sentence.
+
+**Consequence — a new component.** `SecurityHeadersMiddleware` (**C8**, `app/middleware.py`) added
+to `logical-components.md`: CSP `default-src 'self'`, `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, **no HSTS** (N/A per
+§8.1, no TLS locally). Registered ahead of CORS so headers reach error responses including the 500
+path. Stated honestly in the document: the backend serves JSON and the rule scopes headers to
+HTML-serving endpoints, so `nosniff` and `X-Frame-Options` carry real weight here while CSP is
+close to inert — set anyway because §8.1 records the rule as Enforced and the cost is four lines.
+**Step 10 of the code plan implements it, with tests asserting all four headers on 200/404/422/500
+and HSTS absent.**
+
+### Correction 3 — `log_event()`. VERIFIED, APPLIED.
+
+The team is right that the guarantee was incomplete: `event: str` meant
+`log_event(f"parsed resume: {text}")` type-checked, so P8's "a leak is a type error" claim held
+for five parameters out of six. `event` is now `LogEvent(StrEnum)` with 14 members, and **no
+parameter in the signature accepts free text**. P-NFRD-7 asserts this via `inspect.signature`, so
+adding a free-text parameter later breaks a test. A unit needing a new event adds an enum member
+in a one-line diff.
+
+### Correction 4 — NFR-310. APPLIED.
+
+Added to `requirements.md` §6.3 after NFR-309 (initial insertion landed before it; order
+corrected). Covers all four clauses: serialization, 409 `SESSION_BUSY` with the fixed message,
+release on every path, reads never contend, and commit-after-success with no `await` mid-write.
+§14 count **49 → 50**; §15 gained a revision entry explaining what it fixes and why the
+commit-after-success clause does work the lock cannot. **`stories.md` unchanged** — count remains
+24.
+
+### Code Generation Part 1 — plan created
+
+`construction/plans/foundation-code-generation-plan.md`. **47 files**, 13 steps, every file with
+its exact path, its test module, and the story or requirement it covers.
+
+**Ordering is by dependency depth, not architectural layer**, per the team's request for the
+earliest possible test run: `uv run pytest` runs from **Step 2** and every later step adds passing
+tests to a working suite. Steps 2 to 9 need no FastAPI, no server and no network. Step 5 (store)
+and Step 8 (verification — the 34-case number table, 33 example tests, P-NUM-1 to 22, and a test
+per known limitation L-1 to L-9) are the two heaviest pure-logic steps and both land before any
+API code.
+
+**Three decisions raised at the plan gate**: the four layout additions (`app/errors.py`,
+`app/log.py`, `app/middleware.py`, `app/api/deps.py` — none fits inside an existing §5 directory;
+recommended approve and record in §5); Step 12 scope (shell only, bodies belong to their owning
+units); and `tests/eval/` created empty with its marker, pairs deferred to Build and Test.
+
+**Context**: CONSTRUCTION → NFR Design **APPROVED with corrections, corrections applied**. Code
+Generation Part 1 complete, awaiting plan approval before Part 2.
+
+---

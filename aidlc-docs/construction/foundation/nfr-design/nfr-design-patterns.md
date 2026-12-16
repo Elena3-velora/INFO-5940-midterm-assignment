@@ -21,11 +21,11 @@ names that document instead of re-deciding.
 | P2 | **Bounded retry with a deadline check** | NFR-307, NFR-307.1, NFR-308 | `app/llm/client.py` |
 | P3 | **Server-side refusal fallback** | NFR-309, NFR-302 | `app/llm/client.py` |
 | P4 | **Fail closed, uniform message** | NFR-303, NFR-304, NFR-209 | `app/errors.py` + one global handler |
-| P5 | **Per-session mutation lock** | FR-903, P-ID-1, P-ID-2 | `app/sessions/store.py` + a FastAPI dependency |
+| P5 | **Per-session mutation lock** | FR-903, P-ID-1, P-ID-2 | `app/store.py` + a FastAPI dependency |
 | P6 | **Commit-after-success, no `await` mid-write** | FR-903, PR-1 | every service that calls the LLM |
-| P7 | **Untrusted-input envelope** | NFR-206, SECURITY-05 | `app/llm/prompts/_wrap.py` |
-| P8 | **Content-free logging by construction** | NFR-103, SECURITY-03 | `app/logging.py` |
-| P9 | **Lazy expiry with an injected clock** | FR-103, NFR-101 | `app/sessions/store.py` |
+| P7 | **Untrusted-input envelope** | NFR-206, SECURITY-05 | `app/llm/prompts/__init__.py` |
+| P8 | **Content-free logging by construction** | NFR-103, SECURITY-03 | `app/log.py` |
+| P9 | **Lazy expiry with an injected clock** | FR-103, NFR-101 | `app/store.py` |
 | P10 | **In-memory-only I/O** | NFR-102, FR-115 | every parser and exporter |
 
 Patterns P1 to P4 and P7 to P10 were settled by earlier stages and are specified here for the
@@ -286,18 +286,65 @@ New in this stage, on top of the 12 in `nfr-requirements.md` §8.
 
 ## 9. Extension compliance
 
-| Extension | Rule | Status |
+**Rebuilt 2026-12-16 at the team's correction.** The first version of this table invented rule
+names from memory and omitted seven enforced rules. Every row below is checked against
+`requirements.md` §8 (the project's per-rule scope, approved at Requirements Analysis) **and**
+against the rule titles in `.aidlc-rule-details/extensions/`. The errors are listed at the end
+rather than quietly fixed.
+
+### 9.1 Security Baseline (Enabled, scoped per `requirements.md` §8.1)
+
+| Rule | Project scope (§8.1) | This stage's design |
 |---|---|---|
-| **Security Baseline** | SECURITY-01 encryption in transit | **N/A** — `127.0.0.1` only, no network hop (as recorded at Requirements Analysis) |
-| | SECURITY-03 application logging | **Compliant** — P8 |
-| | SECURITY-05 input validation | **Compliant** — P7 + Cross-Unit Constraint 2 |
-| | SECURITY-06 secrets management | **Compliant** — key in git-ignored `backend/.env`, never logged (NFR-205); P8 makes a leak a type error |
-| | SECURITY-08 access control | **Partially enforced**, unchanged from Requirements Analysis (C2 = B): session ID as capability token is a documented accepted risk (NFR-204), mitigated by `127.0.0.1` binding and `secrets.token_urlsafe(16)` IDs. **No new exposure is introduced by this stage** — P5 adds a rejection path, not an access path |
-| | SECURITY-02, 04, 07 | **N/A** — no intermediaries, no data at rest, no third-party processors beyond Anthropic |
-| **Property-Based Testing** | PBT-02 properties stated before code | **Compliant** — §8, seven properties |
-| | PBT-03 invariants identified | **Compliant** — §8; P-NFRD-3 and P-NFRD-4 are the load-bearing ones |
-| | PBT-07 generators for domain types | **Compliant** — request interleavings are generated, not hand-enumerated |
-| | PBT-08 shrinking enabled | **Compliant** — Hypothesis default |
-| | PBT-09 CI integration | **Compliant** — runs with the suite |
-| | PBT-01, 04, 05, 06, 10 | **Advisory** (Partial mode) |
-| **Resiliency Baseline** | — | **Opted out** at Requirements Analysis; rules file never loaded. P2's single retry is one local decision, not a re-adoption (NFR-307.2) |
+| SECURITY-01 Encryption at Rest and in Transit | N/A — no persistence store | **N/A, unchanged.** Nothing in this stage adds persistence |
+| SECURITY-02 Access Logging on Network Intermediaries | N/A — no LB/gateway/CDN | **N/A, unchanged** |
+| SECURITY-03 Application-Level Logging | **Enforced** | **Compliant — P8.** `log_event()` is the only call site; `event` is a closed `Literal`, and no parameter can carry content |
+| SECURITY-04 HTTP Security Headers | **Enforced** (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`; HSTS N/A — no TLS locally) | **NEW IN THIS STAGE — C8 `SecurityHeadersMiddleware`.** This rule was **missing from the first version of this table**. It is an implementation item, not a paper one, and is in the Unit 1 code plan |
+| SECURITY-05 Input Validation on All API Parameters | **Enforced** | **Compliant — P7** + Cross-Unit Constraint 2: size limits validated *before* wrapping, Pydantic schemas on every endpoint |
+| SECURITY-06 Least-Privilege Access Policies | N/A — no cloud IAM | **N/A.** The first version mislabelled this rule "secrets management"; secrets are SECURITY-12 |
+| SECURITY-07 Restrictive Network Configuration | N/A — `127.0.0.1` is the local analogue (NFR-201) | **N/A, unchanged** |
+| SECURITY-08 Application-Level Access Control | **Partially enforced** (C2 = B) | **Unchanged.** P5 adds a *rejection* path (409), not an access path, so the accepted risk in NFR-204 is neither widened nor narrowed |
+| SECURITY-09 Security Hardening and Misconfiguration Prevention | **Enforced** | **Compliant.** Generic error responses (P4, NFR-209); no default credentials; and this stage adds two hardening decisions — single worker is stated as a constraint, and `--reload` is excluded from the demo command |
+| SECURITY-10 Software Supply Chain Security | **Partially enforced** | **Unchanged.** This stage adds **no new dependency** — `asyncio` and `secrets` are stdlib |
+| SECURITY-11 Secure Design Principles | **Partially enforced** | **Compliant, and strengthened.** P6 (commit-after-success) is a secure-design decision: it removes a whole class of inconsistent-read defect structurally rather than by review |
+| SECURITY-12 Authentication and Credential Management | **Partially enforced** | **Compliant.** `ANTHROPIC_API_KEY` in git-ignored `backend/.env`, never logged (NFR-205); P8 makes logging it a type error. No authentication exists to design |
+| SECURITY-13 Software and Data Integrity Verification | **Partially enforced** | **Compliant.** Safe deserialization via Pydantic (NFR-208); NFR-302's schema-validated parsing covers LLM output |
+| SECURITY-14 Alerting and Monitoring | N/A — no production deployment | **N/A, unchanged** |
+| SECURITY-15 Exception Handling and Fail-Safe Defaults | **Enforced** | **Compliant — P4 and P2.** Every external call has explicit handling; every failure path raises rather than returning partial data (NFR-304); the global handler is the fail-safe default. **P5 addition 2** (the lock is always released) is a fail-safe-defaults requirement in its own right |
+
+### 9.2 Property-Based Testing (Enabled, Partial mode: PBT-02, 03, 07, 08, 09)
+
+| Rule | Project scope (§8.2) | This stage's design |
+|---|---|---|
+| PBT-02 **Round-Trip Properties** | **Enforced** — Pydantic model serialization round-trips | **Compliant.** This stage adds no new Pydantic model, so the existing round-trip coverage is unchanged. *(The first version wrongly described PBT-02 as "properties stated before code" — that is PBT-01, which is advisory here)* |
+| PBT-03 **Invariant Properties** | **Enforced** | **Compliant — §8.** P-NFRD-3 and P-NFRD-4 are invariants in exactly PBT-03's sense: "a read never observes a session violating RI-2, RI-4, P-ID-1 or P-ID-2" and "no staleness flag is cleared before its content exists" |
+| PBT-07 **Generator Quality** | **Enforced** — domain generators, not raw primitives | **Compliant.** Request *interleavings* are generated, not hand-enumerated; the generator produces orderings over domain operations rather than random ints |
+| PBT-08 **Shrinking and Reproducibility** | **Enforced, CI sub-requirement waived** (C1 = A) | **Compliant.** Shrinking never disabled; Hypothesis prints the seed. *(The first version claimed "CI integration" — **there is no CI in this project**, and the waiver is documented in §8.2)* |
+| PBT-09 **Framework Selection** | **Enforced** — Hypothesis + pytest | **Compliant.** No new framework introduced. *(The first version described PBT-09 as "CI integration", which is not what the rule is)* |
+| PBT-01, 04, 05, 06, 10 | **Advisory** (Partial mode) | PBT-06 stateful testing would be the natural fit for the P5 lock, and is **explicitly not required** for the MVP per §8.2. P-NFRD-1 and P-NFRD-2 cover the same ground as example tests instead |
+
+### 9.3 Resiliency Baseline
+
+**Disabled.** Declined at Requirements Analysis; the rules file has never been loaded, and the
+skip is logged at every stage. P2's single retry is one local reliability decision inside this
+unit, not a re-adoption of the extension (NFR-307.2).
+
+### 9.4 Errors in the first version of this table, recorded rather than silently fixed
+
+The team caught these. Each is a case of writing a rule name from memory instead of reading
+`requirements.md` §8 — the same failure mode as the Q1 session-ID question in this stage's plan.
+
+| # | Error | Consequence had it stood |
+|---|---|---|
+| 1 | **SECURITY-04 omitted** and folded into an "N/A" group | The worst of the six: a rule the project marks **Enforced** would have had no implementation, and Unit 1 would have shipped with no security headers |
+| 2 | SECURITY-06 called "secrets management" | It is **Least-Privilege Access Policies** (N/A here). Secrets are SECURITY-12, which was also missing — so secrets compliance was recorded against the wrong rule and the right rule was absent |
+| 3 | SECURITY-09, 10, 11, 12, 13, 14, 15 omitted entirely | Seven rules unexamined, four of which this stage actually bears on (09, 11, 12, 15) |
+| 4 | SECURITY-01 rationale given as "`127.0.0.1` only, no network hop" | §8.1's actual rationale is "no persistence store". Right verdict, wrong reason — and the reason is what a reviewer checks |
+| 5 | PBT-02 called "properties stated before code" | That is PBT-01 (advisory). PBT-02 is **round-trip**, so the one enforced rule was not evaluated |
+| 6 | PBT-09 called "CI integration ... runs with the suite" | PBT-09 is **framework selection**. **This project has no CI at all** — PBT-08's CI sub-requirement is formally waived in §8.2. The claim was not merely mislabelled, it was false |
+
+**Why this happened and what prevents it next time**: a compliance table is the one artifact where
+paraphrasing from memory is indistinguishable from checking, because every row looks the same once
+written. The fix is mechanical — the rule name in column 1 is now quoted from the rule file's own
+heading, and the scope in column 2 from `requirements.md` §8, so any future drift is visible as a
+mismatch between the two columns rather than hidden inside a plausible sentence.

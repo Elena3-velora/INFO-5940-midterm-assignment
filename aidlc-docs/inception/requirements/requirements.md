@@ -294,6 +294,7 @@ allowance that "order can change" remains true in principle and may return post-
 | NFR-307 | `LLMClient.structured()` shall retry **at most once** on a transient failure (HTTP 429, HTTP 5xx, connection error) after a 2-second delay. **`refusal`, `max_tokens` and timeouts shall never be retried.** A retry shall be attempted only if enough of the NFR-404 deadline remains. | Foundation NFR Q3 = A, 2026-12-16 |
 | NFR-308 | The `AsyncAnthropic` client shall be constructed with **`max_retries=0`**. The SDK's own default is 2 and it retries timeouts, which would stack multiplicatively with NFR-307. | Foundation NFR Q3 = A, 2026-12-16 |
 | NFR-309 | **A policy refusal shall fall back to another model rather than failing.** Requests shall send `betas=["server-side-fallback-2026-07-01"]` with `fallbacks="default"`, so a `stop_reason: "refusal"` is re-run on a fallback model inside the same call. The fallback shall complete **inside the NFR-404 deadline**. If the fallback also refuses, NFR-303's uniform message applies unchanged. | Foundation NFR Requirements approval, 2026-12-16 |
+| NFR-310 | **Concurrent mutations of one session shall be serialized.** A mutating request for a session already executing one shall be rejected with **409 `SESSION_BUSY`** and the message "Your last request is still running. Please wait a moment and try again." The lock shall be released on every path — success, error, timeout, or cancellation. Read requests shall never contend. All session writes for a flow shall occur **after** its LLM call returns, in a single synchronous block with no `await` between the first write and the last, so an unlocked read never observes a partially updated session. | Foundation NFR Design Q2 = A + team additions, 2026-12-16 |
 
 ### 6.4 Performance and Cost (NFR-4xx)
 
@@ -594,8 +595,9 @@ feature it served is gone.)*
 **Counts**: 9 functional requirement groups (**72 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2), 7 non-functional groups
-(**49 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
-Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803), 2 cross-cutting
+(**50 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
+Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
+Foundation NFR Design), 2 cross-cutting
 product rules (11 clauses), 5 assumptions (2 since resolved).
 
 The non-functional count grew from 7 groups to **8** with the addition of §6.8 (Usability and
@@ -607,6 +609,32 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-16 (fourth change of the day) — Foundation NFR Design (team-approved)
+
+**NFR-310 (concurrency control) added to §6.3** at the team's direction, on the same principle as
+the third change: requirements match what we build.
+
+**What it fixes.** The request lock in `frontend-components.md` is client-side, so a second tab, a
+reload mid-call, or a double-submit bypasses it. Handlers are `async def` and LLM flows `await`
+for up to 120 seconds (NFR-404), so two mutating requests for one session interleave rather than
+merely racing. The invariants at risk are **P-ID-1** (all live IDs unique), **P-ID-2** (no live ID
+is retired — the core PR-1 property) and **FR-903**'s staleness flags, where a lost update means
+**stale content presented as fresh**. That is a truthfulness failure, which is the class of defect
+PR-1 exists to prevent — not a UX glitch.
+
+| Area | Change |
+|---|---|
+| §6.3 NFR-310 (new) | Per-session mutation lock; 409 `SESSION_BUSY`; always released; commit-after-success with no `await` mid-write |
+| §14 | Non-functional count 49 → **50** |
+
+The commit-after-success clause is the team's third addition and does the work the lock cannot:
+the lock makes mutations *serial*, that clause makes each one *atomic* against the event loop.
+Only the second protects readers, because `GET /api/sessions/{id}` is deliberately unlocked.
+
+**No story changed.** US-FOUNDATION-04's "identical error regardless of which step triggered it"
+guarantee concerns `LLM_UNAVAILABLE` (502); `SESSION_BUSY` is a 409 on a different condition, and
+giving it its own message does not weaken that guarantee. Story count remains 24.
 
 ### 2026-12-16 (third change of the day) — Foundation NFR Requirements (team-approved)
 

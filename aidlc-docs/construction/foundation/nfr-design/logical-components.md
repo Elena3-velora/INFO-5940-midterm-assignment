@@ -17,6 +17,9 @@ necessary, and marks clearly which components are new.
   browser  ──HTTP──▶     │  FastAPI app (one worker)   │
                          │                             │
                          │  ┌───────────────────────┐  │
+                         │  │ C8 security headers   │  │  SECURITY-04        (NEW)
+                         │  └───────────────────────┘  │
+                         │  ┌───────────────────────┐  │
                          │  │ C1 error handler      │  │  NFR-209, NFR-303
                          │  └───────────────────────┘  │
                          │  ┌───────────────────────┐  │
@@ -40,7 +43,7 @@ necessary, and marks clearly which components are new.
                          │  └───────────┬───────────┘  │
                          │              │              │
                          │  ┌───────────────────────┐  │
-                         │  │ C7 log_event()        │  │  P8 — no content, by signature
+                         │  │ C7 log_event()        │  │  P8 — closed LogEvent enum
                          │  └───────────────────────┘  │
                          └──────────────┼──────────────┘
                                         ▼
@@ -48,15 +51,17 @@ necessary, and marks clearly which components are new.
 ```
 
 **Text alternative.** A browser makes HTTP requests to a single-worker FastAPI app. Inside it,
-seven logical components form a chain. C1 (error handler) wraps everything and converts any
+eight logical components form a chain. C8 (security headers middleware) is outermost and sets
+SECURITY-04's headers on every response, including error responses. C1 (error handler) wraps the
+rest and converts any
 `StorywellError` to the uniform envelope. C2 (session dependency) resolves the session ID and
 acquires the per-session mutation lock before any handler body runs. C3 (`SessionStore`) holds
 session state and the locks, and sweeps expired sessions. C4 (per-unit services) contain the
 business logic and perform all session writes in one synchronous commit after their LLM call
 returns. C5 (verification) runs deterministic source checks. C6 (`LLMClient`) is the only module
 importing `anthropic` and owns the timeout, the single retry, and the refusal fallback. C7
-(`log_event`) is the only logging call site and accepts no content fields. The only external
-network call is from C6 to the Anthropic API.
+(`log_event`) is the only logging call site: its `event` parameter is a closed enum and no
+parameter accepts free text. The only external network call is from C6 to the Anthropic API.
 
 ---
 
@@ -66,15 +71,35 @@ network call is from C6 to the Anthropic API.
 |---|---|---|---|---|
 | C1 | Global error handler | `app/errors.py` + `main.py` handler | Fixed by Functional Design §6 | NFR-209, NFR-303, P4 |
 | C2 | Session dependency | `app/api/deps.py` | **NEW — this stage** | P5 |
-| C3 | `SessionStore` | `app/sessions/store.py` | Extended — this stage | P9, P5 lock ownership, FR-103, NFR-101 |
+| C3 | `SessionStore` | `app/store.py` | Extended — this stage | P9, P5 lock ownership, FR-103, NFR-101 |
 | C4 | Unit services | `app/services/*.py` | Fixed by `services.md` | P6 |
 | C5 | Verification | `app/verification/*.py` | Fixed by `business-rules.md` | PR-1 |
 | C6 | `LLMClient` | `app/llm/client.py` | Extended — this stage | NFR-301/302/303/306/307/308/309, NFR-404/405/406, P1–P3 |
-| C7 | `log_event()` | `app/logging.py` | **NEW — this stage** | NFR-103, SECURITY-03, P8 |
+| C7 | `log_event()` | `app/log.py` | **NEW — this stage** | NFR-103, SECURITY-03, P8 |
+| C8 | `SecurityHeadersMiddleware` | `app/middleware.py` | **NEW — this stage** | **SECURITY-04** |
 
-Only **C2 and C7 are new components**. C3 and C6 gain responsibilities; everything else is
+**C2, C7 and C8 are the new components.** C3 and C6 gain responsibilities; everything else is
 unchanged. That is the intended outcome of consolidating the NFR stages: the NFRs are satisfied by
-two small additions and three stated rules, not by a second architecture layered over the first.
+three small additions and three stated rules, not by a second architecture layered over the first.
+
+**C8 was missing from the first version of this document**, because the extension compliance table
+it was derived from had wrongly filed SECURITY-04 as N/A. The team caught it. SECURITY-04 is
+**Enforced** in `requirements.md` §8.1, so the headers are an implementation item in Unit 1.
+
+### Module paths — corrected 2026-12-16
+
+The first version invented `app/sessions/store.py` and `app/llm/prompts/_wrap.py`. Both were
+wrong, and both were already settled:
+
+| Wrong | Correct | Settled by |
+|---|---|---|
+| `app/sessions/store.py` | **`app/store.py`** | `technical-environment.md` §5, `components.md` §`app/store.py`, `unit-of-work.md` |
+| `app/llm/prompts/_wrap.py` | **`app/llm/prompts/__init__.py`** | `business-logic-model.md` §"`app/llm/prompts/`" (Q11 = A) |
+
+`app/log.py` is named `log.py`, not `logging.py`, so no module inside `app/` can shadow the stdlib
+`logging` import it wraps. `app/errors.py`, `app/middleware.py` and `app/api/deps.py` are
+**additions to `technical-environment.md` §5's layout** — flagged as such in the code plan rather
+than assumed.
 
 ---
 
@@ -143,9 +168,29 @@ exceeds 120 seconds") is otherwise a two-minute test.
 
 ### C7 — `log_event()` (NEW)
 
+**Corrected 2026-12-16 at the team's direction.** The first version typed `event` as a bare
+`str`, which left the whole guarantee open: `log_event(f"parsed resume: {text}")` would have type-
+checked. `event` is now a **closed vocabulary**.
+
 ```python
+class LogEvent(StrEnum):
+    session_created    = "session_created"
+    session_expired    = "session_expired"
+    session_busy       = "session_busy"
+    resume_parsed      = "resume_parsed"
+    jd_received        = "jd_received"
+    llm_call_started   = "llm_call_started"
+    llm_call_succeeded = "llm_call_succeeded"
+    llm_call_retried   = "llm_call_retried"
+    llm_call_failed    = "llm_call_failed"
+    llm_refusal_fallback = "llm_refusal_fallback"
+    verification_run   = "verification_run"
+    suggestion_flagged = "suggestion_flagged"
+    export_built       = "export_built"
+    export_blocked     = "export_blocked"
+
 def log_event(
-    event: str, *,
+    event: LogEvent, *,                     # closed set — not an arbitrary string
     session_id: str | None = None,
     item_id: str | None = None,
     count: int | None = None,
@@ -154,8 +199,35 @@ def log_event(
 ) -> None: ...
 ```
 
-No `**kwargs`, no `str` field that could carry content. Passing resume text is a **type error**,
-not a review miss (P8). `print()` is prohibited project-wide (`technical-environment.md` §7).
+No `**kwargs`, no free-text parameter anywhere in the signature. Passing resume text is now a
+**type error on every argument**, including the first — which is what the team's correction
+closed. `print()` is prohibited project-wide (`technical-environment.md` §7).
+
+A unit needing an event not in the enum **adds a member**, in a one-line reviewable diff. That is
+the point: the vocabulary is visible in one place, so "what does this app log?" is answered by
+reading fourteen lines rather than grepping the codebase.
+
+### C8 — `SecurityHeadersMiddleware` (NEW)
+
+SECURITY-04 is **Enforced** per `requirements.md` §8.1. A single ASGI middleware sets the headers
+on every response:
+
+| Header | Value | Note |
+|---|---|---|
+| `Content-Security-Policy` | `default-src 'self'` | The rule's stated minimum. No `unsafe-inline` or `unsafe-eval`, so no justification is owed |
+| `X-Content-Type-Options` | `nosniff` | **The one with real effect on a JSON API** — it stops a browser from re-interpreting an API response as HTML |
+| `X-Frame-Options` | `DENY` | Nothing in this product is framed |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | |
+| `Strict-Transport-Security` | **omitted** | HSTS sub-bullet is N/A per §8.1 — the local server has no TLS, and sending HSTS over plain HTTP is both ignored and wrong |
+
+**Stated honestly**: the backend serves JSON, not HTML, and the rule's own text scopes the headers
+to "HTML-serving endpoints". `X-Content-Type-Options` and `X-Frame-Options` carry real weight
+here; CSP on a JSON response is close to inert. They are set anyway because §8.1 records the rule
+as Enforced and because the frontend is served from the same origin in the Vite proxy setup — the
+cost is four lines, so the judgement call is not worth making differently.
+
+**Integration**: registered in `main.py` ahead of the CORS middleware, so headers are present on
+error responses too — including the 500 path, which is exactly where a missing `nosniff` matters.
 
 ---
 
@@ -172,7 +244,7 @@ infrastructure components to be considered rather than assumed absent:
 | Load balancer / gateway | **None.** `127.0.0.1`, single worker |
 | Database | **None.** In-memory store by design (FR-103, NFR-101) — the privacy story depends on there being no persistence |
 | Object storage | **None.** `BytesIO` only (NFR-102, P10) |
-| Secret manager | **None.** `backend/.env`, git-ignored, local-only (NFR-205) |
+| Secret manager | **None.** `backend/.env`, git-ignored, local-only (NFR-205, SECURITY-12) |
 | Scheduler / cron | **None.** P9's lazy sweep exists so none is needed |
 
 The product's runtime topology is **one process and one external API call**. Every NFR in this
@@ -197,6 +269,8 @@ binds them.
 - [ ] No `print()`; diagnostics via `log_event()` only (**P8**)
 - [ ] No file paths and no temp files — `BytesIO` only (**P10**, Constraint 3)
 - [ ] New error codes added by subclassing `StorywellError` with a `SCREAMING_SNAKE` code (**P4**)
+- [ ] New log events added as `LogEvent` enum members — never as a free-text string (**P8**,
+      C7)
 
 ---
 
