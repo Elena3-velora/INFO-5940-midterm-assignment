@@ -8,9 +8,9 @@ order, the decisions and the confirm re-check -- is plain code.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Final
+from typing import Final, Literal
 
-from app.errors import StaleResultError
+from app.errors import InvalidInputError, StaleResultError
 from app.llm.client import SupportsStructured
 from app.llm.prompts.suggestions import SUGGEST_SYSTEM, suggest_prompt
 from app.log import LogEvent, log_event
@@ -32,6 +32,14 @@ SUGGESTION_PREFIX: Final = "sug"
 MAX_PROPOSED_CHARS: Final = MAX_EDIT_CHARS  # S2: the same 1,000 a user edit may have
 
 _NO_MATCHES = "Please check your requirements first."
+# business-rules.md section 2: shown to the user as written (NFR-804).
+MSG_GONE = "That suggestion no longer exists. Please reload."
+MSG_EDIT_FIRST = "Please edit this suggestion before accepting it."
+MSG_EDIT_EMPTY = "Please type your version of this line."
+MSG_EDIT_LONG = "Please keep this line under 1,000 characters."
+MSG_FLAGGED_UNCHANGED = "Please change the flagged part, or reject this suggestion."
+
+Decision = Literal["accept", "reject", "edit"]
 
 
 def same_text(a: str, b: str) -> bool:
@@ -187,8 +195,53 @@ async def generate_suggestions(llm: SupportsStructured, session: SessionState) -
     return SuggestionBatch(suggestions=suggestions, withheld_count=withheld)
 
 
+def _find(session: SessionState, suggestion_id: str) -> int:
+    """E2 then E1: suggestions must be current, and the ID must name one."""
+    session.require_fresh("suggestions")
+    for index, suggestion in enumerate(session.suggestions):
+        if suggestion.id == suggestion_id:
+            return index
+    raise InvalidInputError(MSG_GONE)
+
+
+def _edited(current: Suggestion, text: str | None) -> Suggestion:
+    """E3 and E4. The user's words are confirmed by authorship (FR-441)."""
+    typed = (text or "").strip()
+    if not typed:
+        raise InvalidInputError(MSG_EDIT_EMPTY)
+    if len(typed) > MAX_EDIT_CHARS:
+        raise InvalidInputError(MSG_EDIT_LONG)
+    if current.flags and same_text(typed, current.proposed_text):
+        raise InvalidInputError(MSG_FLAGGED_UNCHANGED)
+    # D-8: the edit replaces the proposal; the model's text is not kept.
+    return current.model_copy(update={"proposed_text": typed, "flags": [], "status": "edited"})
+
+
+def decide_suggestion(
+    session: SessionState, suggestion_id: str, decision: Decision, edited_text: str | None
+) -> Suggestion:
+    """FR-431, FR-440, FR-441. Any decision may follow any other (decision 8)."""
+    index = _find(session, suggestion_id)
+    current = session.suggestions[index]
+    if decision == "accept":
+        if current.flags:  # A1 / FR-431
+            raise InvalidInputError(MSG_EDIT_FIRST)
+        updated = current.model_copy(update={"status": "accepted"})
+    elif decision == "reject":  # R1
+        updated = current.model_copy(update={"status": "rejected"})
+    else:
+        updated = _edited(current, edited_text)
+
+    if updated != current:  # D-7: a decision that changes nothing marks nothing
+        session.suggestions[index] = updated
+        session.mark_dependents_stale(changed="suggestion_decision")  # FR-903.1
+    log_event(LogEvent.suggestion_decided, session_id=session.session_id, item_id=suggestion_id)
+    return updated
+
+
 __all__ = [
     "SUGGESTION_PREFIX",
+    "decide_suggestion",
     "apply_suggestion_checks",
     "build_known",
     "generate_suggestions",

@@ -50,8 +50,8 @@ gates (`vitest`, `tsc`, `eslint`) green, then a commit and push. Tests assert th
 *Covers*: FR-401, FR-410–413, FR-420–424, FR-430, FR-440 (regenerate), US-SUGGEST-01/02/03
 
 ## Step 4 — `decide_suggestion()`
-- [ ] Rules E1–E4, A1, R1; `same_text`; mark the cover letter stale only on a real change (D-7)
-- [ ] Required test 7; properties P-SG-7, 8, 11
+- [x] Rules E1–E4, A1, R1; `same_text`; mark the cover letter stale only on a real change (D-7)
+- [x] Required test 7; properties P-SG-7, 8, 11
 *Covers*: FR-431, FR-440, FR-441, US-SUGGEST-03/04
 
 ## Step 5 — `confirm_flagged_suggestion_fact()` (synchronous, no LLM)
