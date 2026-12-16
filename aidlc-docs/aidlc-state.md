@@ -212,9 +212,10 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
       properties; 9-item inherited-constraints checklist binding Units 2 to 6)
 - [ ] Infrastructure Design — **SKIP** (no cloud/infra; local-only per
       technical-environment.md)
-- [ ] Code Generation — **Part 1 (plan) COMPLETE 2026-12-16T17:56:34Z**, awaiting plan approval;
-      Part 2 (generation) not started. Plan: 47 files, 13 steps, ordered by dependency depth so
-      `uv run pytest` runs from Step 2
+- [x] Code Generation — **COMPLETE 2026-12-16T18:32:14Z**. Plan approved with 7 team additions;
+      all 13 steps executed; **422 tests pass (370 backend + 52 frontend), 0 failures**; ruff,
+      mypy and tsc clean; coverage 98% overall against an 80% floor. All 121 plan checkboxes
+      marked.
 
 #### Units 2 to 6 — Functional Design and Code Generation only
 *(NFR Requirements and NFR Design: **SKIPPED per the 2026-12-16 amendment** — these units read
@@ -229,6 +230,12 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation
 - [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
+
+**UNIT 1 (FOUNDATION) IS COMPLETE.** The contracts five other units build against are frozen:
+`SessionState`/`SessionStore`, the Pydantic model set, `LLMClient.structured()`/`FakeLLMClient`,
+`wrap_untrusted()`, `verification/`, `services/shared.py`, the `StorywellError` hierarchy and the
+error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
+`nfr-design/logical-components.md` §4 binds every remaining unit.
 
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
