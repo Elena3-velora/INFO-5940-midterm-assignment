@@ -87,9 +87,14 @@ Execution steps for this stage, to be marked [x] as completed:
 - [x] A. Analyze unit context (Step 1 above)
 - [x] B. Generate context-appropriate questions across all mandated categories (Step 3 below)
 - [x] C. Store this plan with embedded `[Answer]:` tags
-- [ ] D. Collect answers from the team and validate for vagueness or contradiction
+- [x] D. Collect answers from the team and validate for vagueness or contradiction —
+      **COMPLETE 2026-12-16**. 11 answers recorded; no answer was vague; no two answers
+      contradict each other. Three answers contradict the **plan's own option text** and are
+      treated as corrections to it (Q4, Q5, Q12). Two matters require the team before the
+      design can be written — see Step 4.
 - [ ] E. Create `foundation-functional-design-clarification-questions.md` if any ambiguity is
-      detected; do not proceed until resolved
+      detected; do not proceed until resolved — **CREATED 2026-12-16, AWAITING ANSWERS**
+      (2 blocking questions + 1 Standing-Rule-1 approval)
 - [ ] F. Generate `aidlc-docs/construction/foundation/functional-design/domain-entities.md` —
       every Pydantic model with fields, types, ID schemes, and relationships
 - [ ] G. Generate `aidlc-docs/construction/foundation/functional-design/business-logic-model.md`
@@ -115,14 +120,19 @@ Execution steps for this stage, to be marked [x] as completed:
 
 ## Step 3: Questions
 
-**10 live questions** (Q1 and Q4 to Q12; Q2 and Q3 withdrawn 2026-12-16 — see below). Each is
-a design decision that the five later units will build against, so each needs an answer before
-the design artifacts can be written. A **Recommendation** line is given for each so the team can
-move quickly — if you agree with all of them, answering "all recommended" is sufficient and I
-will record each letter individually.
+**ANSWERED 2026-12-16.** The team answered Q1 and Q4 to Q12, **reinstated and answered Q2**,
+and confirmed Q3's withdrawal. Every answer is recorded below its question with the team's
+verbatim reason, per their instruction ("Please record each one with its reason under its
+[Answer] tag").
 
-Questions 1, 6 and 9 are the ones that would be most expensive to get wrong, because they change
-the frozen interfaces every later unit builds and tests against.
+Nine answers accept the recommendation with additions or corrections; **Q5 was answered D**
+(a new option), and **Q2 reverses the plan's own withdrawal**. Three answers correct the plan
+itself rather than merely choosing from it — Q4 (tier map), Q5 (substring matching) and Q12
+(502, not 503) — and are treated as authoritative over the option text they correct.
+
+Questions 1, 6 and 9 were flagged as the most expensive to get wrong, because they change the
+frozen interfaces every later unit builds and tests against. All three were answered with
+additions, which are recorded as binding.
 
 ---
 
@@ -154,26 +164,69 @@ point option B would silently repoint existing `evidence_ids` and `source_ids` a
 text — a truthfulness failure (PR-1), not merely a bug. Option A makes that situation fail
 loudly via FR-423 instead.
 
-[Answer]:
+[Answer]: **A** — IDs are immutable and never reused.
 
-## ~~Question 2~~ and ~~Question 3~~ — **WITHDRAWN 2026-12-16 (no longer applicable)**
+**Team's reason (2026-12-16)**: "Retired IDs must never point to different text. Otherwise
+source tracing breaks."
 
-Both questions concerned bullet reordering, which was **cut from the MVP on 2026-12-16**
-(FR-501 to FR-505; see `requirements.md` §15). They need no answer.
+Recorded consequences: edit keeps the ID; merge retires both input IDs and mints one new ID;
+split retires the original and mints one new ID per fragment; delete retires the ID
+permanently. `SessionState` keeps a session-scoped retired-ID set so a stale `evidence_id` or
+`source_id` fails FR-423 loudly instead of resolving to different text (PR-1).
 
-- **Question 2** asked how the entry/bullet hierarchy should be represented on `ResumeItem` so
-  `verify_reorder(proposed_order, existing_ids)` could check "that entry's existing bullet IDs".
-  `verify_reorder()` no longer exists, and it was the only consumer of that hierarchy, so
-  `ResumeItem` keeps exactly the three fields specified in `technical-environment.md` §5
-  (`id`, `section`, `text`) with **no `entry_id` field and no `ResumeEntry` type**.
-  **The requirements-impact prompt raised against this question is therefore withdrawn** —
-  `requirements.md` §7.3 continues to record `ResumeItem` as unchanged, correctly, and needs no
-  edit on this account.
-- **Question 3** asked which status literal `ReorderSuggestion` should use. `ReorderSuggestion`
-  is withdrawn (`requirements.md` §7.2), so there is no model to give a status set.
+## Question 2 — withdrawn 2026-12-16, then **REINSTATED the same day** by the team's answer
 
-Question numbering is **retained** so the Recommendation mapping and any answers already drafted
-against Q4 to Q12 stay aligned. **10 questions now require answers: Q1 and Q4 to Q12.**
+Question 2 asked how the entry/bullet hierarchy should be represented on `ResumeItem` so
+`verify_reorder(proposed_order, existing_ids)` could check "that entry's existing bullet IDs".
+It was withdrawn when FR-501 to FR-505 were cut, on the stated ground that `verify_reorder()`
+was the hierarchy's only consumer.
+
+**That ground was wrong.** The team identified a second, independent consumer the withdrawal
+had missed: **FR-803's export template**, which prints each experience or project heading
+(company, title, dates) with its own bullets underneath. Grouping is still required, for a
+reason that has nothing to do with reordering.
+
+[Answer]: **Reinstated — add the hierarchy.** `ResumeItem` gains an entry identifier plus a
+field distinguishing an entry's heading from its bullets.
+
+**Team's reason (2026-12-16)**: "We understand Q2 is withdrawn, but we still need the entry
+grouping for export. FR-803 prints each experience or project heading (company, title, dates)
+with its own bullets underneath. Please add entry_id, plus a field that separates an entry's
+heading from its bullets. We approve the requirements.md §7 and §15 updates."
+
+Recorded consequences:
+
+1. `ResumeItem` is **no longer** the three-field model of `technical-environment.md` §5. The
+   design adds `entry_id: str | None` and `kind: Literal["heading", "bullet"]` (exact field
+   names fixed in `domain-entities.md`).
+2. **`requirements.md` §7.3 is now wrong** — it records `ResumeItem` as "used as specified in
+   `technical-environment.md` Section 5". It moves to a new §7 subsection for changed models,
+   with a §15 revision entry. The team has approved both edits.
+3. `aidlc-state.md` "Data Model Changes Agreed During Requirements Analysis" gains a third
+   entry.
+4. **The withdrawal of the earlier requirements-impact prompt is itself withdrawn.** That
+   prompt was correct; withdrawing it rested on `verify_reorder()` being the only consumer.
+
+Two consequences are **design decisions, not team answers** — recorded here and carried into
+`domain-entities.md` and `business-rules.md`:
+
+- **Headings are never rewritten.** `generate_suggestions()` considers only items with
+  `kind="bullet"`. A proposed rewrite of a company name, job title, or date would be a
+  truthfulness hazard with no upside (FR-401 concerns bullet text), and FR-803 prints headings
+  verbatim.
+- **A merge across two entries is rejected** (`InvalidInputError` → 422). Under Question 1 a
+  merge mints one new ID, and that item must belong to exactly one entry; merging bullets from
+  two different entries has no well-defined `entry_id`. Within one entry, merge and split are
+  unaffected.
+
+## ~~Question 3~~ — **WITHDRAWN 2026-12-16 (no longer applicable)**
+
+Question 3 asked which status literal `ReorderSuggestion` should use. `ReorderSuggestion` is
+withdrawn (`requirements.md` §7.2), so there is no model to give a status set. The team
+confirmed: *"Q3: Withdrawn, agreed."*
+
+Question numbering is **retained** throughout so earlier cross-references stay aligned.
+**11 questions were answered on 2026-12-16: Q1, Q2 (reinstated), and Q4 to Q12.**
 
 ---
 
@@ -200,7 +253,26 @@ C) Other (please describe after [Answer]: tag below)
 forcing the user to edit a suggestion that was never a truthfulness problem. Tier comparison
 is the rule FR-422 actually describes ("greater seniority than any source verb").
 
-[Answer]:
+[Answer]: **A**, with four binding modifications from the team.
+
+**Team's reason (2026-12-16)**: "A, but keep the verb levels already in
+technical-environment.md §9, where 'managed' is level 3. If a source has no listed verb, treat
+it as level 1, so 'took part in' to 'led' is still flagged. Cover common forms such as lead,
+leads, leading and led."
+
+Recorded consequences:
+
+1. **`technical-environment.md` §9's `VERB_LEVEL` is authoritative**, not the tiering sketched
+   in option A above: level 1 = assisted, participated, contributed, supported, helped;
+   level 2 = built, developed, created, implemented, designed; level 3 = led, **managed**,
+   owned, directed, spearheaded. Option A's text placed `managed` at tier 2 — **§9 wins**.
+2. **Source floor of 1**: the comparison is against `max(source_level, 1)`, so a source
+   containing no listed verb ("took part in a capstone project") still flags a level-2 or
+   level-3 proposal verb. This matches §9's reference implementation exactly.
+3. **Inflected forms map to the same level** — lead / leads / leading / led, manage / manages /
+   managing / managed, and so on for every listed lemma. §9's map lists only one form per verb;
+   the design expands it.
+4. **Verbs absent from the map stay untiered (level 0) and never raise the flag.**
 
 ## Question 5
 FR-421 flags "numbers in the proposed text that appear in no source"
@@ -228,7 +300,29 @@ the source does not support is exactly the failure mode the truthfulness rule ex
 If the team prefers to keep the first implementation minimal, A is a safe fallback and the
 precision rule can be added later without an interface change.
 
-[Answer]:
+[Answer]: **D** — compare **complete numeric tokens by value and unit**.
+
+**Team's reason (2026-12-16)**: "D. Compare complete numeric tokens and keep their units. 1,200
+equals 1200, and 40% equals '40 percent', but 40% must not be supported by '40 users', and 5
+must not be supported by 15%. Treat 'three' and 3 as equal for one to ten. Option C strips the
+% sign, which would let an invented percentage pass. Its precision rule is not needed, because
+40.5 already differs from 40. Add a test for each case."
+
+Recorded consequences:
+
+1. A numeric token is normalized to a **(value, unit)** pair, unit being `percent`
+   (`%`, "percent", "percentage"), `currency` (`$`, "dollar", "dollars", "USD"), or `bare`.
+2. A proposed token is supported only if some source token has **both the same value and the
+   same unit**. So `40%` is supported by "40 percent" but **not** by "40 users"; `1,200`
+   is supported by `1200`; a bare number is not supported by a currency amount.
+3. **Whole-token matching, never substring**: `5` is not supported by `15%`. This is a
+   deliberate departure from §9's reference `find_unsupported_numbers`, whose
+   `n not in source_text` test would wrongly accept it — see "Departures from
+   `technical-environment.md` §9" below.
+4. **Word numbers one to ten are equal to their digits**, in both directions.
+5. **No no-new-precision rule** (option C's addition is dropped): exact value comparison
+   already flags `40.5` against a source of `40`.
+6. **One test per case named above** is required, per the team's instruction.
 
 ---
 
@@ -259,7 +353,26 @@ lists the cover letter as dependent without qualifying by which input changed. O
 the existence check in one place (`mark_dependents_stale`) rather than splitting the rule
 across two methods as in option B.
 
-[Answer]:
+[Answer]: **A**, plus a fourth and fifth `changed` value.
+
+**Team's reason (2026-12-16)**: "A, with an addition. Changing a suggestion decision or adding
+a confirmed fact after the cover letter exists marks only cover_letter stale, so the letter
+never contains text the user has since rejected. We approve updating FR-903 and
+US-FOUNDATION-02."
+
+Recorded consequences:
+
+1. `mark_dependents_stale(changed=...)` widens from
+   `Literal["resume", "requirements"]` to
+   `Literal["resume", "requirements", "suggestion_decision", "confirmed_fact"]`.
+2. `"resume"` and `"requirements"` set all three flags (option A); `"suggestion_decision"` and
+   `"confirmed_fact"` set **only** `cover_letter`.
+3. Option A's existence test holds throughout: a flag is set only if that result has actually
+   been generated in this session, so a user who never generated a cover letter is never
+   blocked from export by one.
+4. `decide_suggestion()` (Unit 3) and `create_confirmed_fact()` (Unit 1) become callers of
+   `mark_dependents_stale`. This is new for both.
+5. **FR-903 and US-FOUNDATION-02 are extended** — approved by the team in this answer.
 
 ## Question 7
 `clear_stale(flag)` is called by each slice's own regeneration function once it produces a
@@ -285,7 +398,15 @@ invariant, and FR-903 explicitly contemplates the user jumping backwards. Option
 correct but double-marks: the flags were already set by `mark_dependents_stale`, so cascading
 again on clear is redundant and makes the state machine harder to property-test.
 
-[Answer]:
+[Answer]: **A**, extended to the cover letter.
+
+**Team's reason (2026-12-16)**: "A. Also block cover letter generation while suggestions are
+stale."
+
+Recorded consequences: `SessionState` exposes one guard used by both slices. Regenerating
+suggestions while `matches` is stale raises `StaleResultError` (→ 409), and generating or
+regenerating the cover letter while `suggestions` **or** `matches` is stale raises the same
+error. `clear_stale()` stays a plain setter.
 
 ---
 
@@ -311,7 +432,17 @@ handful of lapsed sessions is not a real concern, and option A removes a backgro
 the test surface. An injected clock also makes the 2-hour rule property-testable without
 waiting or patching time globally.
 
-[Answer]:
+[Answer]: **A**, with the refresh rule and a frontend prohibition.
+
+**Team's reason (2026-12-16)**: "A. Every successful get() refreshes the timer. The frontend
+must not poll."
+
+Recorded consequences: `SessionStore.get()` checks the injected clock against
+`last_touched`, raises `SessionNotFound` if the 2-hour window (FR-103) has lapsed, and
+otherwise **sets `last_touched = now`** before returning. No background task. The wizard calls
+`GET /api/sessions/{sid}` on mount and after each mutation only — **a polling timer is
+prohibited**, and `frontend-components.md` will state this as a rule, not a preference, since a
+poll would silently defeat FR-103 by keeping every session alive forever.
 
 ---
 
@@ -346,7 +477,30 @@ and one response model; note it is an **addition to the API contract** beyond
 `technical-environment.md`'s sketch, which §5 explicitly permits ("Application Design may
 refine").
 
-[Answer]:
+[Answer]: **A**, with four additions.
+
+**Team's reason (2026-12-16)**: "A, with additions. Store only the session ID in sessionStorage
+so a page reload restores the wizard. If the session has expired, show 'Your session ended' and
+a 'Start over' button. Lock edits and navigation while a generation request is running, with a
+timeout so the user is never stuck. When suggestions are regenerated, all decisions reset to
+pending."
+
+Recorded consequences:
+
+1. `GET /api/sessions/{sid}` is added to the Foundation API contract, returning the whole
+   session state plus the three stale flags as one response model.
+2. **`sessionStorage` holds the session ID and nothing else.** No resume text, JD text, facts,
+   suggestions, or contact details are ever written to browser storage — this keeps NFR-101
+   ("in memory only") and NFR-105 (no saved history) intact, since `sessionStorage` is
+   per-tab and cleared when the tab closes. The ID is the capability token already accepted as
+   a documented risk under NFR-204.
+3. **Expired-session UX is specified**: a 404 from any call renders "Your session ended" plus a
+   "Start over" button that clears `sessionStorage` and POSTs a new session.
+4. **A generation request locks edits and navigation**, with a client-side timeout that
+   releases the lock and shows the uniform NFR-303 retry message so the user is never stuck.
+5. **Regenerating suggestions resets every decision to `pending`**, which FR-412 already
+   handles on export (pending lines export with their original text) and FR-808 surfaces as a
+   non-blocking notice.
 
 ## Question 10
 `FakeLLMClient` is used by every unit's tests (NFR-501) and is a frozen interface — all three
@@ -372,7 +526,18 @@ assert the right *kind* of call happened. Option C can be offered alongside A la
 escape hatch for the two-call flows (Unit 2's extract-then-match) without changing A's
 signature.
 
-[Answer]:
+[Answer]: **A**, with error registration and a fail-loud default.
+
+**Team's reason (2026-12-16)**: "A, with an addition. Tests must also be able to register an
+LLMError, so every unit can test the failure path. Raise a clear error if nothing is
+registered."
+
+Recorded consequences: `FakeLLMClient.register(schema, obj_or_error)` accepts either a Pydantic
+instance or an `LLMError` instance (or subclass); a registered error is **raised** by
+`structured()` instead of returned, so every unit can exercise the US-FOUNDATION-04 failure
+path without monkeypatching. Calling `structured()` with no registration for the requested
+schema raises a clear, test-readable error naming the schema — never a silent `None`, which
+would make a broken test look green.
 
 ## Question 11
 `technical-environment.md` §5 places prompts in `app/llm/prompts/`, and NFR-301 keeps all
@@ -400,7 +565,15 @@ rather than scattered through `services/`, and option A satisfies the no-shared-
 splitting the package per slice. Note that whichever option is chosen, the XML-wrapping helper
 must stay Foundation-owned so the rule is enforced in one place.
 
-[Answer]:
+[Answer]: **A** — `app/llm/prompts/` is a Foundation-owned package, one module per slice.
+
+**Team's reason (2026-12-16)**: "A. The XML-wrapping helper stays in Foundation."
+
+Recorded consequences: Foundation creates the package and one empty module per slice; each
+slice owner edits only their own module, satisfying `unit-of-work.md`'s no-shared-files rule.
+The NFR-206 XML-wrapping helper is **Foundation-owned and the only sanctioned way** to embed
+resume, JD, or writing-sample text in a prompt, so the prompt-injection rule is enforced in one
+place rather than re-implemented five times.
 
 ---
 
@@ -428,17 +601,95 @@ regardless of which step triggered it, which is only guaranteed if `LLMError` ma
 message in one place. Option B makes the uniformity a convention five developers must each
 remember.
 
-[Answer]:
+[Answer]: **A**, with three corrections to the option text.
+
+**Team's reason (2026-12-16)**: "A, but LLMError must return 502, as services.md already says,
+not 503. Use a name other than ValidationError to avoid confusion with Pydantic. FastAPI's own
+request validation errors must use the same error envelope."
+
+Recorded consequences:
+
+1. **`LLMError` maps to 502**, not 503. Option A above said 503 — that was an error in the
+   plan, contradicting both `services.md` and `technical-environment.md` §9's reference
+   endpoint, which already use 502. The team's correction stands.
+2. **The 422 exception is renamed** so it cannot be confused with
+   `pydantic.ValidationError` — the design will use `InvalidInputError`
+   (final name fixed in `business-rules.md`).
+3. **FastAPI's own `RequestValidationError` is remapped** to the same
+   `{"error": {"code", "message"}}` envelope via an exception handler, so a malformed request
+   body never returns FastAPI's default `{"detail": [...]}` shape. This also serves NFR-209,
+   since FastAPI's default body echoes internal field paths.
+4. The rest of option A holds: `StorywellError` base, `SessionNotFound` → 404,
+   `StaleResultError` → 409 (Question 7), `SCREAMING_SNAKE` code vocabulary, one global
+   handler.
 
 ---
 
-## How to answer
+## How to answer — **CLOSED 2026-12-16**
 
-Fill in a letter after each `[Answer]:` tag for the **10 live questions: Q1 and Q4 to Q12**
-(Q2 and Q3 are withdrawn and need no answer). If you agree with every recommendation, replying
-"all recommended" is enough — I will record **A** for Q1, **A** for Q4, **C** for Q5, and **A**
-for Q6 through Q12, and note it in `audit.md`.
+All questions were answered on 2026-12-16; the team's complete raw input is logged in
+`audit.md`. Answer letters as recorded: **Q1 = A**, **Q2 = reinstated**, **Q3 = withdrawn**,
+**Q4 = A** (modified), **Q5 = D**, **Q6 = A** (extended), **Q7 = A** (extended),
+**Q8 = A** (extended), **Q9 = A** (extended), **Q10 = A** (extended), **Q11 = A**,
+**Q12 = A** (corrected).
 
-If any answer is vague or two answers conflict, I will create
-`foundation-functional-design-clarification-questions.md` and resolve it before writing the
-design artifacts, per Step 5 of `functional-design.md`.
+---
+
+## Step 4: Answer validation and residual blockers (2026-12-16)
+
+Per Step 5 of `functional-design.md`, the answers were checked for vagueness, for conflict with
+one another, and for conflict with the approved documents.
+
+### Departures from `technical-environment.md` §9, now authorized
+
+`technical-environment.md` §9 is labelled "Example Code Patterns" and the binding requirement is
+`requirements.md` FR-421. Two of its reference functions are superseded by the answers:
+
+| §9 reference code | Superseded by | Why |
+|---|---|---|
+| `find_unsupported_numbers` — `n not in source_text` | Q5 = D | Substring matching lets `5` be "supported" by `15%`, and the `\d+(?:[.,]\d+)?%?` pattern cannot see "percent", `$`, or word numbers. The team named these cases explicitly. |
+| `find_verb_inflation` — one surface form per lemma | Q4 modification 3 | `led` is in the map but `lead`, `leads` and `leading` are not, so an inflected inflation would pass unflagged. |
+
+`VERB_LEVEL` itself is **not** superseded — Q4 pins the design to §9's levels verbatim,
+including `managed` at level 3.
+
+### Known limitation accepted, not blocking
+
+Q4 keeps §9's map as-is, so verbs absent from it stay untiered and never flag: `coordinated`,
+`drove`, `founded`, `orchestrated`, `headed`, `oversaw`, `established`. `spearheaded` and
+`directed` are covered; those seven are not. The map is implemented as data in one place, so
+adding lemmas later is a one-line change requiring no interface change. Raised here rather than
+asked as a question because the team's instruction was explicit ("keep the verb levels already
+in technical-environment.md §9").
+
+### Gaps the team raised — assessment
+
+| # | Gap | Assessment | Blocking? |
+|---|---|---|---|
+| 1 | FR-705 and FR-803 need the user's name and contact details; no model stores them | **Confirmed.** `ResumeItem.section` has no contact value and no other model carries it. FR-705 says the details come "from the resume", so a parser path is needed too. | **Yes** — see clarification questions 1 and 2 |
+| 2 | `match_requirements()` takes `jd_text` but not the user-edited requirement list | **Confirmed, and it does conflict with FR-211/FR-212.** `apply_requirement_edits()` returns `list[str]`, but `match_requirements(llm, items, facts, jd_text)` would re-derive requirements from the JD and silently discard the user's edits. | No — signature fix, no requirement changes |
+| 3 | `generate_suggestions()` receives no confirmed facts; return type has no withheld count | **Confirmed, twice over.** Facts are omitted although FR-330/FR-332 add fact IDs to `source_ids` and `verify_suggestion`'s `known` map includes fact text, so FR-320 answers could never be cited as sources. Separately, the signature returns `list[Suggestion]` while its own docstring promises "the withheld count plus the remaining" — the document contradicts itself, and FR-430 requires the count. | No — signature fix, no requirement changes |
+
+Gaps 2 and 3 are corrections to `component-methods.md`, authorized by the team's instruction to
+include them in the design. Recorded signatures:
+
+```python
+async def match_requirements(
+    llm: LLMClient, items: list[ResumeItem], facts: list[ConfirmedFact],
+    requirements: list[str], jd_text: str
+) -> list[RequirementMatch]: ...
+    # requirements is the user-edited list (FR-211) and is authoritative; jd_text is retained
+    # only as context for emphasis ordering (FR-310) and must not be re-extracted from.
+
+async def generate_suggestions(
+    llm: LLMClient, items: list[ResumeItem], matches: list[RequirementMatch],
+    facts: list[ConfirmedFact], style: StyleChoice, writing_sample: str | None
+) -> SuggestionBatch: ...
+    # SuggestionBatch(suggestions: list[Suggestion], withheld_count: int) — FR-430.
+```
+
+### Blocking items
+
+Two matters cannot be resolved without the team and are in
+`foundation-functional-design-clarification-questions.md`. The design artifacts (Steps F to J)
+are **not** written until they are answered, per Step 5 of `functional-design.md`.

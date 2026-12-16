@@ -212,9 +212,19 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point**: Functional Design for Unit 1 (Foundation), at Step 1 of
-`construction/functional-design.md`. `aidlc-docs/construction/` contains only an empty
-`plans/` directory; no Construction artifacts exist yet.
+**Current resume point**: Functional Design for Unit 1 (Foundation), **Part 1 Planning, Step 5
+(ambiguity resolution)** — blocked awaiting team answers.
+
+- `construction/plans/foundation-functional-design-plan.md` — Steps A to D complete. All 11
+  live questions answered 2026-12-16; Question 2 was **reinstated** by the team after being
+  withdrawn, because FR-803's export template needs the entry/bullet hierarchy independently of
+  the cut reordering feature.
+- `construction/plans/foundation-functional-design-clarification-questions.md` — **created
+  2026-12-16, awaiting 3 answers**: (1) where contact review sits in the nine-step wizard
+  (FR-901/902, US-FOUNDATION-01), (2) whether the parser lifts the contact block out of the
+  item list, (3) Standing Rule 1 approval for the requirements and stories edits.
+- Design artifacts (Steps F to J) are **not** written until these are answered, per Step 5 of
+  `construction/functional-design.md`.
 
 ### OPERATIONS PHASE
 - [ ] Operations — PLACEHOLDER
@@ -239,3 +249,14 @@ These depart from `technical-environment.md` Section 5 as specified:
    guarded by an exact-permutation check (C5 = A).~~ **WITHDRAWN 2026-12-16** — bullet
    reordering cut from the MVP with FR-501 to FR-505; `ReorderSuggestion` is not implemented.
    See `requirements.md` §7.2 and §15.
+3. **`ResumeItem` gains `entry_id` and a heading/bullet discriminator** — agreed 2026-12-16 in
+   the team's answer to Foundation Functional Design Question 2, which **reinstated** the
+   question after it had been withdrawn with the reordering cut. The hierarchy's surviving
+   consumer is **FR-803's export template**, which prints each experience or project heading
+   with its own bullets underneath, not the cut `verify_reorder()`. `ResumeItem` is therefore
+   **no longer** the three-field model of `technical-environment.md` §5. The team approved the
+   `requirements.md` §7 and §15 updates; those edits are **pending**, applied with the rest of
+   the Functional Design document updates once the clarification questions are answered.
+4. **New type `ContactInfo`** — raised by the team 2026-12-16 as a gap: FR-705 and FR-803 need
+   the user's name and contact details and no model stores them. Fields, parser ownership, and
+   where the user reviews it are **open** — clarification questions 1 and 2.

@@ -470,3 +470,124 @@ We approve updating requirements.md, stories.md, vision.md and every other affec
 **Context**: CONSTRUCTION PHASE — scope cut and construction-mode change applied per workflow-changes.md with explicit team approval. Unit 1 (Foundation) Functional Design remains at Step 5, now awaiting answers to 10 live questions instead of 12.
 
 ---
+
+## Functional Design (Unit 1 — Foundation): Team Answers to Design Questions
+**Timestamp**: 2026-12-16T17:48:12Z
+**User Input**: "Here are our answers. Please record each one with its reason under its [Answer] tag.
+Q1: A. Retired IDs must never point to different text. Otherwise source tracing breaks.
+Q2: We understand Q2 is withdrawn, but we still need the entry grouping for export. FR-803 prints each experience or project heading (company, title, dates) with its own bullets underneath. Please add entry_id, plus a field that separates an entry's heading from its bullets. We approve the requirements.md §7 and §15 updates.
+Q3: Withdrawn, agreed.
+Q4: A, but keep the verb levels already in technical-environment.md §9, where "managed" is level 3. If a source has no listed verb, treat it as level 1, so "took part in" to "led" is still flagged. Cover common forms such as lead, leads, leading and led.
+Q5: D. Compare complete numeric tokens and keep their units. 1,200 equals 1200, and 40% equals "40 percent", but 40% must not be supported by "40 users", and 5 must not be supported by 15%. Treat "three" and 3 as equal for one to ten. Option C strips the % sign, which would let an invented percentage pass. Its precision rule is not needed, because 40.5 already differs from 40. Add a test for each case.
+Q6: A, with an addition. Changing a suggestion decision or adding a confirmed fact after the cover letter exists marks only cover_letter stale, so the letter never contains text the user has since rejected. We approve updating FR-903 and US-FOUNDATION-02.
+Q7: A. Also block cover letter generation while suggestions are stale.
+Q8: A. Every successful get() refreshes the timer. The frontend must not poll.
+Q9: A, with additions. Store only the session ID in sessionStorage so a page reload restores the wizard. If the session has expired, show "Your session ended" and a "Start over" button. Lock edits and navigation while a generation request is running, with a timeout so the user is never stuck. When suggestions are regenerated, all decisions reset to pending.
+Q10: A, with an addition. Tests must also be able to register an LLMError, so every unit can test the failure path. Raise a clear error if nothing is registered.
+Q11: A. The XML-wrapping helper stays in Foundation.
+Q12: A, but LLMError must return 502, as services.md already says, not 503. Use a name other than ValidationError to avoid confusion with Pydantic. FastAPI's own request validation errors must use the same error envelope.
+
+Your questions did not cover three gaps that also affect the shared interfaces. Please include them in the design:
+1. FR-705 and FR-803 need the user's name and contact details, but no model stores them. Add a separate contact model on the session that the user can review and edit. Do not include it in matching, rewriting or cover letter prompts.
+2. match_requirements() takes jd_text but not the user-edited requirement list, which conflicts with FR-211.
+3. generate_suggestions() does not receive confirmed facts, so follow-up answers cannot be used as sources. Its return type also has no withheld count (FR-430).
+
+If any answer conflicts with another or with an approved document, ask us before writing the design."
+
+**AI Response**: "Recorded all eleven answers under their `[Answer]:` tags in
+`aidlc-docs/construction/plans/foundation-functional-design-plan.md`, each with the team's
+verbatim reason and the consequences it fixes. Validated the answer set per Step 5 of
+`functional-design.md`, confirmed all three raised gaps, and created
+`aidlc-docs/construction/plans/foundation-functional-design-clarification-questions.md` with
+the three matters that cannot be resolved without the team. Did NOT write any design artifact."
+
+**Context**: CONSTRUCTION → Functional Design (Unit 1 — Foundation), Part 1 Planning, Step 5
+(answer validation and ambiguity resolution). Plan Step D marked complete; Step E created and
+awaiting answers.
+
+### Answers as recorded
+
+| Q | Answer | Nature |
+|---|---|---|
+| Q1 | A | Recommendation accepted |
+| Q2 | **Reinstated** | **Reverses the plan's own withdrawal** |
+| Q3 | Withdrawn, confirmed | — |
+| Q4 | A, modified | Corrects the plan's tier map |
+| Q5 | **D** | New option, not among A–C |
+| Q6 | A, extended | New `changed` values |
+| Q7 | A, extended | Guard extended to cover letter |
+| Q8 | A, extended | Refresh-on-get; no polling |
+| Q9 | A, extended | Four frontend additions |
+| Q10 | A, extended | Error registration |
+| Q11 | A | Recommendation accepted |
+| Q12 | A, corrected | **Corrects the plan's 503 to 502** |
+
+### Validation outcome (Step 5)
+
+No answer was vague. **No two answers contradict each other.** Three answers contradict the
+**plan's own option text** and were recorded as corrections to the plan, not as conflicts:
+
+1. **Q4** — option A placed `managed` at tier 2; `technical-environment.md` §9 places it at
+   level 3. The team pinned the design to §9. §9 wins.
+2. **Q5** — §9's reference `find_unsupported_numbers` uses substring matching
+   (`n not in source_text`), which the team's rule explicitly forbids ("5 must not be supported
+   by 15%"), and its regex cannot see "percent", `$`, or word numbers. §9 is labelled "Example
+   Code Patterns" and FR-421 is the binding requirement, so this is an authorized departure,
+   recorded in the plan's "Departures from `technical-environment.md` §9" table.
+3. **Q12** — option A said `LLMError` → 503. Both `services.md` and §9's reference endpoint
+   already say 502. The team's correction stands; the plan was wrong.
+
+**Known limitation accepted, not escalated**: Q4 keeps §9's `VERB_LEVEL` as-is, so
+`coordinated`, `drove`, `founded`, `orchestrated`, `headed`, `oversaw` and `established` remain
+untiered and never raise `verb_inflation`. Recorded in the plan rather than asked, because the
+team's instruction was explicit. The map is implemented as data in one place, so lemmas can be
+added later without an interface change.
+
+### The three gaps — all three confirmed
+
+| # | Gap | Finding | Resolution |
+|---|---|---|---|
+| 1 | No model stores name/contact (FR-705, FR-803) | **Confirmed.** `ResumeItem.section` has no contact value and no other model carries it. FR-705 also says the details come "from the resume", so a parser path is needed. | **Blocking** — clarification questions 1 and 2 |
+| 2 | `match_requirements()` lacks the edited requirement list | **Confirmed, and it does conflict with FR-211/FR-212.** `apply_requirement_edits()` returns `list[str]`, but the signature would have matching re-derive requirements from `jd_text`, silently discarding the user's edits. | Signature corrected; no requirement change |
+| 3 | `generate_suggestions()` lacks facts and a withheld count | **Confirmed, twice over.** Facts were omitted although FR-330/FR-332 add fact IDs to `source_ids` and `verify_suggestion`'s `known` map includes fact text — so FR-320 follow-up answers could never be cited as sources. Separately, the signature returns `list[Suggestion]` while its own docstring promises "the withheld count plus the remaining": `component-methods.md` contradicted itself, and FR-430 requires the count. | Signature corrected; no requirement change |
+
+Gaps 2 and 3 are corrections to `component-methods.md`, authorized by the team's instruction to
+include them in the design. They are recorded in the plan but **not yet applied** to
+`component-methods.md`, which will be amended together with the other design-stage document
+updates once the clarification questions are answered.
+
+### Standing Rule 1 assessment — requirements and stories ARE impacted
+
+| Impact | Detail |
+|---|---|
+| **requirements.md** | §7.3 (`ResumeItem` no longer unchanged), §15 (revision entry), FR-903 (two new staleness triggers) — all **approved in the team's answers**. Plus new `ContactInfo` model, new FR-132/FR-133, new NFR-106, and FR-705/FR-803/FR-804 cross-references — **approval requested** |
+| **stories.md** | US-FOUNDATION-02 acceptance criteria (**approved**); US-RESUME-02 or US-EXPORT-02 contact panel criteria (**approval requested**); US-FOUNDATION-01 step count (**only if clarification Q1 = B**) |
+| **Not impacted** | FR-421 (Q5 implements it, does not change it) and FR-430 (already requires the withheld count — only the signature was wrong) |
+
+The prompt was issued as Question 3 of
+`foundation-functional-design-clarification-questions.md`.
+
+### Two design decisions recorded (Standing Rule 2), not team answers
+
+Both follow from Q2's reinstated hierarchy and are documented in the plan before any code:
+
+1. **Headings are never rewritten** — `generate_suggestions()` considers only
+   `kind="bullet"` items. Rewriting a company name, title, or date is a truthfulness hazard
+   with no upside, and FR-803 prints headings verbatim.
+2. **A merge across two entries is rejected** (422). Under Q1 a merge mints one new ID, and that
+   item must belong to exactly one entry, so a cross-entry merge has no well-defined
+   `entry_id`. Merge and split within one entry are unaffected.
+
+### Extension compliance for this step
+
+| Rule | Status | Rationale |
+|---|---|---|
+| SECURITY-05 (input validation) | **Compliant** | Q12's envelope decision routes FastAPI's own `RequestValidationError` through the same handler, so no validation failure escapes the contract |
+| SECURITY-03 (no content in logs) | **Compliant** | Q9 confines browser storage to the session ID; no resume, JD, fact, suggestion or contact text is persisted anywhere |
+| SECURITY-11 (secure design) | **Compliant** | Q11 keeps the NFR-206 XML-wrapping helper Foundation-owned and single-sourced; the team's "contact never in prompts" rule narrows the prompt surface further |
+| SECURITY-09 (hardening) | **Compliant** | Q12 item 3 removes FastAPI's default `{"detail": [...]}` body, which echoes internal field paths (NFR-209) |
+| PBT-03 (invariant properties) | **Compliant** | Q5's six named cases and Q4's four modifications are stated as testable invariants; the team required "a test for each case" |
+| PBT-09 (framework) | **N/A at this stage** | Project-level decision, already fixed (Hypothesis with pytest, `requirements.md` §8.2) |
+| Resiliency Baseline | **Skipped** | Opted out at Requirements Analysis; rules file never loaded (conditional-enforcement log) |
+
+---
