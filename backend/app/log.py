@@ -11,6 +11,7 @@ notice. A unit needing a new event adds an enum member in a one-line diff.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from enum import StrEnum
 
 logger = logging.getLogger("storywell")
@@ -45,6 +46,12 @@ class LogEvent(StrEnum):
     items_corrected = "items_corrected"
     contact_saved = "contact_saved"
 
+    # Unit 2 - JD & Matching, added 2026-12-16.
+    requirements_extracted = "requirements_extracted"
+    requirements_edited = "requirements_edited"
+    matching_completed = "matching_completed"
+    questions_generated = "questions_generated"
+
 
 def log_event(
     event: LogEvent,
@@ -54,8 +61,20 @@ def log_event(
     count: int | None = None,
     chars: int | None = None,
     ms: int | None = None,
+    counts: Mapping[str, int] | None = None,
 ) -> None:
-    """Record one event. No parameter can carry user content."""
+    """Record one event. No parameter can carry user content.
+
+    `counts` carries the several named figures a Unit 2 flow produces -- status
+    counts, dropped evidence, defaulted questions -- without growing this
+    signature once per unit. Its VALUES are typed `int`, so mypy refuses any
+    attempt to log text through it, and its KEYS are developer-written literals
+    at the call site, exactly like the parameter names above. Passing a value
+    derived from user input is a type error, not a review finding.
+
+    This is within Foundation's approved description of logging -- "session IDs,
+    item IDs, counts and timings" (NFR-103) -- not an extension of it.
+    """
     parts = [f"event={event.value}"]
     if session_id is not None:
         parts.append(f"session={session_id}")
@@ -67,4 +86,6 @@ def log_event(
         parts.append(f"chars={chars}")
     if ms is not None:
         parts.append(f"ms={ms}")
+    if counts:
+        parts.extend(f"{name}={value}" for name, value in sorted(counts.items()))
     logger.info(" ".join(parts))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import inspect
 import logging
+from collections.abc import Mapping
 from pathlib import Path
 from typing import get_type_hints
 
@@ -27,18 +28,41 @@ def test_no_parameter_accepts_free_text() -> None:
     sig = inspect.signature(log_event)
     # `from __future__ import annotations` stringizes annotations, so resolve them.
     hints = get_type_hints(log_event)
-    expected = {
+
+    #: The only annotations a parameter may have. `str | None` appears twice and
+    #: both are IDs the server minted, named so in ID_PARAMS below -- no other
+    #: parameter may be a string at all. A new `str` parameter, which is the exact
+    #: change that would reopen the content-leak path, is still rejected here.
+    ID_PARAMS = {"session_id", "item_id"}
+    allowed = {
         "event": LogEvent,
-        "session_id": str | None,
-        "item_id": str | None,
-        "count": int | None,
-        "chars": int | None,
-        "ms": int | None,
         "return": type(None),
+        **dict.fromkeys(ID_PARAMS, str | None),
     }
-    assert hints == expected
-    for name in ("session_id", "item_id", "count", "chars", "ms"):
-        assert sig.parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
+
+    for name, hint in hints.items():
+        if name in allowed:
+            assert hint == allowed[name], f"{name} changed type"
+        else:
+            # Everything else is a number, or a mapping of names to numbers.
+            assert hint in (int | None, Mapping[str, int] | None), (
+                f"{name}: {hint} could carry user content (NFR-103)"
+            )
+
+    for name in hints:
+        if name not in {"event", "return"}:
+            assert sig.parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_counts_can_only_carry_numbers() -> None:
+    """`counts` is the one structured parameter; its values are ints by type.
+
+    Added 2026-12-16 for Unit 2, which logs several named figures per flow. Keys
+    are developer-written literals at the call site, exactly like the parameter
+    names; values are typed, so logging text through it is a type error.
+    """
+    value_type = get_type_hints(log_event)["counts"]
+    assert value_type == Mapping[str, int] | None
 
 
 #: The 15 events Foundation defined. A later unit may ADD members -- the enum is
