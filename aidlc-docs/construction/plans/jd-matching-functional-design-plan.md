@@ -43,14 +43,18 @@ Resolved from approved documents rather than asked:
 - [x] **F2** `FollowUpQuestion` cannot record "no" or "skipped"
 - [x] **F3** `ConfirmedFact` has no requirement link
 - [x] **F4** `drop_unsupported_matches()` conflicts with decision 2 on one case
+- [x] **F5** `wrap_untrusted()` has no tag for requirements or confirmed facts (raised by
+      correction 7)
 
-All four need the team's approval. F1–F3 are Foundation model changes of the same shape the
-team approved for Unit 5. F4 is resolved in favour of decision 2, with reasoning in
-`business-rules.md` §5.
+**All five were approved 2026-12-16T21:00:30Z.** F1–F3 and F5 are Foundation model changes of
+the same shape the team approved for Unit 5. F4 was resolved in favour of decision 2 and the
+function is now **deleted** with its five tests, on the team's instruction that no unit needs
+it (`business-rules.md` §5).
 
 ## Step 4 — Generate artifacts
 
-- [x] `business-logic-model.md` — the three flows, checks M1–M5, routes, staleness
+- [x] `business-logic-model.md` — the three flows, checks M1–M5 and Q1–Q5, routes, staleness,
+      prompt construction
 - [x] `business-rules.md` — validation, the normalisation table, F4's resolution
 - [x] `domain-entities.md` — model changes and why each is needed
 - [x] `frontend-components.md` — four screens, step gates, API calls
@@ -58,13 +62,28 @@ team approved for Unit 5. F4 is resolved in favour of decision 2, with reasoning
 ## Step 5 — Extension compliance
 
 - [x] Security Baseline evaluated per rule (see completion message)
-- [x] Property-Based Testing Partial — properties P-JD-1 … P-JD-12 defined against the
+- [x] Property-Based Testing Partial — properties P-JD-1 … P-JD-16 defined against the
       invariant table, one per invariant
 - [x] Resiliency Baseline **skipped** (opted out; rules file never loaded) — logged in
       `audit.md`
 
 ## Step 6 — Approval
 
-- [ ] Present completion message and stop
-- [ ] Record the team's response in `audit.md`
-- [ ] Mark the stage complete in `aidlc-state.md`
+- [x] Present completion message and stop
+- [x] Record the team's response in `audit.md` — **APPROVED 2026-12-16T21:00:30Z** with F1–F4
+      accepted and 8 corrections
+- [x] Mark the stage complete in `aidlc-state.md`
+
+## Step 7 — The team's 8 corrections (applied 2026-12-16T21:00:30Z)
+
+- [x] **Deleted `drop_unsupported_matches()` and its 5 tests** — 696 backend tests pass
+- [x] **C1** "You confirmed" reads `ConfirmedFact.requirement`, not the question
+- [x] **C2** A successful re-run clears and retires questions, keeps facts, and never re-asks a
+      requirement that already has a fact of the same text
+- [x] **C3** Question checks **Q1–Q5** defined, with the code-written default and the no-gaps
+      no-call rule
+- [x] **C4** Batch edit indices resolve against the pre-batch list (R9) + required test
+- [x] **C5** Duplicate requirements rejected (R8)
+- [x] **C6** Matching and question generation start from a button, not a screen-open effect
+- [x] **C7** 300/1,000-character caps (R7, A6) and two new `UntrustedTag` values (F5)
+- [x] **C8** "a submitted answer cannot be changed" recorded as a known limitation

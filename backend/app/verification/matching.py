@@ -50,29 +50,3 @@ def find_invalid_evidence(matches: list[RequirementMatch], known_ids: set[str]) 
         for evidence_id in match.evidence_ids
         if evidence_id not in known_ids
     ]
-
-
-def drop_unsupported_matches(
-    matches: list[RequirementMatch], known_ids: set[str]
-) -> list[RequirementMatch]:
-    """Downgrade any match whose evidence does not resolve.
-
-    Fails closed (NFR-304): an unresolvable citation becomes `not_found` with no
-    evidence, never a `found` the user cannot verify.
-    """
-    cleaned: list[RequirementMatch] = []
-    for match in matches:
-        valid = [e for e in match.evidence_ids if e in known_ids]
-        if valid == match.evidence_ids:
-            cleaned.append(match)
-        elif valid:
-            cleaned.append(
-                RequirementMatch(
-                    requirement=match.requirement, status="needs_confirmation", evidence_ids=valid
-                )
-            )
-        else:
-            cleaned.append(
-                RequirementMatch(requirement=match.requirement, status="not_found", evidence_ids=[])
-            )
-    return cleaned

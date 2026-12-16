@@ -140,9 +140,12 @@ def verify_match_evidence(status: str, evidence_ids: list[str]) -> bool:
 
 def evidence_invariant_holds(match: RequirementMatch) -> bool: ...   # convenience wrapper
 def find_invalid_evidence(matches: list[RequirementMatch], known_ids: set[str]) -> list[str]: ...
-def drop_unsupported_matches(
-    matches: list[RequirementMatch], known_ids: set[str]
-) -> list[RequirementMatch]: ...
+# DELETED 2026-12-16T21:00:30Z (team's decision, Unit 2 Functional Design approval). Conflicted
+# with team decision 2: it mapped a match whose evidence all failed to resolve to `not_found`,
+# where decision 2 makes a `found` without evidence `needs_confirmation`. Unit 2 composes
+# find_invalid_evidence() + its own M3/M4 instead, and no other unit needed it. The function and
+# its five tests are removed from the codebase.
+# def drop_unsupported_matches(...) -> list[RequirementMatch]
     # NFR-304, fails closed: unresolvable -> not_found, partially resolvable -> needs_confirmation
 ```
 

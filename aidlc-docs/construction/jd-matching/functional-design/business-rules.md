@@ -32,11 +32,44 @@ because a 50-character resume is a failed paste; a 50-character job ad is a ters
 | R4 | `index` must be in range | "That requirement no longer exists. Please reload." |
 | R5 | The list may not exceed 20 after edits | "You can keep up to 20 requirements." |
 | R6 | The list may not be emptied | "Keep at least one requirement to match against." |
+| R7 | A requirement is at most **300 characters** | "Please keep each requirement under 300 characters." |
+| R8 | An edit may not create a **duplicate** requirement | "You already have that requirement." |
 
 **All-or-nothing.** A batch of edits either applies completely or not at all, restoring
 `requirements`, `matches`, `questions` and the retired set on any failure. This is Unit 5's
 `_all_or_nothing` rule applied here, and for the same reason: a half-applied batch leaves a list
 the user did not ask for and cannot see.
+
+### R9 — every index in a batch refers to the pre-batch list (correction 4)
+
+```
+edits   = [delete(index=0), delete(index=1)]
+before  = ["Python", "SQL", "Docker"]
+after   = ["Docker"]              # both named rows removed
+NOT       ["SQL"]                 # what sequential application gives
+```
+
+Applying edits one after another against a shrinking list makes the second index mean something
+the user never selected: after `delete(0)`, index 1 is "Docker", not the "SQL" they ticked. The
+browser sent two row positions as the user saw them, and both must resolve against that list.
+
+**Implementation**: resolve every `index` against the original list first, then apply. Deletes
+are collected as a set of original positions and removed in one pass; edits write to their
+original position; adds append afterwards, so an add can never shift an index that a delete or
+edit still needs.
+
+**Required test** (correction 4 asks for it by name): *two deletes in one batch remove both
+named rows.* It fails under sequential application, which is the whole point.
+
+### R8's reason — matches and facts are keyed by text (correction 5)
+
+Two identical requirements would produce two rows the checklist cannot tell apart, one
+`ConfirmedFact.requirement` matching both (correction 1's lookup returns the first), and an
+ambiguous `already_confirmed()` test. Rejecting the duplicate at the edit is the only place this
+is cheap; afterwards it is unrepairable without asking the user which row they meant.
+
+Compared case-insensitively on collapsed whitespace, the same comparison E2 uses at extraction,
+so a duplicate cannot enter by either door.
 
 **Every edit resets matching** (FR-212), per §4 of `business-logic-model.md`. The approved
 `component-methods.md` settles this as *mark stale, user re-runs* rather than re-running
@@ -53,6 +86,12 @@ surprising.
 | E2 | Duplicates, compared case-insensitively on collapsed whitespace, are dropped | the later one is dropped |
 | E3 | At most 20 survive, in returned order | the tail is truncated, `truncated=True` logged |
 | E4 | The returned order is preserved exactly | — |
+| E5 | Each is at most **300 characters** (R7, SECURITY-05) | truncated at 300 |
+
+E5 truncates rather than dropping, unlike E1 and E2. A 400-character "requirement" is a
+paragraph the model failed to split, and its first 300 characters still name the thing being
+asked for; dropping it would lose a requirement outright, which M5 cannot repair because the
+requirement would never enter the list.
 
 E2 exists because a JD that says "Python" in the requirements list and again in the
 responsibilities list will otherwise produce two identical rows the user has to delete twice.
@@ -88,36 +127,31 @@ Full table in `business-logic-model.md` §2. The normalisation M4 performs:
 
 ---
 
-## 5. F4 — where this unit departs from `drop_unsupported_matches()`
+## 5. F4 — `drop_unsupported_matches()` is deleted (team's decision, 2026-12-16T21:00:30Z)
 
-**Reported for the team's explicit approval.** Foundation built
-`verification/matching.py::drop_unsupported_matches()`, whose docstring says an unresolvable
-citation "becomes `not_found` with no evidence, never a `found` the user cannot verify". Team
-decision 2 says a `found` without evidence becomes `needs_confirmation`.
+Foundation built `verification/matching.py::drop_unsupported_matches()`, whose docstring said an
+unresolvable citation "becomes `not_found` with no evidence". Team decision 2 says a `found`
+without evidence becomes `needs_confirmation`. For a `found` whose evidence IDs *all* fail to
+resolve, those gave different answers.
 
-For a `found` whose evidence IDs *all* fail to resolve, those give different answers:
-`not_found` (Foundation) or `needs_confirmation` (decision 2, since M3 drops the IDs before M4
-reads the status).
+**Resolved in favour of decision 2, and the function is now deleted** along with its five tests,
+on the team's instruction that no unit needs it. Unit 2 composes `find_invalid_evidence()` with
+its own M3 and M4 instead.
 
-**Resolved in favour of decision 2.** Unit 2 composes `find_invalid_evidence()` with its own M3
-and M4 instead of calling `drop_unsupported_matches()`. Three reasons:
+Why decision 2 wins on the merits, not just by authority:
 
-1. Decision 2 is written as an ordered pipeline — "Code drops unknown IDs. `found` without
-   evidence becomes needs_confirmation" — and reading it in order is what produces
-   `needs_confirmation`. It is also the more specific and more recent instruction from the same
-   authority that approved Foundation.
-2. **The safety property Foundation's docstring protects is preserved.** No `found` the user
-   cannot verify ever reaches them: after M3, a surviving `found` has at least one real
-   evidence ID, and one that does not has already been downgraded. Only the *label* differs.
-3. `needs_confirmation` is the more useful label, because it is the one that generates a
-   question (MI-5). Under Foundation's mapping the user is told "not found" and never asked;
-   under decision 2 they are asked about it. For a requirement the model thought was met, being
-   asked is plainly the better outcome.
+1. It is written as an ordered pipeline — "Code drops unknown IDs. `found` without evidence
+   becomes needs_confirmation" — and reading it in order produces `needs_confirmation`.
+2. **The safety property the deleted docstring protected is preserved.** No `found` the user
+   cannot verify ever reaches them: after M3, a surviving `found` has at least one real evidence
+   ID, and one that does not has already been downgraded. Only the *label* differs.
+3. `needs_confirmation` is the label that generates a question (MI-5). Under the old mapping the
+   user was told "not found" and never asked; now they are asked. For a requirement the model
+   believed was met, being asked is plainly better.
 
-**Consequence**: `drop_unsupported_matches()` has no caller in Unit 2. It may still serve Unit
-3, which has its own source-ID validation (FR-430). If Unit 3 does not use it either, it should
-be deleted rather than left as approved-but-dead code — flagged here so the decision is taken
-deliberately and not by omission.
+`find_invalid_evidence()` and `verify_match_evidence()` remain and are both used: the first
+feeds M3, the second is M4's final gate before a `RequirementMatch` is constructed.
+`component-methods.md` §`app/verification/matching.py` is updated to drop the deleted signature.
 
 ---
 
@@ -130,6 +164,7 @@ deliberately and not by omission.
 | A3 | `answer` must be non-empty after stripping, when the outcome is an answer | "Please type your answer, or choose No." |
 | A4 | The answer is stored **byte-identically** | — |
 | A5 | `no` and `skip` carry no answer text | — (shape error, 422) |
+| A6 | An answer is at most **1,000 characters** (SECURITY-05) | "Please keep your answer under 1,000 characters." |
 
 A4 is Foundation's `create_confirmed_fact()` contract and is restated here because it is the
 whole point of the feature: a fact edited on the way in is no longer the user's own words.
@@ -138,6 +173,23 @@ whole point of the feature: a fact edited on the way in is no longer the user's 
 `ConfirmedFact` for the same question — two facts the export cannot choose between — or
 mutating a stored fact, which A4 forbids. The user can add further detail through the FR-330
 facts route on the suggestions screen.
+
+### Known limitation — a submitted answer cannot be changed (correction 8)
+
+**Recorded, accepted, and not fixed in this unit.** Once the user submits an answer, A2 and A4
+together mean there is no way to correct a typo, reword it, or withdraw it. Pasting a new JD
+does not help: facts survive that too (decision 6).
+
+The workaround is partial: the user can add a further fact through the FR-330 route on the
+suggestions screen, so a *clarification* is possible, but the original text stays and both
+facts go to the export.
+
+Editing would need either fact mutation — which contradicts A4, the verbatim guarantee that is
+the whole reason facts are trustworthy — or fact deletion, which nothing in the current design
+supports and which would strand any suggestion already verified against it. Both are real
+designs; neither is small, and neither was asked for. The step 6 screen therefore warns before
+the first submit (`frontend-components.md` §2, step 6) rather than pretending the action is
+reversible. Carried into `code-summary.md` as a known gap.
 
 ---
 
@@ -149,8 +201,15 @@ Stated because each was a plausible reading of the stories:
   describes the resume, not the conversation.
 - **Never re-extracts requirements during matching.** The user-edited list is authoritative
   (FR-211); re-extraction would silently discard their edits.
-- **Never asks a question about a `found` requirement** (MI-5).
-- **Never deletes a confirmed fact**, including when the JD is replaced (decision 6).
+- **Never asks a question about a `found` requirement** (MI-5, Q4).
+- **Never asks twice about a requirement that already has a confirmed fact** (MI-11,
+  correction 2).
+- **Never calls the LLM when there are no gaps** (correction 3).
+- **Never deletes a confirmed fact**, including when the JD is replaced, when a requirement is
+  edited, and when matching is re-run (decision 6, correction 2).
+- **Never starts an LLM call from a screen-open effect** (correction 6) — every call is behind a
+  button the user pressed.
+- **Never sends requirements or confirmed facts to a prompt unwrapped** (correction 7).
 - **Never puts JD or resume text in a log** (NFR-103, SECURITY-03).
 - **Never sends contact details to a prompt.** There is no `UntrustedTag` for them, so this is
   structural rather than remembered (NFR-106).

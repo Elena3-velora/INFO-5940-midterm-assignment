@@ -45,8 +45,12 @@ class FollowUpQuestion(BaseModel):
 
 - `state` is a closed set, not a pair of booleans. `answered` and `no` and `skipped` are
   mutually exclusive, and two booleans would admit the impossible combination.
-- `fact_id` is what lets step 5 render "You confirmed" (decision 5) beside the requirement
-  without searching `session.facts` by text.
+- `fact_id` is the **audit link from a question to the fact it produced**, and nothing more.
+  **It is not what step 5 reads.** Under correction 1 the checklist's "You confirmed" comes from
+  `ConfirmedFact.requirement`, because the questions are cleared on a new JD, a requirement edit
+  or a successful re-run while the facts survive — a confirmation sourced from the question
+  would disappear exactly when the user most needs it. `fact_id` earns its place by making MI-6
+  checkable on the question alone.
 - **Invariant**: `state == "answered"` iff `fact_id is not None` (MI-6). Enforced by a
   `model_validator`, so an inconsistent pair cannot be constructed — the same technique
   `RequirementMatch` already uses for FR-223.
@@ -77,13 +81,45 @@ list (decision 6), so a stored index could later point at a different requiremen
 nothing. A text snapshot records what the user was actually asked about and never needs to
 resolve.
 
+**This field carries two jobs under the corrections**, which is why it is load-bearing rather
+than decorative:
+
+1. **Correction 1** — step 5's "You confirmed" is looked up by `fact.requirement == match.requirement`,
+   because the question that produced the fact may be long gone.
+2. **Correction 2** — `already_confirmed(r)` is `any(f.requirement == r for f in session.facts)`,
+   which is what stops the same question being asked after every re-run.
+
+Both break silently if the text is not an exact snapshot, and **correction 5's duplicate ban
+(R8) is what keeps the lookup unambiguous** — two identical requirements would make
+`confirmation_for()` return a fact for the wrong row.
+
 `create_confirmed_fact()` gains a keyword-only `requirement: str | None = None` parameter,
 defaulting so Unit 3's existing call site is unaffected.
 
-### F4 — `drop_unsupported_matches()` conflicts with decision 2
+### F4 — `drop_unsupported_matches()` is DELETED
 
-Not a model change. Resolved in `business-rules.md` §5 in favour of decision 2, with the
-consequence that the function has no Unit 2 caller. Flagged there for a deliberate decision.
+Not a model change. Resolved in favour of decision 2 and **the function and its five tests are
+now deleted** on the team's instruction (`business-rules.md` §5). `find_invalid_evidence()` and
+`verify_match_evidence()` remain and are both used.
+
+### F5 — two new `UntrustedTag` values (correction 7)
+
+`wrap_untrusted()` has no tag for requirements or confirmed facts, so correction 7 cannot be
+satisfied without extending the set:
+
+```python
+UntrustedTag = Literal[
+    "resume", "job_description", "writing_sample",
+    "requirements",      # NEW
+    "confirmed_facts",   # NEW
+]
+SIZE_LIMITS = {..., "requirements": 8_000, "confirmed_facts": 25_000}
+```
+
+Reasoning in `business-logic-model.md` §6.1 — in short, a requirement is JD text that made a
+round trip through the model and the user, and treating it as trusted on the way back is how a
+prompt injection launders itself. **No tag for contact details**, unchanged: that absence is
+what makes NFR-106 structural.
 
 ---
 
@@ -161,8 +197,12 @@ class RequirementEdit(BaseModel):            # ALREADY EXISTS, unchanged
 
 class AnswerInput(BaseModel):                # NEW
     outcome: Literal["answer", "no", "skip"]
-    answer: str | None = None
+    answer: str | None = Field(default=None, max_length=1_000)   # A6, SECURITY-05
 ```
+
+`RequirementEdit.text` likewise gains `max_length=300` (R7). Both caps are declared on the model
+**and** checked in the service: the model stops an oversized payload at the edge with a 422, and
+the service's own check is what survives if a future caller builds the model directly.
 
 `RequirementEdit` needs a `_shape_matches_op` validator (R1–R3), matching the one
 `ResumeItemEdit` already carries. `AnswerInput` needs the mirror of it: `answer` required for

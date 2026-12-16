@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from app.models import RequirementMatch
 from app.verification import (
     INVALID_SOURCE_IDS,
-    drop_unsupported_matches,
     evidence_invariant_holds,
     find_invalid_evidence,
     verify_match_evidence,
@@ -164,58 +162,3 @@ def test_find_invalid_evidence_reports_unresolvable_ids() -> None:
 def test_find_invalid_evidence_is_empty_when_all_resolve() -> None:
     matches = [RequirementMatch(requirement="SQL", status="found", evidence_ids=["exp1.b1"])]
     assert find_invalid_evidence(matches, set(KNOWN)) == []
-
-
-# --- Failing closed (NFR-304) ----------------------------------------------
-
-
-def test_a_match_with_no_resolvable_evidence_becomes_not_found() -> None:
-    matches = [RequirementMatch(requirement="SQL", status="found", evidence_ids=["ghost1"])]
-    cleaned = drop_unsupported_matches(matches, set(KNOWN))
-    assert cleaned[0].status == "not_found"
-    assert cleaned[0].evidence_ids == []
-
-
-def test_a_partially_resolvable_match_is_downgraded_not_dropped() -> None:
-    matches = [
-        RequirementMatch(requirement="SQL", status="found", evidence_ids=["exp1.b1", "ghost1"])
-    ]
-    cleaned = drop_unsupported_matches(matches, set(KNOWN))
-    assert cleaned[0].status == "needs_confirmation"
-    assert cleaned[0].evidence_ids == ["exp1.b1"]
-
-
-def test_a_fully_resolvable_match_is_untouched() -> None:
-    matches = [RequirementMatch(requirement="SQL", status="found", evidence_ids=["exp1.b1"])]
-    assert drop_unsupported_matches(matches, set(KNOWN)) == matches
-
-
-@given(
-    status=st.sampled_from(["found", "needs_confirmation", "not_found"]),
-    evidence=st.lists(st.sampled_from([*KNOWN, "ghost1", "ghost2"]), max_size=4),
-)
-def test_cleaned_matches_always_satisfy_the_invariant(status: str, evidence: list[str]) -> None:
-    """PBT-03: whatever comes back from the model, what leaves is valid."""
-    if status == "found" and not evidence:
-        return
-    if status == "not_found" and evidence:
-        return
-    match = RequirementMatch(
-        requirement="SQL",
-        status=status,  # type: ignore[arg-type]
-        evidence_ids=evidence,
-    )
-    for cleaned in drop_unsupported_matches([match], set(KNOWN)):
-        assert evidence_invariant_holds(cleaned)
-        assert all(e in KNOWN for e in cleaned.evidence_ids)
-
-
-@pytest.mark.parametrize("status", ["found", "needs_confirmation"])
-def test_cleaning_never_invents_evidence(status: str) -> None:
-    match = RequirementMatch(
-        requirement="SQL",
-        status=status,  # type: ignore[arg-type]
-        evidence_ids=["exp1.b1"],
-    )
-    for cleaned in drop_unsupported_matches([match], set(KNOWN)):
-        assert set(cleaned.evidence_ids) <= set(match.evidence_ids)

@@ -2270,3 +2270,42 @@ Wrote the plan and four design artifacts, then stopped for approval."
 **Context**: CONSTRUCTION — Unit 2 (JD & Matching), Functional Design. Resiliency Baseline skipped at this stage per the conditional-enforcement rule (opted out, rules file never loaded).
 
 ---
+
+## Unit 2 (JD & Matching) — Functional Design APPROVED with 8 corrections
+**Timestamp**: 2026-12-16T21:00:30Z
+**User Input**: "Approve the Unit 2 Functional Design, including F1 to F4, with these corrections. Delete drop_unsupported_matches() and its tests now, because no unit needs it.
+
+1. "You confirmed" must come from ConfirmedFact.requirement, not from the question, because questions are cleared on a new JD or requirement edit while facts stay.
+2. Specify what a successful re-run of matching does: clear and retire the old questions, keep the facts. Do not ask again about a requirement that already has a confirmed fact with the same requirement text.
+3. Define checks for the question output, as you did for matching: drop out-of-range numbers, duplicates, empty questions and questions about "found" requirements. If a gap gets no question, code adds "Do you have experience with this: {requirement}?" If there are no gaps to ask about, make no LLM call and show "No follow-up questions."
+4. In a batch of requirement edits, every index refers to the list as it was before the batch. Otherwise deleting two rows removes the wrong one. Add a test.
+5. Reject an edit that creates a duplicate requirement, because matches and facts are linked by text.
+6. Start matching and question generation from a button, not automatically when the screen opens. React StrictMode runs effects twice in development, which would send a second request and show SESSION_BUSY.
+7. Set maximum lengths: 300 characters for a requirement and 1,000 for an answer (SECURITY-05). Requirements and facts sent to the LLM must also go through wrap_untrusted().
+8. Record as a known limitation: a submitted answer cannot be changed.
+
+Update the documents, log the approval, commit and push. Then write the Code Generation plan and stop for our approval. In the plan, include the real screens for steps 3 to 6, a walkthrough in the running app, and a real API check that runs extraction, matching and questions 3 times on a made-up JD and the sample resume, reporting the time and results each time. The JD must ask for at least one skill the resume does not show."
+**AI Response**: "Approval recorded. F1 to F5 accepted; all 8 corrections applied to the documents.
+
+**Deletion done first.** Removed `drop_unsupported_matches()` from `app/verification/matching.py`, its two re-export lines from `app/verification/__init__.py`, and its 5 tests from `tests/unit/test_verification_matching.py` (3 unit tests, 1 Hypothesis property, 1 parametrized test). Also updated the signature in `component-methods.md` with a dated note recording why. **696 backend tests pass** (702 minus the 6 removed), ruff and mypy clean. `find_invalid_evidence()` and `verify_match_evidence()` remain and are both used -- the first feeds M3, the second is M4's final gate.
+
+**Correction 1** -- `business-logic-model.md` §3 and `frontend-components.md` step 5 now read the confirmation from `facts.find(f => f.requirement === match.requirement)`. `FollowUpQuestion.fact_id` is demoted in `domain-entities.md` from 'what step 5 reads' to an audit link whose only remaining job is making MI-6 checkable on the question alone.
+
+**Correction 2** -- new §4.1 'A successful re-run of matching'. Retires the old question IDs, clears `questions`, replaces `matches`, clears the stale flag, never touches `facts`. Only on success: a failed re-run leaves both lists intact. Added `already_confirmed(r)` to §1.3 as `any(f.requirement == r for f in session.facts)`, plus invariant MI-11 and property P-JD-11. The two halves are one mechanism -- the questions can be cleared *because* the facts carry the answers.
+
+**Correction 3** -- new §2.2 with checks **Q1 to Q5** (range, duplicate, empty, gap-only, completeness). Q5 is the question-side analogue of M5 and supplies the code-written default `Do you have experience with this: {requirement}?`. Noted why the default is deliberately flat: a model that produced no question for a gap has shown it has nothing useful to say, and a fallback that *sounded* specific would be code putting words in the user's mouth. The no-gaps case makes **no LLM call at all** and is recorded in §6 as not-a-failure. Added MI-10 and P-JD-10.
+
+**Correction 4** -- rule **R9** with the worked example (two deletes against ['Python','SQL','Docker'] give ['Docker'], not ['SQL']). Implementation stated: resolve all indices against the original list, collect deletes as a set of original positions, apply in one pass, append adds last so an add can never shift an index a delete still needs. Required test named. Property P-JD-16.
+
+**Correction 5** -- rule **R8**, compared case-insensitively on collapsed whitespace, the same comparison E2 already uses at extraction, so a duplicate cannot enter by either door. Invariant MI-12, property P-JD-12. Recorded in `domain-entities.md` that R8 is what keeps correction 1's lookup unambiguous.
+
+**Correction 6** -- steps 5 and 6 now start from **Match my resume** and **Find my gaps** buttons. Recorded the StrictMode reasoning and the second-order point that the double request hits the per-session lock and shows SESSION_BUSY on a screen that is working correctly.
+
+**Correction 7** -- caps R7 (300) and A6 (1,000), declared on the Pydantic models *and* checked in the services. E5 added so extraction truncates at 300 rather than dropping, because dropping would lose a requirement outright and M5 cannot repair one that never entered the list. For `wrap_untrusted()` this surfaced **F5**: there is no tag for requirements or confirmed facts, so the correction cannot be satisfied without extending `UntrustedTag` with `requirements` and `confirmed_facts` plus their `SIZE_LIMITS`. New §6.1 explains why a requirement is untrusted even though the model wrote it -- it is JD text that made a round trip through the model and the user, and treating it as trusted on the way back is how an injection launders itself. **No tag for contact details**, unchanged.
+
+**Correction 8** -- known limitation recorded in `business-rules.md` §6 with what it would take to fix (fact mutation contradicts A4's verbatim guarantee; fact deletion would strand verified suggestions) and the partial workaround via FR-330. The step 6 screen warns once before the first submit and the button reads **Save answer**, not **Submit**.
+
+Documents now 1,081 lines across 4 artifacts. All fences balanced, no Mermaid, and every identifier series contiguous: M1-5, Q1-5, R1-9, A1-6, E1-5, J1-3, F1-5, MI-1 to MI-12, P-JD-1 to P-JD-16."
+**Context**: CONSTRUCTION — Unit 2 (JD & Matching), Functional Design APPROVED. Next: Code Generation plan, then stop for approval. Resiliency Baseline skipped again at this stage (opted out).
+
+---
