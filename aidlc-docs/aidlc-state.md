@@ -320,7 +320,31 @@ already listed `app/api/facts.py`. Both use Foundation models and services uncha
 now listed as known Unit 1 gaps in `foundation/code/code-summary.md`. The same table also
 **omitted `PUT /api/sessions/{sid}/step`**, which was built and tested — so it was wrong in both
 directions. Foundation ships **three** routes.
-- [ ] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
+- [~] *(build 3)* **Unit 2 — JD & Matching** (Xinyi Wang): Functional Design, Code Generation
+  - [~] Functional Design — **ARTIFACTS WRITTEN 2026-12-16T20:53:47Z, AWAITING APPROVAL**.
+        4 artifacts in `construction/jd-matching/functional-design/` (789 lines), plan at
+        `construction/plans/jd-matching-functional-design-plan.md`.
+        **No questions raised**: the team's 6 decisions plus the approved documents settled
+        every open item (FR-902 gives Unit 2 wizard steps 3-6; `component-methods.md` already
+        settles that an FR-211 edit marks matching stale rather than re-running it; Foundation's
+        own models make the requirement chain text-keyed).
+        **4 findings need the team's approval**, all from reading the built code against the new
+        decisions:
+        **(F1)** `SessionStateResponse` omits `questions`, which decision 3 requires — and
+        `api/types.ts` never declared a `FollowUpQuestion` interface at all, so the field is
+        missing at every layer. Same defect class as Unit 5's `entries`.
+        **(F2)** `FollowUpQuestion` cannot record "no" or "skipped" (decision 4) — needs `state`
+        and `fact_id`, with a validator tying `answered` to `fact_id`.
+        **(F3)** `ConfirmedFact` has no requirement link (decision 4) — needs `requirement`,
+        optional because FR-330 facts from the suggestions screen have none.
+        **(F4)** Foundation's built `drop_unsupported_matches()` maps a match whose evidence all
+        fails to resolve to `not_found`, while decision 2 makes it `needs_confirmation`.
+        Resolved in favour of decision 2 (read as an ordered pipeline, and the more specific
+        instruction); the safety property Foundation's docstring protects is preserved, and the
+        user gets a question instead of a silent "not found". The function is left without a
+        Unit 2 caller — flagged so Unit 3 decides deliberately whether it still has one.
+        Defines checks **M1-M5** (the PR-1 analogue of Unit 5's C1-C5), invariants **MI-1 to
+        MI-9**, and properties **P-JD-1 to P-JD-12**, one per invariant.
 - [ ] *(build 4)* **Unit 3 — Suggestions & Verification** (Xinyi Wang): Functional Design, Code
       Generation — **6 stories** after the 2026-12-16 cut of US-SUGGEST-06/07
 - [ ] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation

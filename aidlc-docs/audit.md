@@ -2245,3 +2245,28 @@ Documents updated: `business-logic-model.md` §2.3 and the property table, `busi
 **Context**: CONSTRUCTION — Unit 5 (Resume Pipeline), post-approval quality fix. The defect broke no invariant and failed no deterministic check; only repeated real calls could surface it, which is the standing argument for NFR-505.
 
 ---
+
+## Unit 2 (JD & Matching) — Functional Design, stage start
+**Timestamp**: 2026-12-16T20:53:47Z
+**User Input**: "Using AI-DLC, continue from aidlc-docs/aidlc-state.md with Unit 2 (JD & Matching) Functional Design. Follow all standing rules. The team has already decided:
+1. Each flow is one LLM call: extract requirements, match, generate questions. Extraction returns at most 20 requirements, most emphasized first, and that order decides the question order.
+2. Matching returns requirement numbers, a status and evidence IDs. Code drops unknown IDs. "found" without evidence becomes needs_confirmation, "not_found" never has evidence, and a missing requirement becomes not_found. None may be lost.
+3. All questions are generated in one call, only for needs_confirmation and not_found, and shown in rounds of 3. Store them on the session and return them in SessionStateResponse, so a reload keeps them.
+4. Record "no" and "skipped" on the question itself. Only a real answer creates a ConfirmedFact, linked to its requirement.
+5. An answer does not change the match status. Show it beside the requirement as "You confirmed".
+6. A new JD replaces the requirements, matches and questions, and marks dependent results stale. Confirmed facts stay.
+Ask only if something is still open. Otherwise write short design documents, then stop for our approval."
+**AI Response**: "Confirmed Unit 2 is the first unchecked item in aidlc-state.md. Loaded the Functional Design rules and the extension configuration (Security Baseline enforced, Resiliency opted out and not loaded, PBT Partial = PBT-02/03/07/08/09).
+
+Searched the approved documents before asking anything, per the standing rule. Everything the stage would normally ask is settled by the team's six decisions plus: FR-902 (Unit 2 owns wizard steps 3 to 6), FR-113/210/211/212/220-224/301/310-312/320/321/330, US-MATCH-01 to 05, unit-of-work.md Unit 2, component-methods.md (services/matching.py, services/follow_up.py, verification/matching.py), and the Foundation route table. **No questions raised.**
+
+Four findings from reading the built Foundation code, all reported in the design for approval:
+1. `SessionStateResponse` does not include `questions`, though `SessionState` has the field. Decision 3 requires it. Foundation model change, same shape as the `entries`/`grouping_failed` change the team approved for Unit 5.
+2. `FollowUpQuestion` has no field able to record 'no' or 'skipped' (decision 4). Needs `state` and `fact_id`.
+3. `ConfirmedFact` has no requirement link (decision 4). Needs `requirement`, optional because FR-330 facts created from the suggestions screen have no requirement.
+4. Foundation's built `drop_unsupported_matches()` maps a match whose evidence all fails to resolve to `not_found`, while decision 2 says a `found` without evidence becomes `needs_confirmation`. Resolved in favour of decision 2, which reads as an ordered pipeline; Unit 2 composes `find_invalid_evidence` + its own M3/M4 instead of calling `drop_unsupported_matches`. The safety property Foundation's docstring protects is preserved, and the user gets a question instead of a silent 'not found'. Flagged explicitly for the team.
+
+Wrote the plan and four design artifacts, then stopped for approval."
+**Context**: CONSTRUCTION — Unit 2 (JD & Matching), Functional Design. Resiliency Baseline skipped at this stage per the conditional-enforcement rule (opted out, rules file never loaded).
+
+---
