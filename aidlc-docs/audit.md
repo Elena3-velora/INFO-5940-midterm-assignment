@@ -1782,3 +1782,40 @@ US-RESUME-02 acceptance criterion). Per Standing Rule 1 the impact is stated in 
 document has been changed**.
 
 ---
+
+## Unit 1 Approval Confirmed + Phone Bug Fix
+**Timestamp**: 2026-12-16T19:06:02Z
+**User Input**: "We re-tested the Unit 1 fixes and confirm the approval. One small bug: "(607) 555-0199" is extracted as "607) 555-0199". Please fix it and add a test.
+
+Unit 5 answers:
+Q1: A, with additions. Each line number is used once at most, and an item's lines must be consecutive. Code strips leading bullet marks and joins wrapped lines. Section titles such as EDUCATION should not become items, so the model returns those line numbers separately. Code accepts a line as a section title only if it looks like one (short, no digits). Otherwise it is kept under "other", so no content can be lost that way.
+Q2: A. structured() already retries transient failures, and a second LLM call would break NFR-405. Lines the model misses go under "other" and are not a failure. If the call fails or the output is unusable, show every line as an item with the message "We could not group your resume automatically. Please check each line, or go back and submit it again."
+Q3: A. This is already settled in domain-entities.md section 7, including entry-less IDs such as skl1. Please search all approved documents before asking a question.
+Q4: A. Users must be able to fix a bullet that was grouped wrongly. Use a simple "Move to" list of existing headings. We approve the changes to requirements.md and stories.md. Creating new headings by hand is out of scope for the MVP, so record it as a known limitation.
+Q5: A.
+Q6: A. Do not add a threshold. Always show one line on the review screen: "Please check that every line is correct and in the right place."
+
+We approve this plan with these answers. If nothing conflicts, write the design documents and keep them short, because most rules are already in the Foundation documents."
+**AI Response**: "Unit 1 approval confirmed. Phone bug fixed and 7 tests added. Q3 conceded: domain-entities.md section 7 settled the ID scheme in full, including skl1, and I should have found it by searching. Writing Unit 5 design documents."
+**Context**: Construction - Unit 1 approved (confirmed); Unit 5 Functional Design Part 1 APPROVED with 6 answers; Part 2 starting.
+
+### Phone extraction bug
+
+`_PHONE_RE` began `\+?\d`, so it could not start on a bracket: `(607) 555-0199` matched from the
+area code and was stored as `607) 555-0199`. Every earlier test asserted a **substring** of the
+phone (`"555-0142" in contact.phone`), so none of them caught it. Fixed by admitting an optional
+`+`, country digit, separators and opening bracket in the leading group; `+1 (607) 555-0199` is
+now captured whole rather than from its area code. 7 new tests, 6 of them a parametrised table of
+written formats asserting **equality**, not containment, plus one asserting the whole line is
+removed from the resume. Recorded in `business-logic-model.md` section 5.
+
+### Q3 - a question that should not have been asked
+
+The team is right. `construction/foundation/functional-design/domain-entities.md` section 7
+settles the ID scheme completely: the allocation table, the prefixes `edu/exp/prj/skl/oth`, and
+the entry-less `skl1` form. This is the **second** time a question was asked that approved
+documents already answered (the first was session-ID generation at NFR Design Q1). Recorded as a
+standing rule: grep every approved document - including the per-unit `construction/` ones - before
+writing any question.
+
+---

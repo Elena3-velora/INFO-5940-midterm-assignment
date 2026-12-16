@@ -22,7 +22,13 @@ _CONTACT_WINDOW_LINES = 10
 _NAME_SEARCH_LINES = 3
 
 _EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
-_PHONE_RE = re.compile(r"(?:\+?\d[\d\s().\-]{5,}\d)")
+#: CORRECTED 2026-12-16 (second review): the pattern began `\+?\d`, so it could
+#: not start on a bracket. "(607) 555-0199" matched from the 6 and was stored as
+#: "607) 555-0199" -- a stray bracket in the user's own contact details, and a
+#: field they would have had to retype. The leading group now admits an optional
+#: `+`, an optional country digit, separators, and an optional opening bracket,
+#: so "+1 (607) 555-0199" is captured whole rather than from its area code.
+_PHONE_RE = re.compile(r"\+?\d?[\s.\-]*\(?\d[\d\s().\-]{5,}\d")
 _URL_RE = re.compile(r"(?:https?://\S+|(?:www\.)?(?:linkedin\.com|github\.com)/\S+)", re.I)
 
 #: Header lines carry several fields side by side. A whole-line scan can match at

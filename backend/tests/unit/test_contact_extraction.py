@@ -12,6 +12,7 @@ user an editable box); an eaten line is not.
 
 from __future__ import annotations
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -142,6 +143,36 @@ def test_the_window_stops_at_the_first_section_heading() -> None:
 def test_a_name_in_capitals_is_not_treated_as_a_heading() -> None:
     contact, _ = extract_contact_block("ALEX CHEN\nalex@example.com\n\nEXPERIENCE\nDid things")
     assert contact.name == "ALEX CHEN"
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "(607) 555-0199",
+        "+1 (607) 555-0199",
+        "607-555-0199",
+        "607.555.0199",
+        "555-0123",
+        "+44 20 7946 0958",
+    ],
+)
+def test_a_phone_is_captured_exactly_as_written(written: str) -> None:
+    """Reported 2026-12-16: "(607) 555-0199" came back as "607) 555-0199".
+
+    The pattern began `\\+?\\d`, so it could not start on a bracket and matched
+    from the area code instead -- leaving a stray bracket in a field the user
+    would then have had to retype. The earlier tests all asserted a SUBSTRING of
+    the phone, so none of them caught it.
+    """
+    contact, _ = extract_contact_block(f"Alex Chen\n{written}\n\nEXPERIENCE\nDid things")
+    assert contact.phone == written
+
+
+def test_the_whole_phone_line_is_removed() -> None:
+    """A partial match would leave the unmatched bracket behind in the resume."""
+    _, remaining = extract_contact_block("Alex Chen\n(607) 555-0199\n\nEXPERIENCE\nDid things")
+    assert "607" not in remaining
+    assert "(" not in remaining
 
 
 def test_a_real_phone_containing_a_year_is_still_a_phone() -> None:

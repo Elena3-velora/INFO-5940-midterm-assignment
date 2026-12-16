@@ -312,7 +312,9 @@ rule is now stated as an invariant rather than left implicit.
 3. FIELDS. Test EVERY segment and record EVERY hit — not the first hit per line:
      email    one @, a dot after it, no spaces
      url      http(s)://… or a bare linkedin.com / github.com path
-     phone    7-15 digits allowing + ( ) - . and spaces,
+     phone    7-15 digits allowing + ( ) - . and spaces, and MAY START ON A
+              BRACKET OR A + (corrected 2026-12-16: the pattern required a digit
+              first, so "(607) 555-0199" was stored as "607) 555-0199"),
               REJECTED when the whole segment is a year or a year range:
                 ^(19|20)\d\d$  or  ^(19|20)\d\d\s*[-–—]|to\s*((19|20)\d\d|present|current)$
               and never tested inside a segment that is already a url
