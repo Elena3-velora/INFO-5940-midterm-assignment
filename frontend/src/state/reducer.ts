@@ -24,6 +24,8 @@ export type Action =
   | { type: 'session-loaded'; session: SessionStateResponse }
   | { type: 'request-started'; generating?: boolean }
   | { type: 'request-failed'; message: string }
+  /** Unit 6: a request that returns no session (a download) ended well. */
+  | { type: 'request-finished' }
   | { type: 'session-ended' }
   | { type: 'privacy-acknowledged' }
   | { type: 'error-dismissed' }
@@ -48,6 +50,9 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, status: action.generating ? 'generating' : 'loading', error: null }
     case 'request-failed':
       return { ...state, status: 'error', error: action.message }
+    case 'request-finished':
+      // The session is kept as it is: export changes nothing (EX-11).
+      return { ...state, status: 'idle', error: null }
     case 'session-ended':
       return { ...state, status: 'session-ended', session: null }
     case 'privacy-acknowledged':

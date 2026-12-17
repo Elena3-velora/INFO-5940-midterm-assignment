@@ -552,3 +552,92 @@ describe('step 8 (Unit 4)', () => {
     })
   })
 })
+
+describe('step 9 (Unit 6)', () => {
+  const fileResponse = () =>
+    new Response(new Uint8Array([80, 75, 3, 4]), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="Priya_Natarajan_Resume.pdf"',
+      },
+    })
+
+  function stubExport(exportResponses: (() => Response)[]) {
+    const created: string[] = []
+    const revoked: string[] = []
+    const clicked: string[] = []
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: () => {
+        created.push('blob:1')
+        return 'blob:1'
+      },
+      revokeObjectURL: (url: string) => revoked.push(url),
+    })
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this.download)
+      })
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/sessions') return new Response(JSON.stringify({ session_id: 'abc' }))
+      if (url.endsWith('/export')) return (exportResponses.shift() ?? fileResponse)()
+      return new Response(JSON.stringify(session({ current_step: 9 })))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return { fetchMock, created, revoked, clicked, click }
+  }
+
+  const exports = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/export'))
+  const reads = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.filter(([url]) => url === '/api/sessions/abc')
+
+  it('renders the real export screen with no placeholder and no Continue', async () => {
+    stubExport([])
+    await mountPastPrivacy()
+    expect(await screen.findByRole('heading', { name: 'Export' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument()
+    expect(screen.queryByText('This step is provided by its own unit.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeDisabled()
+  })
+
+  it('downloads once, saves the named file, revokes the URL and never reloads the session', async () => {
+    const { fetchMock, created, revoked, clicked, click } = stubExport([])
+    await mountPastPrivacy()
+    const readsBefore = reads(fetchMock).length
+    await userEvent.click(await screen.findByRole('radio', { name: 'PDF' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }))
+    expect(await screen.findByText('Saved Priya_Natarajan_Resume.pdf.')).toBeInTheDocument()
+    expect(exports(fetchMock)).toHaveLength(1)
+    expect(JSON.parse(String((exports(fetchMock)[0][1] as RequestInit).body))).toEqual({
+      contents: 'resume',
+      format: 'pdf',
+    })
+    expect(clicked).toEqual(['Priya_Natarajan_Resume.pdf'])
+    expect(revoked).toEqual(created)
+    expect(reads(fetchMock).length).toBe(readsBefore)
+    click.mockRestore()
+  })
+
+  it('shows the server message on a refusal, and Retry downloads again', async () => {
+    const refusal = () =>
+      new Response(
+        JSON.stringify({
+          error: { code: 'EXPORT_BLOCKED', message: 'Your name is required before export.' },
+        }),
+        { status: 409 },
+      )
+    const { fetchMock, clicked, click } = stubExport([refusal])
+    await mountPastPrivacy()
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }))
+    expect(await screen.findByText('Your name is required before export.')).toBeInTheDocument()
+    expect(clicked).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    await waitFor(() => expect(clicked).toEqual(['Priya_Natarajan_Resume.pdf']))
+    expect(exports(fetchMock)).toHaveLength(2)
+    click.mockRestore()
+  })
+})

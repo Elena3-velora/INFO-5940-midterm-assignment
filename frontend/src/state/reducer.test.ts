@@ -224,3 +224,16 @@ describe('canAdvance (the Continue gate, team addition 3)', () => {
     })
   })
 })
+
+describe('request-finished (Unit 6)', () => {
+  it('ends a request without touching the session: export changes nothing (EX-11)', () => {
+    const session = makeSession({ current_step: 9 })
+    const loaded = reducer(initialState, { type: 'session-loaded', session })
+    const busy = reducer(loaded, { type: 'request-started' })
+    expect(isBusy(busy.status)).toBe(true)
+    const done = reducer(busy, { type: 'request-finished' })
+    expect(done.status).toBe('idle')
+    expect(done.error).toBeNull()
+    expect(done.session).toBe(session)
+  })
+})

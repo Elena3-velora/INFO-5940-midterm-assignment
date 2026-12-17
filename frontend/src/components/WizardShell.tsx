@@ -3,6 +3,8 @@ import { SessionEndedError, api, messageFor } from '../api/client'
 import type {
   AnswerOutcome,
   ContactUpdate,
+  ExportContents,
+  ExportFormat,
   RequirementEdit,
   ResumeItemEdit,
   SessionStateResponse,
@@ -23,6 +25,7 @@ import { StaleBanner } from './StaleBanner'
 import { StepFrame } from './StepFrame'
 import { SuggestionsReview } from './SuggestionsReview'
 import { CoverLetterStep } from './CoverLetterStep'
+import { ExportStep } from './ExportStep'
 import styles from './WizardShell.module.css'
 
 /** sessionStorage holds the session ID and nothing else (V-6). */
@@ -38,11 +41,29 @@ const STEP_TITLES: Record<number, string> = {
   6: 'Fill in the gaps',
   7: 'Review suggested rewrites',
   8: 'Cover letter (optional)',
+  9: 'Export',
 }
 
 interface Attempt {
   operation: () => Promise<SessionStateResponse>
   options: { generating?: boolean }
+  /**
+   * Unit 6: set when the attempt was a download, so Retry downloads again rather
+   * than replaying whatever mutation happened to come before it.
+   */
+  download?: { contents: ExportContents; format: ExportFormat }
+}
+
+/** Saves a downloaded file through a temporary object URL (frontend-components §6). */
+function saveFile(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function WizardShell() {
@@ -83,26 +104,6 @@ export function WizardShell() {
     [state.status],
   )
 
-  /**
-   * Re-runs the operation that failed, with its original options so a retried
-   * generation still shows the generating state.
-   *
-   * The first implementation called goToStep(step) here: Retry re-saved the
-   * wizard position and reported success while the upload or generation the
-   * user was waiting on had never been retried at all.
-   *
-   * Passed unconditionally. Both paths that can set state.error -- onMutate's
-   * catch and the bootstrap's -- record the attempt before awaiting, so an
-   * error on screen always has something to replay. Gating the prop on
-   * lastAttempt.current would mean reading a ref during render, which React
-   * rightly forbids; the guard lives in ErrorBanner for callers that genuinely
-   * have nothing to retry.
-   */
-  const retry = useCallback(() => {
-    const attempt = lastAttempt.current
-    if (!attempt) return
-    void onMutate(attempt.operation, attempt.options)
-  }, [onMutate])
 
   // On mount: resume the stored session, or create one. The wizard reads state
   // on mount and after each mutation, and AT NO OTHER TIME -- a background poll
@@ -285,6 +286,61 @@ export function WizardShell() {
     void onMutate(() => api.discardCoverLetter(sessionId))
   }, [sessionId, onMutate])
 
+  // Unit 6 (FR-801 to FR-811). NOT through onMutate: export returns a file, not a
+  // session, and changes nothing, so the session is never reloaded (EX-11). It
+  // still uses the same busy state, error mapping and session-ended path.
+  const downloadExport = useCallback(
+    async (contents: ExportContents, format: ExportFormat): Promise<string | null> => {
+      if (!sessionId || isBusy(state.status)) return null
+      lastAttempt.current = {
+        operation: () => api.getSession(sessionId),
+        options: {},
+        download: { contents, format },
+      }
+      dispatch({ type: 'request-started' })
+      try {
+        const file = await api.exportFiles(sessionId, contents, format)
+        saveFile(file.filename, file.blob)
+        dispatch({ type: 'request-finished' })
+        return file.filename
+      } catch (error) {
+        if (error instanceof SessionEndedError) {
+          sessionStorage.removeItem(SID_KEY)
+          dispatch({ type: 'session-ended' })
+          return null
+        }
+        dispatch({ type: 'request-failed', message: messageFor(error) })
+        return null
+      }
+    },
+    [sessionId, state.status],
+  )
+
+  /**
+   * Re-runs the operation that failed, with its original options so a retried
+   * generation still shows the generating state.
+   *
+   * The first implementation called goToStep(step) here: Retry re-saved the
+   * wizard position and reported success while the upload or generation the
+   * user was waiting on had never been retried at all.
+   *
+   * Passed unconditionally. Both paths that can set state.error -- onMutate's
+   * catch and the bootstrap's -- record the attempt before awaiting, so an
+   * error on screen always has something to replay. Gating the prop on
+   * lastAttempt.current would mean reading a ref during render, which React
+   * rightly forbids; the guard lives in ErrorBanner for callers that genuinely
+   * have nothing to retry.
+   */
+  const retry = useCallback(() => {
+    const attempt = lastAttempt.current
+    if (!attempt) return
+    if (attempt.download) {
+      void downloadExport(attempt.download.contents, attempt.download.format)
+      return
+    }
+    void onMutate(attempt.operation, attempt.options)
+  }, [onMutate, downloadExport])
+
   if (state.status === 'session-ended') {
     return <SessionEndedScreen onStartOver={() => window.location.reload()} />
   }
@@ -374,8 +430,9 @@ export function WizardShell() {
             onDiscard={discardCoverLetter}
           />
         )}
-        {/* Step 9 is owned by its own unit; Foundation ships the frame. */}
-        {step > 8 && <p>This step is provided by its own unit.</p>}
+        {step === 9 && state.session && (
+          <ExportStep busy={busy} session={state.session} onDownload={downloadExport} />
+        )}
       </StepFrame>
     </main>
   )

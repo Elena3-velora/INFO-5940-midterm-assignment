@@ -120,10 +120,10 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       message and keeps the selection; keyboard: radios and Download reachable by Tab
 
 ## Step 10 — Wire step 9 into the wizard
-- [ ] `WizardShell.tsx`: title "Export", renders `ExportStep`, saves the blob through an object URL
+- [x] `WizardShell.tsx`: title "Export", renders `ExportStep`, saves the blob through an object URL
       and revokes it, no session reload after a download; placeholder removed
-- [ ] Shell test: download path calls `exportFiles` once and never `getSession`
-- [ ] `npm run build` clean
+- [x] Shell test: download path calls `exportFiles` once and never `getSession`
+- [x] `npm run build` clean
 
 ## Step 11 — Walkthrough through the running backend and Vite proxy
 - [ ] Scripted HTTP (`backend/tests/eval/walkthrough_export.py`) on `SAMPLE_RESUME_WEAK`: export
