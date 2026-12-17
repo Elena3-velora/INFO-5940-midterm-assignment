@@ -91,8 +91,8 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       any `tempfile` call, every export succeeds), **EX-11** (session state equal before and after)
 
 ## Step 7 — Route (`app/api/export.py`, registered in `main.py`)
-- [ ] `POST /api/sessions/{sid}/export`, no session lock (F7), `Response` with F6's headers
-- [ ] API tests asserting messages and headers, not only statuses: DOCX, PDF and zip each opened
+- [x] `POST /api/sessions/{sid}/export`, no session lock (F7), `Response` with F6's headers
+- [x] API tests asserting messages and headers, not only statuses: DOCX, PDF and zip each opened
       from the response bytes and read back; `Content-Disposition` file name; `Cache-Control:
       no-store`; security headers present; 409 `EXPORT_BLOCKED` text; 422 character text; 422
       no-letter text; 422 bad body; 404 unknown session; export while another request holds the
