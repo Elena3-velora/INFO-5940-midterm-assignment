@@ -210,16 +210,16 @@ as the README says.
   applied (`frontend-components.md` §8).
 - **Laptop check** (2026-12-17): Linghui Zhou installed the product on her own laptop from a fresh
   clone, where it had never been set up, with the same commands as the README. The install had no
-  errors. Linghui and Xinyi Wang each ran all nine steps on their own laptops. **Yunzhu Qiu's run
-  is not confirmed yet.**
+  errors. Linghui and Xinyi Wang each ran all nine steps on their own laptops. Yunzhu Qiu then
+  installed the product on her own laptop with the README commands and ran all nine steps
+  (confirmed 2026-12-17T03:20:12Z). **All three team members have run the product on their own
+  laptops.**
 
 ## Not tested
 - **Automated browser or end-to-end tests**: none exist. Visual layout, keyboard use and
   screen-reader behaviour (NFR-801 to NFR-803) were checked only by the team's manual
   click-through. No accessibility audit was run.
 - **Operating systems other than macOS**, including Windows commands in the README.
-- **The README on Yunzhu Qiu's laptop**: not confirmed yet. Linghui's fresh-clone install and
-  Linghui's and Xinyi's nine-step runs are done (above).
 - **The vision's "upload to export in about 10 minutes"**: not timed.
 - **Real-world resume files, and file upload in this stage's live runs**: the evaluation and all
   four walkthroughs pasted text. PDF and DOCX intake is covered by unit and API tests on
@@ -246,7 +246,8 @@ as the README says.
   in 4 of the 8 pairs, none flagged by the automatic checks (above). This is a README known
   limitation. The tense problem from Run 1 was fixed in the prompt and not seen again in 18
   letters.
-- **Still open**: Yunzhu Qiu's laptop run is not confirmed yet.
+- **Laptops**: all three team members have run the product on their own laptops.
+- **Still open**: nothing.
 - **Approval**: the team approved Build and Test on 2026-12-17, including the restyle and its
   three fixes.
 - **Operations**: not started, and not required for this project.

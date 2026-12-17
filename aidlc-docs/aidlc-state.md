@@ -582,13 +582,15 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
         model: all nine steps, a Word upload and PDF downloads, with no page errors.
   - [x] **Laptop check**: Linghui Zhou installed from a fresh clone on her own laptop with the
         README commands, with no errors. Linghui and Xinyi Wang each ran all nine steps on their
-        own laptops. **Yunzhu Qiu's run is not confirmed yet.**
+        own laptops. Yunzhu Qiu then installed with the README commands and ran all nine steps on
+        her own laptop (confirmed 2026-12-17T03:20:12Z). **All three team members have run the
+        product on their own laptops.**
   - [x] **Team approval of Build and Test** — **APPROVED 2026-12-17T03:01:56Z**, including the
         restyle and its three fixes.
 
-**Current resume point (updated 2026-12-17T03:01:56Z)**: **Workflow finished.** All six units and
-Build and Test are complete and approved. Operations is not started, and not required for this
-project. The only open item is Yunzhu Qiu's laptop run, which is not confirmed yet.
+**Current resume point (updated 2026-12-17T03:20:12Z)**: **Workflow finished.** All six units and
+Build and Test are complete and approved. All three team members have run the product on their
+own laptops. Operations is not started, and not required for this project. **Nothing is open.**
 
 *(Previous resume point, Part 4 final check, 2026-12-17: Build and Test awaiting team approval.)*
 
