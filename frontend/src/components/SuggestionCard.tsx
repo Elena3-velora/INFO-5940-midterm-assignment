@@ -50,11 +50,11 @@ export function SuggestionCard({ busy, session, suggestion, onDecide, onConfirm 
   return (
     <li className={styles.card} data-testid={`suggestion-${suggestion.id}`}>
       <div className={styles.pair}>
-        <div>
+        <div className={styles.side}>
           <span className={styles.label}>Original</span>
           <p className={styles.original}>{suggestion.original_text}</p>
         </div>
-        <div>
+        <div className={flagged ? styles.suggestedFlagged : styles.suggested}>
           <span className={styles.label}>Suggested</span>
           <p className={styles.proposed}>{suggestion.proposed_text}</p>
         </div>
@@ -96,6 +96,7 @@ export function SuggestionCard({ busy, session, suggestion, onDecide, onConfirm 
           </button>
           <button
             type="button"
+            className="btn-quiet"
             disabled={busy}
             onClick={() => onDecide(suggestion.id, { decision: 'reject' })}
           >

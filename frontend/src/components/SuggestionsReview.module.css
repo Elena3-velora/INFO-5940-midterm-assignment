@@ -16,6 +16,7 @@
 }
 
 .run {
+  composes: btn-primary from global;
   align-self: flex-start;
   padding: 0.5rem 1.1rem;
   font-weight: 600;
@@ -53,3 +54,7 @@
   margin: 0;
   padding: 0;
 }
+
+/* Step 7: cards with space between them (frontend-components §8). */
+.list { display: flex; flex-direction: column; gap: 1rem; }
+.group h3 { margin-top: 1.5rem; }

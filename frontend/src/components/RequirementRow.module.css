@@ -48,5 +48,6 @@
 }
 
 .delete {
+  composes: btn-quiet from global;
   padding: 0.4rem 0.7rem;
 }

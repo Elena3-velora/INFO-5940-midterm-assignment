@@ -1,16 +1,41 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.8rem 0;
-  border-bottom: 1px solid var(--border, #e4e4e7);
+  gap: 0;
+  overflow: hidden;
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e3e6ef);
+  border-radius: var(--radius, 12px);
 }
 
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+  padding: 24px 24px 16px;
 }
+
+.side,
+.suggested,
+.suggestedFlagged {
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border, #e3e6ef);
+}
+
+.suggested {
+  background: var(--ok-bg, #e8f5ef);
+  border-color: #b9e0cd;
+}
+
+.suggested .label { color: var(--ok, #1f7a55); }
+
+.suggestedFlagged {
+  background: var(--warning-bg, #fff9e8);
+  border-color: #f0d9a0;
+}
+
+.suggestedFlagged .label { color: var(--warning, #8a5a00); }
 
 .label {
   font-size: 0.8125rem;
@@ -92,6 +117,47 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+/* The flags and notes sit under the pair; sources, status and buttons form a
+   light footer (frontend-components §8). */
+.flags,
+.factNote {
+  padding: 0 24px 12px;
+}
+
+.sources {
+  border-top: 1px solid var(--border, #e3e6ef);
+  padding-top: 14px !important;
+}
+
+.sources,
+.reason,
+.status,
+.actions,
+.form {
+  background: var(--page, #f5f6fa);
+  padding: 6px 24px;
+}
+
+.card > :last-child {
+  padding-bottom: 18px;
+}
+
+.sources summary {
+  font-weight: 600;
+  color: var(--muted, #566078);
+  cursor: pointer;
+}
+
+.label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+}
+
+.original {
+  color: var(--text, #1c2233);
 }
 
 @media (max-width: 640px) {

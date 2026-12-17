@@ -37,7 +37,12 @@ export function StepFrame({
         <button type="button" onClick={onBack} disabled={!canGoBack || busy}>
           Back
         </button>
-        <button type="button" onClick={onNext} disabled={!canGoNext || busy}>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={onNext}
+          disabled={!canGoNext || busy}
+        >
           {busy ? 'Working…' : nextLabel}
         </button>
       </div>

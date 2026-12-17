@@ -153,6 +153,7 @@ export function ItemRow({ item, entries, busy, onEdit }: Props) {
         )}
 
         <button
+          className="btn-quiet"
           type="button"
           disabled={busy}
           onClick={() => onEdit({ operation: 'delete', item_ids: [item.id] })}

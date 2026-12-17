@@ -1,4 +1,87 @@
-:root { color-scheme: light; }
-body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
-button { font: inherit; padding: .4rem .9rem; cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .6; }
+/* Design tokens (frontend-components §8). The modules read these through
+   var(--name, fallback), so the fallbacks there only apply if this file is absent. */
+:root {
+  color-scheme: light;
+  --page: #f5f6fa;
+  --card: #ffffff;
+  --border: #e3e6ef;
+  --text: #1c2233;
+  --muted: #566078;
+  --accent: #4f5fdd;
+  --accent-hover: #3d4cc4;
+  --accent-bg: #eef0ff;
+  --ok: #1f7a55;
+  --ok-bg: #e8f5ef;
+  --warning: #8a5a00;
+  --warning-bg: #fff9e8;
+  --warn-bg: #fff9e8;
+  --warn-border: #f0d9a0;
+  --notice: #8a5a00;
+  --notice-bg: #fff9e8;
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --info-bg: #eef0ff;
+  --neutral-bg: #f5f6fa;
+  --heading-bg: #f5f6fa;
+  --radius: 12px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--page);
+}
+
+h1, h2, h3 { color: var(--text); line-height: 1.25; }
+
+/* Buttons: white with a border by default; .btn-primary is the one main action. */
+button {
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid #c9cedb;
+  border-radius: 8px;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+button:hover:not(:disabled) { background: var(--page); border-color: #a9b0c2; }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+/* Quiet actions: Delete, Reject. */
+.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.btn-quiet:hover:not(:disabled) { background: var(--danger-bg); border-color: transparent; color: var(--danger); }
+
+input[type='text'], input:not([type]), input[type='email'], input[type='tel'], input[type='url'],
+textarea, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid #c9cedb;
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  box-sizing: border-box;
+}

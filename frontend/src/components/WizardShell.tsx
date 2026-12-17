@@ -353,8 +353,16 @@ export function WizardShell() {
 
   return (
     <main className={styles.shell}>
-      <h1>Storywell</h1>
-      <ProgressIndicator current={step} />
+      <aside className={styles.sidebar}>
+        <div className={styles.brand}>
+          <span className={styles.mark} aria-hidden="true">
+            S
+          </span>
+          <h1 className={styles.name}>Storywell</h1>
+        </div>
+        <ProgressIndicator current={step} />
+      </aside>
+      <div className={styles.content}>
       {state.session && <StaleBanner stale={state.session.stale} />}
       {state.error && (
         <ErrorBanner
@@ -434,6 +442,7 @@ export function WizardShell() {
           <ExportStep busy={busy} session={state.session} onDownload={downloadExport} />
         )}
       </StepFrame>
+      </div>
     </main>
   )
 }

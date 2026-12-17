@@ -78,3 +78,7 @@
   flex-direction: column;
   gap: 0.25rem;
 }
+
+/* Inside the letter page: paragraphs read as a document, not a list of rows. */
+.paragraph { border-bottom: 0; padding: 0.5rem 0 0.9rem; }
+.text { line-height: 1.7; }

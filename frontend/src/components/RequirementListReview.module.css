@@ -54,6 +54,7 @@
 }
 
 .save {
+  composes: btn-primary from global;
   font-weight: 600;
 }
 

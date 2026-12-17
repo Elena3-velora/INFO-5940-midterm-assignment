@@ -40,6 +40,7 @@ export function ResumeUpload({ busy, onUpload, onPaste, session }: Props) {
         <input
           id="resume-file"
           ref={fileInput}
+          className={styles.fileInput}
           type="file"
           accept=".pdf,.docx"
           disabled={busy}
@@ -52,6 +53,14 @@ export function ResumeUpload({ busy, onUpload, onPaste, session }: Props) {
             event.target.value = ''
           }}
         />
+        {/* The visible picker. The input above stays focusable and labelled; this
+            second label only gives it a larger target (frontend-components §8). */}
+        <label className={styles.drop} htmlFor="resume-file">
+          <span className={styles.dropIcon} aria-hidden="true">
+            ↑
+          </span>
+          <span className={styles.dropTitle}>Choose a PDF or Word file</span>
+        </label>
         <p className={styles.hint}>PDF or Word (.docx), up to 5 MB and 4 pages.</p>
       </div>
 

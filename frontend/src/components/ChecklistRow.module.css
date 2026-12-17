@@ -74,3 +74,16 @@
   font-size: 0.9375rem;
   font-style: italic;
 }
+
+/* Step 5 pills (frontend-components §8): three colors, text kept. */
+.row { padding: 1rem 0; border-bottom-color: var(--border, #e3e6ef); }
+.found, .needs_confirmation, .not_found {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.65rem; border: 1px solid transparent;
+}
+.found::before, .needs_confirmation::before, .not_found::before {
+  content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor;
+}
+.found { border-color: #b9e0cd; }
+.needs_confirmation { border-color: #f0d9a0; }
+.not_found { background: var(--danger-bg, #fef3f2); color: var(--danger, #b42318); border-color: #f6c9c4; }

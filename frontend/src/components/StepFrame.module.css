@@ -1,4 +1,15 @@
-/* StepFrame */
-.frame { border: 1px solid #ddd; border-radius: .5rem; padding: 1.25rem; }
+/* StepFrame: the main card. */
+.frame {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e3e6ef);
+  border-radius: var(--radius, 12px);
+  padding: 28px;
+}
+.frame > h2 { margin: 0 0 1.25rem; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
 .body { min-height: 8rem; }
-.nav { display: flex; justify-content: space-between; margin-top: 1.25rem; }
+.nav {
+  display: flex; justify-content: space-between;
+  margin-top: 2rem; padding-top: 1.25rem;
+  border-top: 1px solid var(--border, #e3e6ef);
+}
+@media (max-width: 599px) { .frame { padding: 20px; } }

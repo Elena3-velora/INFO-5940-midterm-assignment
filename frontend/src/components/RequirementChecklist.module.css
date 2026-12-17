@@ -35,6 +35,7 @@
 }
 
 .run {
+  composes: btn-primary from global;
   align-self: flex-start;
   padding: 0.5rem 1.1rem;
   font-weight: 600;

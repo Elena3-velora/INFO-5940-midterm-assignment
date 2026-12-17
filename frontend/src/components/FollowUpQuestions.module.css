@@ -37,6 +37,7 @@
 }
 
 .continue {
+  composes: btn-primary from global;
   font-weight: 600;
 }
 
@@ -45,4 +46,7 @@
   font-size: 0.875rem;
   color: var(--muted, #52525b);
   font-variant-numeric: tabular-nums;
+}
+.generate {
+  composes: btn-primary from global;
 }
