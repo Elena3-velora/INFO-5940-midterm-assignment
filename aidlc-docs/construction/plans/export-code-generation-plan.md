@@ -79,12 +79,12 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] Property **EX-2 (PDF)**: generated resumes round-trip (fewer examples; PDFs are slower)
 
 ## Step 6 — Service (`services/export.py`, B1–B6, F1–F8, EX-7 to EX-11)
-- [ ] `assemble_export_content`, `file_stem`, `package_zip`, `export_files`
-- [ ] Tests: each block reason's exact 409 message and order; a stale or flagged letter blocks
+- [x] `assemble_export_content`, `file_stem`, `package_zip`, `export_files`
+- [x] Tests: each block reason's exact 409 message and order; a stale or flagged letter blocks
       `cover_letter` and `both` but **not** `resume`; no letter + letter selected → B2 message;
       pending suggestions never block and export their original text; accepted suggestions export
       their accepted text; names for "Priya Natarajan", "José O'Brien-Lee", "李明", "   "
-- [ ] Properties: **EX-7** (refused exactly when the reasons say), **EX-8** (stem alphabet,
+- [x] Properties: **EX-7** (refused exactly when the reasons say), **EX-8** (stem alphabet,
       never empty, one stem for all three), **EX-9** (zip has exactly two entries, each exactly
       the bytes rendered for it and reading back equal to the single export's layout; restated at
       Step 5), **EX-10** (under a guard that fails any `open` for writing and

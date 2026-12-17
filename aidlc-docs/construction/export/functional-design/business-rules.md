@@ -35,7 +35,7 @@ never blocked by it.
 | Rule | Rule text |
 |---|---|
 | F1 | Everything is built in memory (`BytesIO`, `bytes`). Nothing is written to disk or a temp file (NFR-102). Reading the bundled font is the only file access |
-| F2 | **Stem** from `contact.name`: Unicode NFKD, accents dropped, then every run of characters other than ASCII letters, digits and `-` becomes one `_`; `_` trimmed from both ends; at most 60 characters. "Priya Natarajan" → `Priya_Natarajan`; "José O'Brien-Lee" → `Jose_O_Brien-Lee` |
+| F2 | **Stem** from `contact.name`: Unicode NFKD, accents dropped, then every run of characters other than ASCII letters, digits and `-` becomes one `_`; `_` trimmed from both ends; at most 60 characters. "Priya Natarajan" → `Priya_Natarajan`; "José O'Brien-Lee" → `Jose_O_Brien-Lee`. *(Step 6, 2026-12-17)* Letters NFKD cannot decompose are folded by a fixed table first — Ø→O, Ł→L, Đ/Ð→D, Æ→AE, Œ→OE, ß→ss, Þ→Th, ı→i, Ħ→H (and lower case) — so "Øystein Ås" → `Oystein_As`, not `ystein_As` |
 | F3 | Names: `<stem>_Resume.<ext>`, `<stem>_Cover_Letter.<ext>`, `<stem>_Application.zip` |
 | F4 | Empty stem after cleaning: `Resume.<ext>`, `Cover_Letter.<ext>`, `Application.zip` (e.g. "李明") |
 | F5 | `both`: one `.zip` (deflated) holding exactly the resume and the letter, each in the chosen format, named by F3/F4 |
