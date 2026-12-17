@@ -52,7 +52,13 @@ never blocked by it.
 
 - The message names up to **3** distinct characters in order of first appearance, then "and N
   more". An invisible character is named by its code point, so it can still be found.
-- The quoted line is the first line that holds the first character, cut at 30 characters with "…".
+- The quoted line is the first line that holds the first character, cut at 30 characters with "…";
+  characters that do not print (controls, zero-width) are left out of the quote, and a character
+  that does not print is named by code point alone, without quotes.
+- *(Step 3, 2026-12-17)* C2 names the step where the line can be fixed: "the cover letter step"
+  when the line is a letter paragraph, otherwise "the resume review step" (name, contact and resume
+  lines are all edited there). Several characters: "There are hidden control characters (U+000C,
+  U+0001) in "…". Please remove them on the … step."
 - **Never** replaced, dropped or swapped for another font (F3 of the logic model: `fpdf2` alone
   drops it silently).
 - C1 runs on PDF only and C2 on DOCX only; a character the PDF font lacks is fine in a DOCX.

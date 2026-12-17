@@ -52,12 +52,12 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       functions' output
 
 ## Step 3 — Character checks (`services/export_render.py`, C1, C2, EX-5, EX-6)
-- [ ] `unshowable_characters(lines, fmt)` and the message builder (3 named, "and N more", the
+- [x] `unshowable_characters(lines, fmt)` and the message builder (3 named, "and N more", the
       line quoted at 30 characters)
-- [ ] Tests: "李明" in the name → exact C1 message for PDF, nothing for DOCX; U+000C in a bullet →
+- [x] Tests: "李明" in the name → exact C1 message for PDF, nothing for DOCX; U+000C in a bullet →
       exact C2 message for DOCX; a character missing only from the **bold** face is caught on a
       bold line; four distinct characters → "and 1 more"
-- [ ] Properties: a character outside the font always yields the message and never bytes (EX-5);
+- [x] Properties: a character outside the font always yields the message and never bytes (EX-5);
       any XML-invalid character the same for DOCX (EX-6)
 
 ## Step 4 — DOCX renderer (L6–L8, EX-2, EX-4)
