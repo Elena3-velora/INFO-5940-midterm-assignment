@@ -475,17 +475,25 @@ def check_paragraph(
 # reasons, F1) and render_docx(content) could not produce two documents for "both" (F9).
 # Layout lives in services/export_layout.py, rendering in services/export_render.py.
 #
+# services/export_layout.py
 # def contact_line(contact: ContactInfo) -> str | None
 # def resume_lines(contact: ContactInfo, items: list[ResumeItem]) -> list[DocLine]
 # def letter_lines(contact: ContactInfo, letter: CoverLetter) -> list[DocLine]
+# def export_preview(contact, items, letter: CoverLetter | None) -> ExportPreview  # Step 2
+# services/export_render.py
 # def unshowable_characters(lines: list[DocLine], fmt: ExportFormat) -> list[str]
-# def render_docx(lines: list[DocLine], title: str) -> bytes
+# def character_message(lines, fmt) -> str | None        # the C1/C2 text (Step 3)
+# def check_characters(lines, fmt) -> None                # raises InvalidInputError 422
+# def render_docx(lines: list[DocLine], title: str) -> bytes  # runs the C2 check itself
 # def render_pdf(lines: list[DocLine], title: str) -> bytes   # runs the C1 check itself
+# services/export.py
 # def assemble_export_content(session, contents: ExportContents) -> ExportContent
 #     B2 -> InvalidInputError 422; B3/B4 -> ExportBlockedError 409 (EXPORT_BLOCKED)
 # def file_stem(name: str) -> str
+# def file_name(stem: str, label: str, extension: str) -> str   # F3/F4 (Step 6)
 # def package_zip(files: dict[str, bytes]) -> bytes
 # def export_files(session, contents: ExportContents, fmt: ExportFormat) -> ExportFile
+# All of the above asserted by tests/unit/test_design_contract.py (Step 12, 2026-12-17).
 #
 # The original declarations are kept below for history.
 

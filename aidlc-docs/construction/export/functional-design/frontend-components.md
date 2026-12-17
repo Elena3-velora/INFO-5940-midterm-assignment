@@ -76,3 +76,11 @@ Types: `DocLine`, `ExportPreview`, `ExportContents`, `ExportFormat`;
 
 - `WizardShell`: step 9 renders `ExportStep`; the "provided by its own unit" placeholder is removed.
 - Export is not a mutation: the session is **not** reloaded after a download (EX-11).
+- *(Step 10, 2026-12-17)* The download does not go through `onMutate` (that path expects a session
+  back). It uses the same busy state, error mapping and session-ended handling, and a new reducer
+  action `request-finished` ends the busy state while keeping the session as it is.
+- *(Step 10)* The failed attempt records the download's choices, so **Retry after a failed download
+  downloads again** with the same contents and format, rather than replaying whatever mutation
+  came before it.
+- *(Step 9)* If the letter disappears while a letter option is selected, the selection falls back
+  to Resume.

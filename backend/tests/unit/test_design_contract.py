@@ -32,6 +32,21 @@ from app.services.cover_letter import (
     draft_cover_letter,
     edit_letter_paragraph,
 )
+from app.services.export import (
+    assemble_export_content,
+    export_files,
+    file_name,
+    file_stem,
+    package_zip,
+)
+from app.services.export_layout import contact_line, export_preview, letter_lines, resume_lines
+from app.services.export_render import (
+    character_message,
+    check_characters,
+    render_docx,
+    render_pdf,
+    unshowable_characters,
+)
 from app.services.shared import (
     build_final_resume_content,
     create_confirmed_fact,
@@ -94,6 +109,21 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
     # `tool_sources` added 2026-12-17 (Unit 4 approval change 2, L3a).
     (check_paragraph, ["text", "source_texts", "jd_terms", "tool_sources"], {"tool_sources"}),
     (find_format_flags, ["text"], set()),
+    # Unit 6 (Code Generation Step 12), as component-methods.md declares them.
+    (contact_line, ["contact"], set()),
+    (resume_lines, ["contact", "items"], set()),
+    (letter_lines, ["contact", "letter"], set()),
+    (export_preview, ["contact", "items", "letter"], set()),
+    (unshowable_characters, ["lines", "fmt"], set()),
+    (character_message, ["lines", "fmt"], set()),
+    (check_characters, ["lines", "fmt"], set()),
+    (render_docx, ["lines", "title"], set()),
+    (render_pdf, ["lines", "title"], set()),
+    (assemble_export_content, ["session", "contents"], set()),
+    (file_stem, ["name"], set()),
+    (file_name, ["stem", "label", "extension"], set()),
+    (package_zip, ["files"], set()),
+    (export_files, ["session", "contents", "fmt"], set()),
 ]
 
 

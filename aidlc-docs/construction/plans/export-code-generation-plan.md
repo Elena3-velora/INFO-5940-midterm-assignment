@@ -136,8 +136,8 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] No browser driver: the team clicks through step 9 themselves
 
 ## Step 12 — Documentation and summary
-- [ ] `component-methods.md` and the design-contract test match the built signatures
-- [ ] `construction/export/code/code-summary.md`: files, tests, defects found, walkthrough,
+- [x] `component-methods.md` and the design-contract test match the built signatures
+- [x] `construction/export/code/code-summary.md`: files, tests, defects found, walkthrough,
       differences from the design
 - [ ] `aidlc-state.md`, `audit.md`; all gates plus `npm run build`
 
