@@ -9,7 +9,7 @@ Storywell is a local web app that helps students and new graduates in the North 
 | Backend language | Python 3.12+ | Type hints required on all public functions |
 | Backend package manager | `uv` only | `pyproject.toml` for project and tool config; commit `uv.lock` |
 | Frontend language | TypeScript (strict mode) | No plain `.js` source files in `frontend/src` |
-| Frontend runtime | Node.js 22 LTS | |
+| Frontend runtime | Node.js 22 LTS | *(2026-12-17)* The frontend test suite passes on Node 20, 22, 24 and 26 |
 | Frontend package manager | `npm` | Commit `package-lock.json` |
 
 ## 2. Frameworks and Libraries
@@ -82,7 +82,8 @@ Rules for LLM use:
 
 REST + JSON, all routes under `/api`, versionless for the MVP. Errors return `{"error": {"code": str, "message": str}}` with an appropriate HTTP status.
 
-Initial endpoint sketch (Application Design may refine):
+Initial endpoint sketch (Application Design may refine). *Kept as the original plan; the routes as
+built are listed in the next table.*
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -96,11 +97,40 @@ Initial endpoint sketch (Application Design may refine):
 | POST | `/api/sessions/{sid}/cover-letter` | Generate a cover letter draft from accepted content and confirmed facts *(no `style` or `writing_sample`, cut 2026-12-16)* |
 | POST | `/api/sessions/{sid}/export` | Export confirmed content as DOCX or PDF |
 
+**Routes as built (2026-12-17)**, all under `/api/sessions`:
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `` | Create a session |
+| GET | `/{sid}` | Read the session state |
+| PUT | `/{sid}/step` | Save the current wizard step |
+| POST | `/{sid}/resume` | Upload PDF/DOCX or paste text; parse it |
+| PATCH | `/{sid}/items` | Edit, merge, split, move, delete or relabel resume items |
+| PATCH | `/{sid}/contact` | Save contact details |
+| POST | `/{sid}/jd` | Paste JD text; extract requirements |
+| PATCH | `/{sid}/requirements` | Edit the requirement list |
+| POST | `/{sid}/requirements/match` | Match requirements to the resume |
+| POST | `/{sid}/questions` | Generate follow-up questions |
+| POST | `/{sid}/questions/{question_id}/answer` | Answer, decline or skip a question |
+| POST | `/{sid}/facts` | Add a confirmed fact from the suggestions screen |
+| POST | `/{sid}/suggestions` | Generate rewrite suggestions |
+| PATCH | `/{sid}/suggestions/{suggestion_id}` | Accept, reject or edit a suggestion |
+| POST | `/{sid}/cover-letter` | Generate a cover letter |
+| PATCH | `/{sid}/cover-letter` | Edit a letter paragraph |
+| DELETE | `/{sid}/cover-letter` | Remove the letter |
+| POST | `/{sid}/export` | Export DOCX or PDF (resume, letter, or both as ZIP) |
+
 ### Processing flow
 
 `parse resume -> extract JD requirements -> match evidence -> ask follow-up questions -> generate suggestions -> verify sources -> user accepts/rejects -> cover letter -> export`
 
 ### Core data model (Pydantic)
+
+*(2026-12-17)* This is the original sketch. The built models in `backend/app/models/` extend it:
+`ResumeItem` has `entry_id` and `kind` (heading or bullet, `requirements.md` §7.3); `ContactInfo`
+was added (§7.4); `RequirementMatch.evidence_ids` may be non-empty for `found` and
+`needs_confirmation` (§7.1); `ConfirmedFact` records the requirement it answers. The models are
+the authority.
 
 ```python
 class ResumeItem(BaseModel):
@@ -155,8 +185,9 @@ backend/
 frontend/
   src/
     api/                 # typed API client
-    components/
-    pages/
+    components/          # one component per wizard step, plus shared ones
+    state/               # wizard reducer (2026-12-17: no pages/ folder was needed)
+    test/                # test helpers
 aidlc-docs/              # AI-DLC artifacts only; no application code here
 ```
 
@@ -190,7 +221,7 @@ Testing rules:
   - a skill the user did not confirm never appears in suggestions or the cover letter;
   - a suggestion with empty or unknown `source_ids` is rejected.
 - Eval runs report, per pair: number of suggestions, number flagged by verification, and any unsupported claim found on manual review.
-- No CI service for the MVP. Run `uv run pytest` and `npm test` locally before opening a pull request.
+- No CI service for the MVP. Run `uv run pytest` and `npm test` locally before committing to `main`. *(Amended 2026-12-17: the team committed straight to `main` and did not use pull requests.)*
 
 ## 7. Do NOT Use
 

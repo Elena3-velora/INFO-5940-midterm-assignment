@@ -2744,3 +2744,13 @@ In your report, give us: the test results for each Node version, the evaluation 
 **Context**: CONSTRUCTION — Unit 6 approved and complete; Part 1 of the Build and Test request done.
 
 ---
+
+## Build and Test — Part 2: README and documents
+**Timestamp**: 2026-12-17T01:27:17Z
+**User Input**: *(same message as the entry above, 2026-12-17T01:12:58Z; no new input)*
+**AI Response**: "README sections 1-5 rewritten to describe what was built: problem and why an LLM; LLM integration table per wizard step (steps 1, 3, 5, 6 when gaps exist, 7, 8 call the LLM; 2, 4, 9 do not) with what code checks; contact details removed by code before any LLM call; final scope, the two cuts and why, known limitations; tools and how the team worked from the team's facts; setup on a fresh laptop (clone, uv sync, npm ci, backend/.env, two terminals, URL, tests) and where the fictional samples are. Team Members table kept unchanged. Pre-check before pushing: install commands run on a clean local clone with uv 0.13.17 (installed in an isolated scratch venv because uv is not on this machine's PATH); both servers started from the README commands; page 200 and POST /api/sessions 201 through the Vite proxy. The first proxied request returned 500 because the backend was still starting (ECONNREFUSED in the Vite log); README now says to start the backend first and wait for 'Application startup complete'. Servers stopped by task id. Documents: technical-environment.md (tested Node versions, routes as built, data-model note, frontend folders, 'pull request' -> commit to main); requirements.md (NFR-508 reworded, §11 team description, §15 entry); vision.md (three open questions marked settled with their answers). stories.md checked: flag names, cut stories and counts match the product; no change.
+
+**Document-change impact check (standing rule 1)**: requirements.md — IMPACT, wording only, as instructed by the team in this message: NFR-508 and §11; no requirement added, removed or changed in substance; counts unchanged (79/51). stories.md — NO IMPACT."
+**Context**: CONSTRUCTION — Build and Test, Part 2 complete.
+
+---

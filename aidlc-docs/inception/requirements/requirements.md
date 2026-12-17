@@ -334,7 +334,7 @@ already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and th
 | NFR-505 | A truthfulness evaluation set of 8–10 resume/JD pairs shall run via `pytest -m eval` against the real API, manually before each milestone. | tech-env §6, vision §4 |
 | NFR-506 | Eval runs shall report per pair: number of suggestions, number flagged by verification, and any unsupported claim found on manual review. | tech-env §6 |
 | NFR-507 | Frontend tests (`vitest` + React Testing Library) shall cover upload, accept/reject, and export button state. | tech-env §6 |
-| NFR-508 | **No CI service for the MVP.** `uv run pytest` and `npm test` are run locally before opening a pull request. | tech-env §6, C1 = A |
+| NFR-508 | **No CI service for the MVP.** `uv run pytest` and `npm test` are run locally before committing to `main` *(amended 2026-12-17: the team committed to `main` and did not use pull requests)*. | tech-env §6, C1 = A |
 
 ### 6.6 Maintainability (NFR-6xx)
 
@@ -550,8 +550,12 @@ From Q12 = C with additions. This informs Units Generation.
 **Amended 2026-12-16**: parallel slice development replaced by sequential, single-driver
 construction (see §15).
 
-- **Team**: three developers, each using Claude Code — **Xinyi Wang** (xw785),
-  **Linghui Zhou** (lz633), and **Yunzhu Qiu** (yq337), per `README.md` "Team Members".
+- **Team**: **Xinyi Wang** (xw785), **Linghui Zhou** (lz633), and **Yunzhu Qiu** (yq337), per
+  `README.md` "Team Members". *(Amended 2026-12-17; was "three developers, each using Claude
+  Code".)* For the final project, Xinyi drove the single Claude Code session; Linghui reviewed
+  each unit's designs, plans and code and tested the app in a browser, with help from Claude chat;
+  Yunzhu set up AI-DLC and is recording the presentation. OpenAI Codex was installed
+  (`AGENTS.md`) but not used for product code. See `README.md` §4.
 - **Decomposition**: a **shared foundation unit built first**, then **vertical feature slices**,
   each slice covering both backend and frontend. The slice structure is unchanged; what changed
   on 2026-12-16 is *how* the slices are built — see "Construction mode" below.
@@ -633,6 +637,13 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-17 — Final documents check (Build and Test, Part 2)
+
+At the team's request, current statements were checked against the built product. **NFR-508**
+reworded: tests run before committing to `main`, as no pull requests were used. **§11 Team**
+reworded to describe how the team actually worked. No requirement was added, removed or changed
+in substance; counts unchanged (79 functional, 51 non-functional).
 
 ### 2026-12-17 — Unit 6 (Export) Functional Design
 

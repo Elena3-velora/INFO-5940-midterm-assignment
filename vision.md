@@ -100,6 +100,8 @@ At maturity, the product could include these areas. This section is aspirational
 
 ### Open questions
 
-- How should we handle a JD requirement the user partly has, for example "used SQL in one class"?
-- What does the exported DOCX and PDF template look like?
-- How many follow up questions are too many before the user gets tired?
+All three were settled during Construction (answers added 2026-12-17):
+
+- How should we handle a JD requirement the user partly has, for example "used SQL in one class"? **Settled**: it is labeled "needs confirmation", and the user is asked about it on the gaps step.
+- What does the exported DOCX and PDF template look like? **Settled**: one plain, single-column, ATS-friendly template (`requirements.md` FR-803): name and contact at the top, then Education, Experience, Projects, Skills and Additional, with each heading printed above its own bullets, in one bundled font (Liberation Sans).
+- How many follow up questions are too many before the user gets tired? **Settled**: one question per requirement without evidence, shown three at a time, and each can be skipped (FR-310).
