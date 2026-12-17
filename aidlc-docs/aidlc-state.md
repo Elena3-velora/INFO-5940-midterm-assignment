@@ -17,6 +17,7 @@
   **complete, awaiting team approval**. Build and Test not started.
   **Current stage** (updated 2026-12-17T01:12:58Z): **Unit 6 Code Generation APPROVED with 3 fixes (applied).
   All six units complete.** **Build and Test IN PROGRESS.**
+  **Current stage** (updated at Part 4): **Build and Test — all four parts done, AWAITING TEAM APPROVAL.**
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -238,7 +239,11 @@ mandatory "Cross-Unit NFR Constraints", and the "Extension Enforcement Map".
 
 Listed in the **2026-12-16 build order**. Unit numbers are identities, not positions.
 
-- [~] *(build 2)* **Unit 5 — Resume Pipeline** (Linghui Zhou): Functional Design, Code Generation
+- [x] *(build 2)* **Unit 5 — Resume Pipeline** (Linghui Zhou): Functional Design, Code Generation — **COMPLETE**
+  *(Marker corrected 2026-12-17 at the Build and Test final check: it had stayed `[~]` after the
+  explicit approval of 2026-12-16T20:30:51Z. The fourth-round heading fix that followed was the
+  team's own request; their next message started Unit 2, and no separate approval message was
+  given for that fix.)*
   - [x] Functional Design — **APPROVED 2026-12-16T19:06:02Z** with 7 team corrections applied.
         4 documents, deliberately short — Foundation's rules are referenced, not restated.
         **FR-134 added** (move a bullet between existing headings); **FR-114 amended** (a short
@@ -246,7 +251,7 @@ Listed in the **2026-12-16 build order**. Unit numbers are identities, not posit
         Unit 1 contact-extractor bug class: C4's "≤5 words, no digit" title test would have
         deleted `Python, SQL` and `Analyst Intern, Example Co`. C4 now requires a closed
         vocabulary, and both lines are required tests
-  - [~] Code Generation
+  - [x] Code Generation
     - [x] **Part 1 (plan) COMPLETE 2026-12-16T19:27:55Z** — 14 steps, 31 new files, 8 modified,
           ordered by dependency depth so the suite runs from Step 2. Includes the real step 1 and
           step 2 screens (no placeholders), the transferred contact endpoint, and one real API
@@ -549,12 +554,17 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
         future or ongoing (6 paragraphs, 3 pairs; no prompt carries today's date). PBT-08 gap
         found and fixed (`print_blob=True`). Seven documents in
         `construction/build-and-test/`, plus `truthfulness-eval.md` (team review section empty).
-  - [ ] Part 4 — final check
+  - [x] Part 4 — final check: state and audit reviewed (one marker corrected, one undated
+        Inception audit entry noted); full-history scan of 129 commits found no API key and no
+        committed `.env`; working tree clean and equal to `origin/main`
   - [ ] **Team approval of Build and Test** — not given. Stage NOT complete until then.
 
-**Current resume point (2026-12-17T01:12:58Z)**: **All six units complete and approved.** Build and Test
-**started at the team's request**, run as four parts (fixes, README and documents, Build and Test,
-final check) without stopping between them. Do not start Operations.
+**Current resume point (updated at the Part 4 final check, 2026-12-17)**: **All six units complete and approved.**
+**Build and Test Parts 1–4 done; awaiting team approval.** One open problem for the team
+(cover letters state past dates as future or ongoing; reported, not fixed), and the team's manual
+review of `construction/build-and-test/truthfulness-eval.md` is pending. **Do not start Operations.**
+
+*(Previous resume point, 2026-12-17T01:12:58Z: Build and Test started, Parts 1–4 to run.)*
 
 *(Previous resume point, 2026-12-17T01:03:48Z: Unit 6 Code Generation awaiting approval.)*
 
