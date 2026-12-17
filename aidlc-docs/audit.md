@@ -2879,3 +2879,24 @@ TIME LIMIT: stop after 20 minutes. If something is not finished, leave that part
 **Context**: Build and Test, change request (appearance only); 20-minute limit from 2026-12-17T02:42:31Z
 
 ---
+
+## Build and Test — Restyle applied; approval requested
+**Timestamp**: 2026-12-17T02:45:59Z
+**User Input**: "(none: completion of the restyle change request logged above)"
+**AI Response**: "Design first: frontend-components §8 (commit 5793a8a). Code in one revertable commit, d2efe49.
+- Tokens are in index.css.
+- Shell: fixed 250px sidebar at 900px and wider, with the S mark, the name and the numbered steps (check, current, gray); content up to 960px; below 900px the sidebar sits on top and the steps wrap.
+- Cards, primary and quiet buttons, and hover, focus and disabled states.
+- Step 1: dashed upload area 'Choose a PDF or Word file'. The input is visually hidden but focusable, and its focus ring shows on the area.
+- Step 2: entry cards built with CSS borders (:has), and quiet row controls.
+- Step 5: three colored pills, text kept.
+- Step 7: Original and Suggested side by side; Suggested on success colors, or warning colors when flagged; light footer.
+- Steps 8 and 9: white document pages.
+Text contrast was computed for every pair: the lowest is 4.62:1, accent on light accent.
+No test changed. Frontend 256 passed; lint, typecheck and build exit 0. Not checked visually in a browser: no headless browser is installed.
+Impact check (standing rule 3): requirements.md NO IMPACT, stories.md NO IMPACT. Appearance only; no behaviour, wording or acceptance criterion changes.
+Build and Test is NOT complete. Operations not started.
+Approval prompt: Build and test instructions complete. Ready to proceed to Operations stage?"
+**Context**: Build and Test, restyle change request completion; awaiting team approval
+
+---
