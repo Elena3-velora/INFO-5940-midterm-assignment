@@ -2592,3 +2592,15 @@ Approval of Unit 4 Code Generation requested; Unit 6 not started."
 **Context**: CONSTRUCTION — Unit 4 Code Generation Part 2 complete, awaiting approval.
 
 ---
+
+## Unit 4 (Cover Letter) — Code Generation approved with 3 changes
+**Timestamp**: 2026-12-17T00:02:00Z
+**User Input**: "Approve Unit 4 after these changes. Change the prompt and the source handling, not the checks.
+1. In the letter prompt, say: cite the line for every tool, number and role you mention, in every paragraph, including the closing. Do not use build, develop, create, design, write, lead, manage or drive, in any form, unless the cited line supports it. Never use them figuratively, as in "keep building on this work". Do not use "one" as a word for a thing or person.
+2. If a paragraph names a tool that it does not cite, and an entry-less skills line in the resume contains it, code adds that line as a source before the check. Do this for tools only, never for numbers or verbs, because those could belong to a different job.
+3. Run the real API 5 times on the weak sample resume and report every flag. The target is at least 4 of 5 letters with no flags. If it is not met, improve the prompt once more and run 5 again, then report the result either way.
+Update the design first, add tests, run the gates, log the approval, commit and push. Do not start Unit 6."
+**AI Response**: "Approval with changes recorded. Plan: design first (business-rules L3a and L4, business-logic-model §2.2/§2.3, domain-entities CL-2, component-methods check_paragraph, requirements FR-707), then prompt rules, the skills-line source rule (tools only; numbers and verbs still checked against cited lines only; the Unit 3 check functions unchanged), tests, then 5 real runs on the weak resume against the 4-of-5 no-flag target, with one more prompt round and 5 more runs if missed. Unit 6 not started."
+**Context**: CONSTRUCTION — Unit 4 Code Generation approval changes started.
+
+---

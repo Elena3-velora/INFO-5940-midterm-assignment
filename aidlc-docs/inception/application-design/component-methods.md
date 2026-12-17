@@ -453,7 +453,11 @@ def discard_cover_letter(session: SessionState) -> None:
 def find_format_flags(text: str) -> list[str]:
     """placeholder:<text>, greeting, sign_off (FR-705, FR-707)."""
 
-def check_paragraph(text: str, source_texts: list[str], jd_terms: frozenset[str]) -> list[str]:
+# CHANGED 2026-12-17 (Unit 4 approval change 2): keyword-only `tool_sources` -- texts given to
+# the term check only (L3a skills lines), never to the number or verb checks.
+def check_paragraph(
+    text: str, source_texts: list[str], jd_terms: frozenset[str], *, tool_sources: Sequence[str] = ()
+) -> list[str]:
     """FR-707. Unit 3's number, verb and term finders against source_texts, plus format flags.
     No invalid_source_ids short-circuit: unknown IDs are removed by the caller, and a paragraph
     with no sources is still checked."""

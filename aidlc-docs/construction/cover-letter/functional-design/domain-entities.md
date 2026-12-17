@@ -96,7 +96,7 @@ claim flags (`unsupported_number:`, `verb_inflation:`, `unsupported_term:`) are 
 | ID | Invariant |
 |---|---|
 | CL-1 | A stored letter has 3 or 4 paragraphs; edits never change the count |
-| CL-2 | Every stored `source_id` named a live resume item or fact when the letter was generated; no duplicates |
+| CL-2 | Every stored `source_id` named a live resume item or fact when the letter was generated; no duplicates. *(2026-12-17)* It is either cited by the model or an entry-less skills line added by L3a for a tool |
 | CL-3 | Every paragraph's text is non-empty after stripping and at most 1,000 characters |
 | CL-4 | An `edited` paragraph has no flags |
 | CL-5 | Regenerating or removing the letter retires every old paragraph ID; no new ID equals a retired one |

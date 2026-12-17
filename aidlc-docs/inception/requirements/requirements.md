@@ -236,7 +236,7 @@ already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and th
 | FR-704 | **The letter always opens "Dear Hiring Manager," and closes "Sincerely," followed by the user's name from `ContactInfo`. Both are added by deterministic code, never by the model.** (Was: a generic opening if no company or role is supplied; the generic opening is now used in every case.) | Q10 = D, amended 2026-12-16 (Unit 4 FD decision 2) |
 | FR-705 | On export, the user's name and contact details **from `ContactInfo` (FR-132)** shall appear at the top, with **no recipient address block and no placeholders**. The **sign-off shall carry the user's name, added by deterministic code**, because `ContactInfo` is never sent to the LLM (NFR-106) and the model therefore cannot write it. | Q10 = D, amended 2026-12-16 |
 | FR-706 | The draft shall be editable by the user before export, **paragraph by paragraph. An edit is the user's own words and clears that paragraph's flags; saving a flagged paragraph's text unchanged (ignoring whitespace) shall be rejected.** | vision §6, PR-2.4, amended 2026-12-16 (Unit 4 FD decision 5) |
-| FR-707 | **Each paragraph shall be verified deterministically.** Code removes cited IDs that name no resume item or confirmed fact, then flags unsupported numbers (FR-421), verb inflation (FR-422) and unsupported terms (FR-424) against the paragraph's cited sources **plus the typed company and role**. Requirements are never sources. A greeting, sign-off or bracketed placeholder written by the model is flagged too (FR-705). | Unit 4 FD decision 4, 2026-12-16 |
+| FR-707 | **Each paragraph shall be verified deterministically.** Code removes cited IDs that name no resume item or confirmed fact, then flags unsupported numbers (FR-421), verb inflation (FR-422) and unsupported terms (FR-424) against the paragraph's cited sources **plus the typed company and role**. *(2026-12-17)* If a paragraph names a tool it does not cite and an entry-less skills line contains it, code adds that line as a source for the tool check only, never for numbers or verbs. Requirements are never sources. A greeting, sign-off or bracketed placeholder written by the model is flagged too (FR-705). | Unit 4 FD decision 4, 2026-12-16 |
 | FR-708 | **The cover letter is optional.** Generating requires current matches and suggestions. Regenerating replaces the letter and retires its paragraph IDs; the screen asks first if the user has edited it. The user may continue to export without a letter; **if a letter exists, it must be current and have no flags** before Continue, and the server blocks export on the same condition (NFR-210). | Unit 4 FD decisions 6, 7, 2026-12-16 |
 
 ### 5.8 Export (FR-8xx)
@@ -630,6 +630,15 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-17 — Unit 4 (Cover Letter) Code Generation approval changes
+
+| Area | Change |
+|---|---|
+| §5.7 FR-707 | Skills-line sources for tools: an entry-less skills line containing a tool the paragraph names but does not cite is added as a source, for the term check only |
+
+Active functional count unchanged (**76**). The prompt change (cite every tool, number and role;
+no figurative strong verbs) changes no requirement.
 
 ### 2026-12-16 (ninth change of the day) — Unit 4 (Cover Letter) Functional Design
 
