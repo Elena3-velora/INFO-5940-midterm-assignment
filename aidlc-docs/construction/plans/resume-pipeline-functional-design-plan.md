@@ -82,6 +82,11 @@ their source, and the design will follow them without a question.
 Six questions. Each carries a recommendation; "Other" is available on every one. Please replace
 each `[Answer]:` tag with your choice and any notes.
 
+> **Note (2026-12-17):** the six `[Answer]:` tags below had been left blank; §7 held only a
+> summary. The answers were copied word for word on 2026-12-17 from the team's message in
+> `audit.md`, entry "Unit 1 Approval Confirmed + Phone Bug Fix", timestamp 2026-12-16T19:06:02Z
+> (section "Unit 5 answers"). Nothing was changed or added.
+
 ---
 
 ### Q1. What does the LLM return from the parse call?
@@ -109,7 +114,7 @@ is that the model cannot clean up genuine extraction noise (a mid-sentence page 
 would allow — but silently rewriting the user's resume is exactly what PR-1 forbids, so that
 "cost" looks more like the rule working.
 
-**[Answer]:**
+**[Answer]:** A, with additions. Each line number is used once at most, and an item's lines must be consecutive. Code strips leading bullet marks and joins wrapped lines. Section titles such as EDUCATION should not become items, so the model returns those line numbers separately. Code accepts a line as a section title only if it looks like one (short, no digits). Otherwise it is kept under "other", so no content can be lost that way.
 
 ---
 
@@ -137,7 +142,7 @@ be clearly signposted rather than silent: the review screen should say the group
 determined and needs checking. Note that A and C both depend on FR-130 being genuinely sufficient
 to rebuild grouping by hand, which is what Q4 is about.
 
-**[Answer]:**
+**[Answer]:** A. structured() already retries transient failures, and a second LLM call would break NFR-405. Lines the model misses go under "other" and are not a failure. If the call fails or the output is unusable, show every line as an item with the message "We could not group your resume automatically. Please check each line, or go back and submit it again."
 
 ---
 
@@ -163,7 +168,7 @@ acceptable because IDs are immutable and never reused by design (Foundation Q1),
 a birth certificate, not a current address. The design will say so explicitly rather than leave
 someone to discover it.
 
-**[Answer]:**
+**[Answer]:** A. This is already settled in domain-entities.md section 7, including entry-less IDs such as skl1. Please search all approved documents before asking a question.
 
 ---
 
@@ -193,7 +198,7 @@ reuses the retire-and-mint rule Foundation already specified. This would be a ne
 new acceptance criterion on US-RESUME-02 — Standing Rule 1 applies, so it needs your explicit
 agreement before `requirements.md` and `stories.md` change.
 
-**[Answer]:**
+**[Answer]:** A. Users must be able to fix a bullet that was grouped wrongly. Use a simple "Move to" list of existing headings. We approve the changes to requirements.md and stories.md. Creating new headings by hand is out of scope for the MVP, so record it as a known limitation.
 
 ---
 
@@ -219,7 +224,7 @@ Foundation just built for the contact window — but resumes label sections inco
 file too much under `other`, and the review screen would then be full of corrections the user has
 to make before doing anything useful.
 
-**[Answer]:**
+**[Answer]:** A.
 
 ---
 
@@ -242,7 +247,7 @@ six items — and getting it wrong means rejecting a correct parse. A is right t
 but says nothing when the screen shows three items for a two-page resume, which is the moment they
 most need to be told to look. C is A plus a sentence.
 
-**[Answer]:**
+**[Answer]:** A. Do not add a threshold. Always show one line on the review screen: "Please check that every line is correct and in the right place."
 
 ---
 

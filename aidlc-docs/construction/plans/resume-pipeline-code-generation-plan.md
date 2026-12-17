@@ -51,34 +51,34 @@ The team found that returning a separate `ParsedResumeReview` would break
 neither `entries` nor `grouping_failed`, **a reload would silently lose the Move list and the
 fallback notice**. Approved fix, touching Foundation:
 
-- [ ] `backend/app/models/api.py` *(modify)* — `SessionStateResponse` gains
-      `entries: list[EntryRef]` and `grouping_failed: bool`
-- [ ] `backend/app/store.py` *(modify)* — `SessionState.grouping_failed: bool = False`;
-      `to_response()` returns both (entries computed from the live headings)
-- [ ] `backend/tests/unit/test_design_contract.py` *(modify)* — assert both fields exist on
-      `SessionStateResponse`, so the next unit cannot drop them
-- [ ] `backend/tests/unit/test_store.py` *(modify)* — `entries` is exactly the live headings in
-      document order (RI-6); `grouping_failed` round-trips through `to_response()`
+- [x] `backend/app/models/api.py` *(modify)* — `SessionStateResponse` gains
+      `entries: list[EntryRef]` and `grouping_failed: bool` *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `backend/app/store.py` *(modify)* — `SessionState.grouping_failed: bool = False`;
+      `to_response()` returns both (entries computed from the live headings) *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `backend/tests/unit/test_design_contract.py` *(modify)* — assert both fields exist on
+      `SessionStateResponse`, so the next unit cannot drop them *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `backend/tests/unit/test_store.py` *(modify)* — `entries` is exactly the live headings in
+      document order (RI-6); `grouping_failed` round-trips through `to_response()` *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
 
 **All three Unit 5 routes return `SessionStateResponse`.** `ParsedResumeReview` survives only as
 the React component name.
 
 ### Step 1 — Models
 
-- [ ] `backend/app/models/resume.py` *(modify)* — add `ResumeUpload`, `ContactUpdate`,
-      `ResumeItemEdit`, `EntryRef`
-- [ ] `backend/app/models/parsing.py` *(new)* — `ProposedItem`, `ParsedGrouping` (the LLM schema)
-- [ ] `backend/app/models/__init__.py` *(modify)* — re-export
+- [x] `backend/app/models/resume.py` *(modify)* — add `ResumeUpload`, `ContactUpdate`,
+      `ResumeItemEdit`, `EntryRef` *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `backend/app/models/parsing.py` *(new)* — `ProposedItem`, `ParsedGrouping` (the LLM schema) *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `backend/app/models/__init__.py` *(modify)* — re-export *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
 
 **Tests** — `backend/tests/unit/test_models_resume.py`
-- [ ] RP-1: exactly one of `text` or a file
-- [ ] RP-4: `to_entry_id` set iff `operation == "move"`
-- [ ] RP-5: `item_ids` length 2+ for `merge`, exactly 1 otherwise
-- [ ] RP-6: `section` operation never targets a bullet with an `entry_id`
-- [ ] `ParsedGrouping` has **no text field** — asserted by field introspection, so the
-      invariant cannot be removed silently
-- [ ] `EntryRef` carries `id`, `heading_text`, `section`
-- [ ] `ProposedItem.lines` rejects an empty list
+- [x] RP-1: exactly one of `text` or a file *(ticked 2026-12-17: tested at the API instead, `tests/api/test_resume.py` test_submitting_nothing_is_422 and test_submitting_both_a_file_and_text_is_422; the model holds only `text`)*
+- [x] RP-4: `to_entry_id` set iff `operation == "move"` *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] RP-5: `item_ids` length 2+ for `merge`, exactly 1 otherwise *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] RP-6: `section` operation never targets a bullet with an `entry_id` *(ticked 2026-12-17: tested in `tests/unit/test_resume_corrections.py` test_a_section_change_on_a_bullet_inside_an_entry_is_rejected)*
+- [x] `ParsedGrouping` has **no text field** — asserted by field introspection, so the
+      invariant cannot be removed silently *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `EntryRef` carries `id`, `heading_text`, `section` *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
+- [x] `ProposedItem.lines` rejects an empty list *(ticked 2026-12-17: present in the code; Unit 5 approved 2026-12-16T20:30:51Z)*
 
 *Covers*: domain-entities.md §1–§3, RP-1 to RP-7.
 

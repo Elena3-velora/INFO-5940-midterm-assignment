@@ -116,8 +116,8 @@ Execution steps for this stage, to be marked [x] as completed:
       compliant / non-compliant / N/A per rule with rationale — see `audit.md`, entry of
       2026-12-16 "Functional Design (Unit 1) — artifacts generated"
 - [x] L. Present the standardized 2-option completion message and wait for explicit approval
-- [ ] M. Log approval in `audit.md`; mark Functional Design complete for Unit 1 in
-      `aidlc-state.md`
+- [x] M. Log approval in `audit.md`; mark Functional Design complete for Unit 1 in
+      `aidlc-state.md` *(ticked 2026-12-17: audit.md "Functional Design (Unit 1 — Foundation): APPROVED", 2026-12-16T17:07:53Z; marked complete in aidlc-state.md)*
 
 ---
 

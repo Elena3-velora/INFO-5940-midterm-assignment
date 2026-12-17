@@ -60,8 +60,10 @@
 - [x] H. Evaluate Security Baseline and PBT compliance for this stage; record
       compliant / non-compliant / N/A per rule with rationale — see `audit.md`
 - [x] I. Present the standardized 2-option completion message and wait for explicit approval
-- [ ] J. Log approval in `audit.md` (timestamp read from `date -u`); mark NFR Requirements
-      complete in `aidlc-state.md`
+- [x] J. Log approval in `audit.md` (timestamp read from `date -u`); mark NFR Requirements
+      complete in `aidlc-state.md` — *(ticked 2026-12-17: approval logged in `audit.md`
+      "CONSTRUCTION — NFR Requirements APPROVAL", 2026-12-16T17:39:37Z; marked complete in
+      `aidlc-state.md`)*
 
 ---
 
@@ -96,6 +98,11 @@ Accessibility appears in no approved document at all.
 ---
 
 ## Step 4: Questions
+
+> **Note (2026-12-17):** the five `[Answer]:` tags below had been left blank. The answers were
+> copied word for word on 2026-12-17 from the team's answers in `audit.md`, entry "NFR
+> Requirements (Unit 1 — Foundation, all six units): Answers and Artifacts", timestamp
+> 2026-12-16T17:20:07Z. The team answered on 2026-12-16; nothing was changed or added.
 
 **5 questions.** Each carries a **Recommendation**. If you agree with all of them, replying
 "all recommended" is enough — I will record **A** for Q1, **B** for Q2, **A** for Q3, **A** for
@@ -133,7 +140,7 @@ outliving the client means an orphaned call still being billed after the user ha
 failure, and no way to tell a slow call from a dead one. If `high`-effort calls prove slower in
 practice, raising one constant is a one-line change — the interface does not move.
 
-[Answer]:
+[Answer]: D. Use one total deadline of 120 seconds for structured(), including any retry and delay, and raise the client timeout from 90 to 150 seconds. With option A plus a retry, two 60-second attempts exceed the 90-second client timeout, so the browser would give up first. High-effort calls on a long resume may also need more than 60 seconds. We approve updating frontend-components.md.
 
 ## Question 2 — Concurrency for multi-item work
 
@@ -164,7 +171,7 @@ without a written statement, five units each decide for themselves, and the firs
 appears will be discovered at Build and Test. Sizing `max_tokens` explicitly also keeps
 `stop_reason == "max_tokens"` (NFR-303) from becoming the default outcome on a long resume.
 
-[Answer]:
+[Answer]: B. One call per flow is faster and avoids rate limits. No unit may fan out per item without changing this contract.
 
 ---
 
@@ -200,7 +207,7 @@ Note this does **not** reopen the Resiliency Baseline opt-out. One retry at the 
 boundary is a local reliability decision inside this unit's design, not the extension's full
 rule set; the opt-out stays logged and its rules stay unloaded.
 
-[Answer]:
+[Answer]: A, with two conditions. Set max_retries=0 on the AsyncAnthropic client, because the SDK already retries twice by default and would stack with ours. Do not retry timeouts. In the SDK, APITimeoutError is a subclass of APIConnectionError, so exclude it explicitly. Retry only if enough of the 120-second deadline remains.
 
 ## Question 4 — `max_tokens` per call
 
@@ -222,7 +229,7 @@ successful-looking response rather than a clean `max_tokens` error. Per-call lim
 `stop_reason == "max_tokens"` meaningful: it says "this flow produced more than it should",
 which is useful at Build and Test. The parameter has a default, so no existing call site breaks.
 
-[Answer]:
+[Answer]: B. Keep 16,000 for every call, as one named constant. On claude-opus-5-5 thinking is always on and counts toward max_tokens, so 4,000 could cut off a high-effort cover letter before it finishes.
 
 ---
 
@@ -254,7 +261,7 @@ rejecting on the product's own terms: the personas include an international stud
 tailoring tool under time pressure, and `role="alert"` on the staleness banner is precisely what
 stops a user from missing the one message that explains why export is blocked.
 
-[Answer]:
+[Answer]: B. These basics cost little and our normal frontend tests can check them.
 
 ---
 

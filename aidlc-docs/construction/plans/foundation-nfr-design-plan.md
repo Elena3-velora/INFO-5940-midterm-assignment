@@ -20,13 +20,13 @@ asked, and every question carries a recommendation.
 - [x] **D.** Store this plan
 - [x] **E.** Collect answers; check for vagueness, ambiguity, and conflicts with approved
       documents — ask before writing if any conflict appears
-- [ ] **F.** Generate `nfr-design/nfr-design-patterns.md`
-- [ ] **G.** Generate `nfr-design/logical-components.md`
-- [ ] **H.** Standing Rule 1 check — assess impact on `requirements.md` and `stories.md`, prompt
-      if impacted
-- [ ] **I.** Validate all content per `common/content-validation.md` before file creation
-- [ ] **J.** Extension compliance summary (Security Baseline, Property-Based Testing)
-- [ ] **K.** Present the standardized 2-option completion message; log in `audit.md`
+- [x] **F.** Generate `nfr-design/nfr-design-patterns.md` *(ticked 2026-12-17: the file exists; audit.md "NFR Design, Part 2 (answers + artifacts)")*
+- [x] **G.** Generate `nfr-design/logical-components.md` *(ticked 2026-12-17: the file exists; same audit entry)*
+- [x] **H.** Standing Rule 1 check — assess impact on `requirements.md` and `stories.md`, prompt
+      if impacted *(ticked 2026-12-17: audit.md "NFR Design, Part 2", section "Standing Rule 1 — requirements and stories impact")*
+- [ ] **I.** Validate all content per `common/content-validation.md` before file creation *(left unticked 2026-12-17: no record in audit.md or the commits that this validation was done. The two files hold no Mermaid diagrams, only plain code blocks, but that was checked on 2026-12-17, not at the time)*
+- [x] **J.** Extension compliance summary (Security Baseline, Property-Based Testing) *(ticked 2026-12-17: audit.md "NFR Design, Part 2", extension compliance table)*
+- [x] **K.** Present the standardized 2-option completion message; log in `audit.md` *(ticked 2026-12-17: audit.md "NFR Design, Part 2" context line, then "NFR Design APPROVED with corrections")*
 
 ---
 

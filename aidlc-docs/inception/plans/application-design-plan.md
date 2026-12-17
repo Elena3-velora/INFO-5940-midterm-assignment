@@ -36,7 +36,7 @@ how business capabilities map onto concrete modules, and how the six units of wo
       some component; the FR-330 cross-slice dependency has an explicit, named resolution
       (`services/shared.py::create_confirmed_fact()`, Foundation unit) — see
       application-design.md's Traceability Check table
-- [ ] Step J: Present completion message and wait for approval
+- [x] Step J: Present completion message and wait for approval *(ticked 2026-12-17: audit.md "Application Design — Answers Validated and Artifacts Generated", 2026-11-22T01:15:00Z, and "Application Design — Approved", 2026-11-22T01:20:00Z)*
 
 ---
 

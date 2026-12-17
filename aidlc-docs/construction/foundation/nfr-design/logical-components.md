@@ -257,19 +257,26 @@ stage is satisfied inside that process.
 Stated as a checklist, because these units do not run NFR Design and this is the only place that
 binds them.
 
-- [ ] All session writes happen **after** the LLM call returns, in one synchronous block with no
+*(Ticked 2026-12-17 at the submission fix, after checking each constraint against the final code:
+only `app/llm/client.py` imports `anthropic`; no `print()` in `app/`; all six `structured()` calls
+set `effort`; every `log_event()` call passes a `LogEvent` member; every error class subclasses
+`StorywellError` with a SCREAMING_SNAKE code; 15 mutating and 2 read routes use the two
+dependencies; uploads and exports use `BytesIO`, with the only `Path` uses being the `.env` file
+and the bundled font folder; and each service writes the session only after its one LLM call.)*
+
+- [x] All session writes happen **after** the LLM call returns, in one synchronous block with no
       `await` between the first write and the last (**P6**)
-- [ ] Mutating endpoints declare `Depends(mutating_session)`; read endpoints declare
+- [x] Mutating endpoints declare `Depends(mutating_session)`; read endpoints declare
       `Depends(readable_session)` (**P5**)
-- [ ] No module besides `app/llm/client.py` imports `anthropic` (**NFR-301**)
-- [ ] No per-item LLM fan-out — one call per flow (**NFR-405**)
-- [ ] `effort` set explicitly per call, per Cross-Unit Constraint 1 (**NFR-306**)
-- [ ] Every untrusted block wrapped via `wrap_untrusted()`, after size validation (**P7**,
+- [x] No module besides `app/llm/client.py` imports `anthropic` (**NFR-301**)
+- [x] No per-item LLM fan-out — one call per flow (**NFR-405**)
+- [x] `effort` set explicitly per call, per Cross-Unit Constraint 1 (**NFR-306**)
+- [x] Every untrusted block wrapped via `wrap_untrusted()`, after size validation (**P7**,
       Constraint 2)
-- [ ] No `print()`; diagnostics via `log_event()` only (**P8**)
-- [ ] No file paths and no temp files — `BytesIO` only (**P10**, Constraint 3)
-- [ ] New error codes added by subclassing `StorywellError` with a `SCREAMING_SNAKE` code (**P4**)
-- [ ] New log events added as `LogEvent` enum members — never as a free-text string (**P8**,
+- [x] No `print()`; diagnostics via `log_event()` only (**P8**)
+- [x] No file paths and no temp files — `BytesIO` only (**P10**, Constraint 3)
+- [x] New error codes added by subclassing `StorywellError` with a `SCREAMING_SNAKE` code (**P4**)
+- [x] New log events added as `LogEvent` enum members — never as a free-text string (**P8**,
       C7)
 
 ---

@@ -2979,3 +2979,90 @@ Operations not started."
 **Context**: Build and Test complete; workflow finished
 
 ---
+
+## After the workflow — the AI's last report pasted back
+*(Note added 2026-12-17T03:11:50Z: the team says this message was pasted by mistake. It changed nothing.)*
+**Timestamp**: 2026-12-17T03:07:49Z
+**User Input**: "Build and Test is now marked complete and approved. The vision's target of 0 unsupported claims is recorded as not met. Everything is in commit `b9e877c`, the working tree is clean, and HEAD matches origin/main. Only documents changed; no product code.
+
+Your message is logged in audit.md at 2026-12-17T03:01:56Z.
+
+1. **Team result:** section 1.4 of `truthfulness-eval.md` now has your review. The method is worded exactly as you gave it, with nothing saying each member read every line.
+   - It lists the 5 claims counted as unsupported, the 2 looked at and not counted, and the four pairs where nothing was found.
+   - It states the target was not met: 5 claims in 4 of the 8 pairs, none caught by the automatic checks because they change meaning or order.
+   - The AI's own review had missed two of the 5 and called two others minor. I added notes to the two places in section 5 that said \"one date-order error remains\" and \"no unsupported fact found\", pointing to your result.
+2. **Summary and README:** `build-and-test-summary.md` says plainly that the target was not met, with your 5 findings. The README's known limitations have one new sentence with this result, and its date limitation now says the date-order error is one of the 5. No current document says only one problem remains; the only older wording is in dated historical entries in the state file and the audit log.
+3. **Laptop check:** recorded in the summary and the state file:
+   - Linghui's fresh-clone install, using the README commands, had no errors.
+   - Linghui and Xinyi each ran all nine steps on their own laptops.
+   - Yunzhu's run is recorded as not confirmed yet. It is the only open item.
+4. **Restyle browser check:** recorded as you described: Claude chat walked through all nine steps with a fake model, including a Word upload and PDF downloads, with no page errors.
+5. **State file:** Build and Test and the Construction phase are marked complete. Operations is marked not started and not required for this project. I checked every stage from Workspace Detection to Units Generation, Units 1–6 and Build and Test against the approval entries in audit.md, and all match.
+
+Operations has not been started."
+(Note: this is the AI's previous report, pasted back word for word with no words of the user's own.)
+**AI Response**: "No instruction found. Checked the report against the repository; every point holds: HEAD b9e877c equals origin/main; §1.4 has the team's 5 findings; Build and Test is [x] and Operations is not started and not required; the README has the target sentence; Yunzhu's run is recorded as not confirmed. Nothing changed except this entry, which is not committed."
+**Context**: Workflow finished; no stage active
+
+---
+
+## After the workflow — the AI's last reply pasted back again
+*(Note added 2026-12-17T03:11:50Z: the team says this message was pasted by mistake. It changed nothing.)*
+**Timestamp**: 2026-12-17T03:09:38Z
+**User Input**: "Your message is my last report pasted back with nothing added, so I didn't find a new instruction. I checked each point in it against the repository, and all of them still hold:
+
+- HEAD is `b9e877c` and matches origin/main.
+- Section 1.4 of `truthfulness-eval.md` has your 5 findings.
+- In `aidlc-state.md`, Build and Test is marked complete. Operations is marked not started and not required for this project.
+- The README has the sentence saying the target of 0 unsupported claims was not met.
+- Yunzhu's laptop run is recorded as not confirmed yet.
+
+The audit rules require every message to be logged, so I added your pasted text, word for word, as a new entry in `aidlc-docs/audit.md`. That entry isn't committed yet, so the working tree is no longer clean: it's one commit ahead of what's on origin/main. Should I commit and push it, or did you mean to send something else?"
+(Note: this is the AI's previous reply, pasted back word for word with no words of the user's own.)
+**AI Response**: "No instruction found; nothing changed except this entry, which is not committed. Corrected an error in the pasted reply: the uncommitted audit entries make the tree differ from origin/main, but there is no new commit. Asked again whether to commit."
+**Context**: Workflow finished; no stage active
+
+---
+
+## After the workflow — Submission fix (documents only)
+**Timestamp**: 2026-12-17T03:11:50Z
+**User Input**: "SUBMISSION FIX. This is a new instruction. The last two messages were pasted by mistake. Keep their audit entries, do not discard them, add a short note that they changed nothing, and commit them together with the work below.
+
+Documents only: do not change any product code. Log this message in audit.md with the real timestamp.
+
+1. aidlc-docs/construction/plans/foundation-nfr-requirements-plan.md has 5 blank [Answer]: tags (Questions 1 to 5). We answered all five on 2026-12-16, and our answers are in audit.md under \"NFR Requirements (Unit 1 — Foundation, all six units): Answers and Artifacts\", timestamp 2026-12-16T17:20:07Z. Copy our answer to each question into its tag, word for word, with the letter and the reason. Add one dated note saying that the answers were copied from that audit entry on this date, because the tags had been left blank.
+
+2. Search all of aidlc-docs for any other blank [Answer]: tag in a question or plan file. If there is one, copy the answer from audit.md in the same way. If no answer was ever logged, do not invent one: tell us.
+
+3. Review every unchecked [ ] box in aidlc-docs/inception and aidlc-docs/construction, including these files:
+- plans/foundation-functional-design-plan.md
+- plans/foundation-nfr-design-plan.md
+- plans/foundation-nfr-requirements-plan.md
+- plans/resume-pipeline-code-generation-plan.md
+- foundation/nfr-design/logical-components.md
+- inception/plans: application-design-plan.md, execution-plan.md, story-generation-plan.md and unit-of-work-plan.md
+Tick a box only if the files, commits or audit.md show that the step was done. Where a step was skipped, cut or is not required, leave it unticked and say so next to it. Leave a box unticked if it is only an example or an explanation of the format.
+
+4. Commit and push. Confirm that the working tree is clean and matches origin/main. In your report, list how many answers were filled in, how many boxes were ticked, and every box left unticked, with the reason.
+
+Do not start Operations."
+**AI Response**: "Logged. Notes added to the two entries pasted by mistake. Filling the blank answer tags from the audit log and reviewing every unchecked box; documents only."
+**Context**: After the workflow; submission fix; Operations not started
+
+---
+
+## After the workflow — Submission fix complete
+**Timestamp**: 2026-12-17T03:15:55Z
+**User Input**: "(none: completion of the submission fix logged at 2026-12-17T03:11:50Z)"
+**AI Response**: "Documents only; no product code changed.
+(0) The two entries pasted by mistake are kept, each with a note that it changed nothing.
+(1) foundation-nfr-requirements-plan.md: 5 answers copied word for word from 'NFR Requirements (Unit 1 — Foundation, all six units): Answers and Artifacts' (2026-12-16T17:20:07Z), with a dated note.
+(2) Search of all aidlc-docs: one more file had blank tags. resume-pipeline-functional-design-plan.md had 6 blank tags; its §7 held only a summary. The 6 answers were copied word for word from 'Unit 1 Approval Confirmed + Phone Bug Fix' (2026-12-16T19:06:02Z, 'Unit 5 answers'), with a dated note. Every other answer tag in aidlc-docs already had an answer. 11 answers filled in.
+(3) 48 unchecked boxes reviewed; 44 ticked, each with its evidence.
+- Ticked: unit-of-work-plan 2, story-generation-plan 3, application-design-plan 1, execution-plan 7, foundation-nfr-design-plan 5, foundation-functional-design-plan 1, foundation-nfr-requirements-plan 1, resume-pipeline-code-generation-plan 14, logical-components §4 10 (each constraint checked against the final code).
+- 4 left unticked with a reason next to each: execution-plan Reverse Engineering (skipped, greenfield), Infrastructure Design (skipped by plan) and Operations (not required); foundation-nfr-design-plan step I (no record that content validation was done).
+Found, not changed: aidlc-state.md gives the NFR Requirements approval as 2026-12-16T17:39:19Z, but the audit entry says 17:39:37Z.
+Impact check: requirements.md and stories.md NO IMPACT. Operations not started."
+**Context**: After the workflow; submission fix complete
+
+---

@@ -36,7 +36,7 @@
       covering story, or an explicit note why it is developer-facing and out of scope for
       stories (e.g., NFR items, FR-115 in-memory file handling) — confirmed, see
       "Story Count Summary" in stories.md
-- [ ] Step G: Present completion message and wait for approval
+- [x] Step G: Present completion message and wait for approval *(ticked 2026-12-17: audit.md "User Stories — Plan Approved; Generation (Part 2) Executed", 2026-11-22T00:35:00Z, and "User Stories — Approved", 2026-11-22T00:50:00Z)*
 
 ---
 
@@ -221,5 +221,5 @@ vague "mix of" answers).
 
 ## Mandatory Story Artifacts (Step 4, confirmed)
 
-- [ ] `aidlc-docs/inception/user-stories/stories.md` — INVEST stories with acceptance criteria
-- [ ] `aidlc-docs/inception/user-stories/personas.md` — persona archetypes mapped to stories
+- [x] `aidlc-docs/inception/user-stories/stories.md` — INVEST stories with acceptance criteria *(ticked 2026-12-17: the file exists; approved 2026-11-22T00:50:00Z)*
+- [x] `aidlc-docs/inception/user-stories/personas.md` — persona archetypes mapped to stories *(ticked 2026-12-17: the file exists; approved 2026-11-22T00:50:00Z)*

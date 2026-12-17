@@ -193,16 +193,16 @@ historical record of the mid-semester milestone.
 
 ### 🔵 INCEPTION PHASE
 - [x] Workspace Detection (COMPLETED)
-- [ ] Reverse Engineering (SKIPPED — greenfield, no existing codebase)
+- [ ] Reverse Engineering (SKIPPED — greenfield, no existing codebase) *(left unticked 2026-12-17: skipped, not done)*
 - [x] Requirements Analysis (COMPLETED)
 - [x] User Stories (COMPLETED)
 - [x] Workflow Planning (IN PROGRESS — this document)
-- [ ] Application Design — **EXECUTE**
+- [x] Application Design — **EXECUTE** *(ticked 2026-12-17: approved 2026-11-22T01:20:00Z, audit.md "Application Design — Approved")*
   - **Rationale**: `requirements.md` §13 explicitly defers "component boundaries, service
     signatures, endpoint refinement" to this stage. Six new units of work (foundation + 5
     slices) all need their component methods, business rules, and inter-component
     dependencies defined before Units Generation can assign responsibilities concretely.
-- [ ] Units Generation — **EXECUTE**
+- [x] Units Generation — **EXECUTE** *(ticked 2026-12-17: approved 2026-11-22T01:50:00Z, audit.md "Units Generation — Approved")*
   - **Rationale**: `requirements.md` §11 already calls for a structured breakdown (shared
     foundation unit + five vertical feature slices) and explicitly defers "unit decomposition
     and dependency map" to this stage, including the one flagged cross-slice dependency
@@ -216,7 +216,7 @@ artifacts. Functional Design and Code Generation still execute per unit, unchang
 
 #### Stages that execute ONCE, inside Unit 1 (Foundation)
 
-- [ ] NFR Requirements — **EXECUTE ONCE (Unit 1)**
+- [x] NFR Requirements — **EXECUTE ONCE (Unit 1)** *(ticked 2026-12-17: approved 2026-12-16T17:39:37Z, audit.md "CONSTRUCTION — NFR Requirements APPROVAL")*
   - **Rationale**: The technology stack is already fixed by `technical-environment.md`, so the
     tech-stack-selection half of this stage has no per-unit decision left to make. The NFR
     surface is almost entirely Foundation-owned: `requirements.md` NFR-101 to NFR-105 live in
@@ -229,11 +229,11 @@ artifacts. Functional Design and Code Generation still execute per unit, unchang
   - **Scope requirement**: because this is the only pass, Unit 1's NFR Requirements MUST carry
     the per-unit content that a per-unit pass would have produced — see "Cross-Unit NFR
     Constraints" below.
-- [ ] NFR Design — **EXECUTE ONCE (Unit 1)**
+- [x] NFR Design — **EXECUTE ONCE (Unit 1)** *(ticked 2026-12-17: approved 2026-12-16, audit.md "CONSTRUCTION — NFR Design APPROVED with corrections" and "NFR Design APPROVED; Code Generation COMPLETE")*
   - **Rationale**: Follows directly from NFR Requirements. The Security Baseline and
     Property-Based Testing extension patterns (both enabled, per `aidlc-state.md`) are
     incorporated once, as a **binding contract** that every later unit inherits.
-- [ ] Infrastructure Design — **SKIP**
+- [ ] Infrastructure Design — **SKIP** *(left unticked 2026-12-17: skipped by plan; no cloud or infrastructure)*
   - **Rationale**: No cloud resources, deployment architecture, or infrastructure services to
     map — the system binds to `127.0.0.1` only, has no persistent store, and explicitly
     excludes cloud deployment (`requirements.md` NFR-701, out of MVP scope). The local run
@@ -241,14 +241,14 @@ artifacts. Functional Design and Code Generation still execute per unit, unchang
 
 #### Stages that execute PER UNIT (all six units)
 
-- [ ] Functional Design — **EXECUTE (per unit)**
+- [x] Functional Design — **EXECUTE (per unit)** *(ticked 2026-12-17: approved for all six units; see the per-unit entries in aidlc-state.md and audit.md)*
   - **Rationale**: Unchanged. Every unit involves new data models or non-trivial business
     logic — the truthfulness verification rules (`verify_suggestion`, flag types), the JD
     matching and evidence-status logic (including the 2026-11-22 `found`-requires-evidence
     invariant) and the follow-up-question rounds all need detailed design before code
     generation. *(The reorder permutation check was also listed here; cut 2026-12-16.)* `requirements.md` §13 also defers prompt text,
     per-prompt schemas, and the PBT-01 "Testable Properties" sections to this stage, per unit.
-- [ ] Code Generation — **EXECUTE (ALWAYS, per unit)**
+- [x] Code Generation — **EXECUTE (ALWAYS, per unit)** *(ticked 2026-12-17: approved for all six units; last, Unit 6 on 2026-12-17T01:12:58Z)*
   - **Rationale**: Unchanged. Implementation planning and code generation needed for every
     unit. For Units 2 to 6, Step 1 ("Analyze Unit Context") reads Unit 1's
     `nfr-requirements/` and `nfr-design/` artifacts in place of its own. `code-generation.md`
@@ -257,7 +257,7 @@ artifacts. Functional Design and Code Generation still execute per unit, unchang
 
 #### Stage that executes ONCE, after all six units
 
-- [ ] Build and Test — **EXECUTE (ALWAYS)**
+- [x] Build and Test — **EXECUTE (ALWAYS)** *(ticked 2026-12-17: approved 2026-12-17T03:01:56Z, audit.md "Build and Test — Approval")*
   - **Rationale**: Build, unit/integration/performance test instructions needed across all
     units once Code Generation completes for each.
 
@@ -331,7 +331,7 @@ PBT-01 (property identification at Functional Design) is **advisory** in Partial
 `requirements.md` §8.2, and Functional Design still runs per unit regardless.
 
 ### 🟡 OPERATIONS PHASE
-- [ ] Operations — **PLACEHOLDER**
+- [ ] Operations — **PLACEHOLDER** *(left unticked 2026-12-17: not started and not required for this project, team decision 2026-12-17T03:01:56Z)*
   - **Rationale**: Future deployment and monitoring workflows; not applicable to this
     local-only MVP.
 
