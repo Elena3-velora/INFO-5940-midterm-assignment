@@ -1,7 +1,7 @@
 # Unit 4 — Cover Letter: Code Generation summary
 
 **Unit**: 4 (Cover Letter) · **Stage**: Construction → Code Generation (Part 2), Steps 0–11
-**Completed**: 2026-12-16 · **Status**: awaiting team approval
+**Completed**: 2026-12-16 · **APPROVED 2026-12-17T00:09:44Z with 3 changes** (§5)
 **Owns**: FR-701 to FR-708 · wizard step 8 · design choices D-1 to D-12 · follow-ups F1 to F8
 **Not in this unit**: export rendering (Unit 6). The screen shows the letter exactly as
 Unit 6 is to export it: greeting, paragraphs, closing, name.
@@ -219,3 +219,88 @@ None changes behaviour that an approved document specifies.
 9. **`draft_cover_letter` runs G3 (`require_fresh`) itself, as business-rules G3 says.**
    The older component-methods.md docstring said "Caller must have called
    session.require_fresh". That docstring was corrected in Step 11 with a dated note.
+
+---
+
+## 5. Approval changes (2026-12-17)
+
+The team approved Unit 4 with three changes to the prompt and the source handling, not the
+checks. The design was updated first (commit 93450aa): business-rules L3a and L4,
+business-logic-model §2.2 and §2.3, domain-entities CL-2, component-methods `check_paragraph`,
+requirements FR-707.
+
+1. **Prompt** (`app/llm/prompts/cover_letter.py`):
+   - Cite the line for every tool, number and role, in every paragraph, including the opening
+     and the closing. The old "a closing paragraph with no claims may cite none" is gone.
+   - Use build, develop, create, design, write, lead, manage or drive, in any form, only when the
+     cited line supports it, and never figuratively.
+   - Do not use "one" for a thing or a person.
+2. **L3a, skills-line sources for tools** (`services/cover_letter.py`: `skills_lines`,
+   `add_skills_sources`):
+   - When a paragraph names a tool its sources lack, code appends the first entry-less skills
+     line (`section == "skills"`, `entry_id is None`) that contains it, one line per tool still
+     missing, in document order.
+   - `check_paragraph` gained a keyword-only `tool_sources`. Those texts go to
+     `find_unsupported_terms` only; numbers and verbs are still checked against the cited lines
+     plus company and role.
+   - Unit 3's three check functions are unchanged.
+3. **Real API: 5 runs** on the weak sample resume. Runs 1–4 had company and role typed; run 5
+   had nothing typed.
+
+### Tests and checks
+
+- 12 new backend tests: 11 in `tests/unit/test_letter_skills_sources.py` and 1 prompt test.
+  One existing prompt assertion was updated. The contract entry for `check_paragraph` now
+  includes `tool_sources`.
+- Results: backend **1,132 pass**, frontend 227 pass; ruff, format, mypy (47 files), tsc and
+  eslint clean. No frontend code changed.
+- Mutations, all caught:
+  - numbers see the tool sources (2 tests fail);
+  - verbs see the tool sources (2 fail);
+  - entry check off (1);
+  - section check off (1);
+  - every skills line added (3);
+  - added line not stored (5);
+  - rule not wired into `draft_cover_letter` (5).
+
+### Real API: 5 runs, first round
+
+Setup: 14 items, 7 requirements, 7 suggestions, 5 of them unflagged and accepted.
+
+| Run | Typed | Time | Paragraphs | Words | Unknown IDs removed | Flags |
+|---|---|---|---|---|---|---|
+| 1 | yes | 13,771 ms | 4 | 282 | 0 | none |
+| 2 | yes | 10,802 ms | 4 | 266 | 0 | none |
+| 3 | yes | 14,650 ms | 4 | 298 | 0 | none |
+| 4 | yes | 13,963 ms | 4 | 276 | 0 | none |
+| 5 | no | 16,843 ms | 4 | 276 | 0 | none |
+
+- **5 of 5 letters have no flags; the target was 4 of 5.** It was met on the first round, so the
+  second prompt round was not needed.
+- Run 5 named no company.
+- The eval does not record which sources L3a added. In run 1, the only tools are in para3, which
+  cites `skl1`, and the closing names no tool. So these runs do not show whether L3a fired; the
+  11 unit tests cover it.
+
+### Run 1, as it will be exported
+
+> Dear Hiring Manager,
+>
+> I am applying for the Data Analyst position at Lakeside Mutual Insurance. I am a Data Analytics student at Lakeview State College, expecting my Bachelor of Science in May 2027, and I currently hold a 3.6 GPA.
+>
+> This role appeals to me because it centres on the parts of my work so far that I have found most worthwhile: pulling numbers together, putting them in a form that other people can read quickly, and explaining what they show. I would like to keep doing that kind of work in a team where the results feed into real decisions, and where I can learn from experienced analysts.
+>
+> As a Student Assistant in the Lakeview State College Admissions Office, I helped with SQL queries to pull applicant numbers for weekly reports. I also worked on an Excel dashboard that the office used to see how many applications came in each week, and I presented those weekly numbers at Admissions Office team meetings. Before that, as a Summer Intern at Greenway Grocery Co-op, I entered sales data into spreadsheets and checked it for errors, and I used Python for some cleanup of sales files so they were easier to work with. Outside of work, I am a member of the Data Science Club, where I helped organize a workshop on Python basics for about 30 students. My skills also include Tableau, alongside Python, SQL and Excel.
+>
+> I would welcome the chance to bring a careful, practical approach to your team at Lakeside Mutual Insurance and to keep learning on the job. Thank you for considering my application, and I would be glad to talk further about how my experience could fit what your team needs.
+>
+> Sincerely,
+>
+> Priya Natarajan
+
+| Paragraph | Sources |
+|---|---|
+| para1 | `edu1.h`, `edu1.b1` |
+| para2 | none (names no tool, number or role) |
+| para3 | `exp1.h`, `exp1.b2`, `exp1.b3`, `exp1.b4`, `exp2.h`, `exp2.b1`, `exp2.b2`, `oth1.h`, `oth1.b2`, `skl1` |
+| para4 | none (the company is typed, so it is a source; names no tool, number or role) |

@@ -2604,3 +2604,15 @@ Update the design first, add tests, run the gates, log the approval, commit and 
 **Context**: CONSTRUCTION — Unit 4 Code Generation approval changes started.
 
 ---
+
+## Unit 4 (Cover Letter) — Code Generation APPROVED; approval changes complete
+**Timestamp**: 2026-12-17T00:09:44Z
+**User Input**: *(same message as the entry above, 2026-12-17T00:02:00Z; no new input)*
+**AI Response**: "Unit 4 approved with the team's 3 changes, all done. Design first (commit 93450aa). Change 1: prompt now requires a cited line for every tool, number and role in every paragraph including the closing; the eight strong verbs only when the cited line supports them, never figuratively; no 'one' for a thing or person. Change 2: L3a — an entry-less skills line containing a tool the paragraph names but does not cite is appended as a source; check_paragraph gained keyword-only tool_sources, given to find_unsupported_terms only, so numbers and verbs are still checked against cited lines plus company and role; Unit 3's check functions unchanged. 12 new tests; 7 mutations all caught. Gates: backend 1,132 pass, frontend 227 pass, ruff/format/mypy/tsc/eslint clean. Change 3: 5 real runs on the weak resume (runs 1-4 typed, run 5 not): 13,771 / 10,802 / 14,650 / 13,963 / 16,843 ms, 4 paragraphs each, 266-298 words, 0 unknown IDs removed, 0 flags in every run — 5 of 5 clean against the 4-of-5 target, so no second prompt round was run. Run 5 guessed no company.
+
+**Document-change impact check (standing rule 1)**: requirements.md — IMPACT: FR-707 amended (skills-line sources for tools, term check only); revision history entry added; active count unchanged at 76. stories.md — NO IMPACT (no US-COVER acceptance criterion names how sources are chosen).
+
+Unit 4 complete. Unit 6 not started."
+**Context**: CONSTRUCTION — Unit 4 approved and complete; next is Unit 6 when the team asks.
+
+---

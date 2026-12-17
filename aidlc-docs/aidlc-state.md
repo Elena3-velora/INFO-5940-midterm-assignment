@@ -8,8 +8,8 @@
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
   **Current stage** (updated 2026-12-16T23:55:54Z): **Unit 4 (Cover Letter)**, build 5 of 6 — Functional Design
-  and Code Generation plan **APPROVED 2026-12-16T23:32:38Z**; **Code Generation Part 2 COMPLETE** (Steps 0–11),
-  **awaiting the team's approval**.
+  and Code Generation plan **APPROVED 2026-12-16T23:32:38Z**; **Code Generation APPROVED 2026-12-17T00:09:44Z** with 3 changes
+  (prompt rules, L3a skills-line sources for tools, 5 real runs: 5 of 5 letters with no flags). **Unit 4 COMPLETE.**
   Units 1, 5, 2 and 3 are complete and approved. Do not start Unit 6.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
@@ -468,7 +468,7 @@ directions. Foundation ships **three** routes.
           least one run except the E3/C2 "under 1,000 characters" message, which the design's own
           `max_length=1_000` makes unreachable — **left for the team**. 7 code-vs-design
           differences listed in the summary §4.
-- [~] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation —
+- [x] *(build 5)* **Unit 4 — Cover Letter** (Linghui Zhou): Functional Design, Code Generation —
       3 stories (US-COVER-01 to 03)
   - [x] Functional Design — **APPROVED 2026-12-16T23:32:38Z** as written (D-5 "Remove letter" kept); written 2026-12-16T23:29:48Z (submitted with the Code
         Generation plan, at the team's request). Built from the team's 8 decisions; **no questions
@@ -477,7 +477,7 @@ directions. Foundation ships **three** routes.
         choices (D-1–D-12; D-5 "Remove letter" flagged as the likeliest to strike), invariants
         CL-1–CL-11. Requirements FR-702/703/704/706 amended, FR-707/708 added (74 → 76).
         Carried over: Unit 2 A6 unreachable message removed; Unit 3's two verb flags accepted.
-  - [~] Code Generation
+  - [x] Code Generation — **APPROVED 2026-12-17T00:09:44Z** with 3 changes (code-summary §5)
     - [x] Part 1 (plan) — **APPROVED 2026-12-16T23:32:38Z** (written 2026-12-16T23:29:48Z) —
           `construction/plans/cover-letter-code-generation-plan.md`, 12 steps (0–11): the real
           step 8 screen (Steps 7–8) and a real API check running the letter 3 times on the weak
@@ -506,10 +506,10 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-16T23:55:54Z)**: Units 1, 5, 2 and 3 are complete and approved. Unit 4 Code
-Generation is complete and **awaits the team's approval** (summary in
-`construction/cover-letter/code/code-summary.md`); the team clicks through step 8 in a browser.
-Do not start Unit 6 before that approval.
+**Current resume point (2026-12-17T00:09:44Z)**: Units 1, 5, 2, 3 and 4 are complete and approved. Next is
+**Unit 6 (Export)**, build 6 of 6: Functional Design. **Do not start it until the team asks.**
+
+*(Previous resume point, 2026-12-16T23:55:54Z: Unit 4 Code Generation awaiting approval.)*
 
 *(Previous resume point, 2026-12-16T23:29:48Z: Unit 4 FD and Code Generation plan awaiting approval.)*
 
