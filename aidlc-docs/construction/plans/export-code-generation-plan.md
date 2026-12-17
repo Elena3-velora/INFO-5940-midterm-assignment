@@ -100,11 +100,11 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 *Covers*: FR-801 to FR-811 end to end
 
 ## Step 8 — Frontend API layer
-- [ ] `api/types.ts` (`DocLine`, `ExportPreview`, `ExportContents`, `ExportFormat`, the two new
+- [x] `api/types.ts` (`DocLine`, `ExportPreview`, `ExportContents`, `ExportFormat`, the two new
       response fields), fixtures in `test/session.ts`
-- [ ] `api/client.ts`: `send()` shared by `request()` and `exportFiles()`; `EXPORT_BLOCKED` in
+- [x] `api/client.ts`: `send()` shared by `request()` and `exportFiles()`; `EXPORT_BLOCKED` in
       `CODES_WITH_OWN_MESSAGE`; file name from `Content-Disposition` with fallback
-- [ ] `api/unit6.test.ts`: method, URL and body; file name parsed; a 409 envelope becomes an
+- [x] `api/unit6.test.ts`: method, URL and body; file name parsed; a 409 envelope becomes an
       `ApiError` whose message is shown; a 422 character message is shown; existing JSON calls
       unchanged
 

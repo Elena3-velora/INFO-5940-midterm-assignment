@@ -3,6 +3,8 @@
 import type {
   AnswerInput,
   ContactUpdate,
+  ExportContents,
+  ExportFormat,
   RequirementEdit,
   ResumeItemEdit,
   SessionStateResponse,
@@ -41,13 +43,19 @@ export class ApiError extends Error {
  *   STALE_RESULT   needs a different action first
  *   SESSION_BUSY   needs only time
  *   INVALID_INPUT  names something the user can fix (NFR-804)
+ *   EXPORT_BLOCKED lists the exact reasons export is refused (Unit 6 decision 6)
  *
  * Both 409 codes share a status, which is why this branches on `code` and never
  * on status alone. An UNRECOGNISED code still falls back to the uniform message:
  * a code this client does not know means a client/server version mismatch, and
  * the server's text is not guaranteed to be user-facing in that case.
  */
-const CODES_WITH_OWN_MESSAGE = new Set(['STALE_RESULT', 'SESSION_BUSY', 'INVALID_INPUT'])
+const CODES_WITH_OWN_MESSAGE = new Set([
+  'STALE_RESULT',
+  'SESSION_BUSY',
+  'INVALID_INPUT',
+  'EXPORT_BLOCKED',
+])
 
 export function messageFor(error: unknown): string {
   if (error instanceof ApiError && CODES_WITH_OWN_MESSAGE.has(error.code)) {
@@ -56,7 +64,12 @@ export function messageFor(error: unknown): string {
   return UNIFORM_ERROR
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * The one fetch: timeout, 404, and the error envelope. Both the JSON path and the
+ * binary export path go through it, so there is still one error vocabulary
+ * (Unit 6 frontend-components §6). Returns the response only when it is ok.
+ */
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
@@ -91,10 +104,37 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       throw new ApiError(code, message, response.status)
     }
 
-    return (await response.json()) as T
+    return response
   } finally {
     clearTimeout(timer)
   }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init)
+  return (await response.json()) as T
+}
+
+/** A downloaded export: the server's file name and the bytes. */
+export interface ExportedFile {
+  filename: string
+  blob: Blob
+}
+
+const FALLBACK_NAMES: Record<ExportContents, string> = {
+  resume: 'Resume',
+  cover_letter: 'Cover_Letter',
+  both: 'Application',
+}
+
+/** `attachment; filename="Priya_Natarajan_Resume.pdf"` -> the quoted name, or null. */
+export function filenameFrom(disposition: string | null): string | null {
+  const match = disposition?.match(/filename="([^"]+)"/)
+  return match ? match[1] : null
+}
+
+export function fallbackFilename(contents: ExportContents, format: ExportFormat): string {
+  return `${FALLBACK_NAMES[contents]}.${contents === 'both' ? 'zip' : format}`
 }
 
 export const api = {
@@ -225,4 +265,28 @@ export const api = {
     request<SessionStateResponse>(`/api/sessions/${sessionId}/cover-letter`, {
       method: 'DELETE',
     }),
+
+  // --- Unit 6: Export, step 9 -----------------------------------------------
+
+  /**
+   * FR-801 to FR-811. Returns the file, never a session: export changes nothing
+   * (EX-11). A refusal is the usual envelope -- EXPORT_BLOCKED (409) or
+   * INVALID_INPUT (422) -- and arrives as an ApiError with the server's message.
+   */
+  exportFiles: async (
+    sessionId: string,
+    contents: ExportContents,
+    format: ExportFormat,
+  ): Promise<ExportedFile> => {
+    const response = await send(`/api/sessions/${sessionId}/export`, {
+      method: 'POST',
+      body: JSON.stringify({ contents, format }),
+    })
+    return {
+      filename:
+        filenameFrom(response.headers.get('Content-Disposition')) ??
+        fallbackFilename(contents, format),
+      blob: await response.blob(),
+    }
+  },
 }

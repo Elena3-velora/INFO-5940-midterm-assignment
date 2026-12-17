@@ -28,6 +28,8 @@ export const makeSession = (
   stale: { matches: false, suggestions: false, cover_letter: false },
   export_blocked: false,
   export_block_reasons: [],
+  letter_export_block_reasons: [],
+  export_preview: { resume: [], cover_letter: null },
   entries: [],
   grouping_failed: false,
   suggestions_generated: false,

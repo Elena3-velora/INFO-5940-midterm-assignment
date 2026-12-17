@@ -154,6 +154,25 @@ export interface ContactUpdate {
   links?: string[]
 }
 
+// --- Unit 6: Export (domain-entities.md) ---------------------------------
+
+export type LineKind = 'name' | 'contact' | 'section' | 'entry' | 'bullet' | 'line' | 'paragraph'
+
+/** One printed line. A bullet's "•" is added by the renderer, never stored. */
+export interface DocLine {
+  kind: LineKind
+  text: string
+}
+
+/** The exact lines both renderers draw (D-9, EX-12). */
+export interface ExportPreview {
+  resume: DocLine[]
+  cover_letter: DocLine[] | null
+}
+
+export type ExportContents = 'resume' | 'cover_letter' | 'both'
+export type ExportFormat = 'docx' | 'pdf'
+
 export interface StaleFlags {
   matches: boolean
   suggestions: boolean
@@ -178,8 +197,13 @@ export interface SessionStateResponse {
   /** Final resume content, so the letter's sources show final text (Unit 4 D-7). */
   final_resume_items: ResumeItem[]
   stale: StaleFlags
+  /** What blocks EVERY export: name, matches, suggestions (Unit 6 decision 6). */
   export_blocked: boolean
   export_block_reasons: string[]
+  /** What blocks only exports that include the letter (Unit 6 F2). */
+  letter_export_block_reasons: string[]
+  /** The lines the files will print (Unit 6 D-9). */
+  export_preview: ExportPreview
   /** Live headings, server-computed, so the Move list can never offer a retired one. */
   entries: EntryRef[]
   /** FR-120 §3: the parse fell back, so the review screen shows an extra notice. */
