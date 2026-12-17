@@ -126,14 +126,14 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] `npm run build` clean
 
 ## Step 11 — Walkthrough through the running backend and Vite proxy
-- [ ] Scripted HTTP (`backend/tests/eval/walkthrough_export.py`) on `SAMPLE_RESUME_WEAK`: export
+- [x] Scripted HTTP (`backend/tests/eval/walkthrough_export.py`) on `SAMPLE_RESUME_WEAK`: export
       with the name cleared (409, exact reason); name restored; resume DOCX, resume PDF and both
       (zip) each read back and compared with `export_preview`; generate a letter, change a
       suggestion decision (letter out of date): `resume` still exports, `both` is refused with
       "Your cover letter is out of date."; a pending suggestion leaves export allowed; name set to
       "李明": PDF refused with the C1 message, DOCX exported as `Resume.docx`. Each check asserts
       the message
-- [ ] No browser driver: the team clicks through step 9 themselves
+- [x] No browser driver: the team clicks through step 9 themselves
 
 ## Step 12 — Documentation and summary
 - [ ] `component-methods.md` and the design-contract test match the built signatures
