@@ -2784,3 +2784,70 @@ Approval of Build and Test requested. Operations not started."
 **Context**: Audit-integrity correction (standing rule 3).
 
 ---
+
+## Build and Test — Request Changes (5 items)
+**Timestamp**: 2026-12-17T01:51:51Z
+**User Input**: "Request Changes on Build and Test. Log this message in audit.md with the real timestamp. Update the design first, then the code.
+
+1. FIX THE DATE PROBLEM IN COVER LETTERS
+- Code adds today's date (the local date, as day, month and year) to the cover letter prompt. Read it through something tests can replace with a fixed date. Never ask the model for the date.
+- Add these rules to the letter prompt:
+  a. Compare every date in the resume with today's date. If an entry has an end date in the past, describe it in the past tense and never as current. Use "since" or "currently" only when the line says Present.
+  b. If a degree date is in the past, never write that the candidate will finish it. If the line says Expected and the date is in the future, say it is expected.
+  c. Do not use relative dates such as "last summer" or "this year". Use the month and year from the resume.
+  d. Do not say how much of the candidate's time something took, such as "most of my time", unless a source says so.
+- Do not change the verification checks.
+- Update the requirements if this affects them. Add tests that the date reaches the prompt and that the rules are present. Run all the gates.
+
+2. RUN THE EVALUATION AGAIN
+- Run all 8 pairs once with the real API. Then run backend, bio-to-data-eng and history-to-security two more times each.
+- Keep the first run in truthfulness-eval.md as it is, marked as before the fix. Add the new results in the same format, with every source next to its text.
+- Read every letter for dates and tense, and report each problem. If the date problem is still there, improve the prompt once more, repeat only the failed pairs, and report the result either way. If it remains after that, list it as a known limitation in the README.
+- Leave the team's result empty.
+
+3. FIX THE README, SECTION 2, STEP 7
+It says a flagged suggestion must be edited before it can be accepted. The user can also confirm that it is true by adding a supporting detail, and the code then checks it again. Correct this, and check the same point in the other current documents.
+
+4. FIX THE TEAM TABLE ROLES IN THE README
+- Xinyi Wang: Requirements, and driver for the AI-DLC Construction phase
+- Linghui Zhou: Design and code review, and browser testing
+- Yunzhu Qiu: AI-DLC setup, presentation and demo
+
+5. Update build-and-test-summary.md with the new real results. Leave the email addresses and the folder path as they are. Commit and push.
+
+Then stop and wait for us. Do not mark Build and Test complete, and do not start Operations. In your report, give us the new evaluation table, every date or tense problem you found, and the test results.
+"
+**AI Response**: "Request Changes received. Applying: (1) today's local date injected into the cover letter prompt through a replaceable clock, plus rules a-d, design and requirements first, verification checks unchanged; (2) evaluation re-run (8 pairs once, then backend, bio-to-data-eng, history-to-security twice more), first run kept and marked before the fix; (3) README step 7 and other current documents corrected for the confirm-with-detail path; (4) team roles; (5) summary updated. Build and Test will not be marked complete; Operations will not be started."
+**Context**: CONSTRUCTION — Build and Test, change request.
+
+---
+
+## Build and Test — Change request applied; approval requested
+**Timestamp**: 2026-12-17T02:12:22Z
+**User Input**: "(none: completion of the change request logged above)"
+**AI Response**: "Applied all 5 items, design first, then code.
+(1) FR-709 added to requirements, business-logic-model §2 and component-methods. draft_cover_letter
+takes a replaceable clock (today=date.today). The prompt carries 'Today's date is <day> <Month>
+<year>.' and rules a–d. No verification check changed. 13 tests added.
+(2) Evaluation re-run (local date 16 December 2026). Run 2: all 8 pairs. Runs 3–4: backend,
+bio-to-data-eng and history-to-security. Rules a–c held in every letter. Rule d (share of time) failed
+in 2 letters, with 2 borderline, so the rule was strengthened once. Run 5 re-ran ux-design,
+bio-to-data-eng, history-to-security and sustainability: 0 rule-d problems. One date-order error
+remains (sustainability: 'Before that, in Summer 2025' about a role that began October 2024); it is
+listed as a README known limitation. Run 1 is kept and marked as before the fix. The team's place is
+left empty.
+(3) Confirm-path wording fixed in README §2 step 7, FR-431, the Foundation business-rules over-flag
+line and truthfulness-eval §1.2.
+(4) README team roles updated as given.
+(5) Summary updated; email addresses and folder path left as they are.
+Gates: backend 1,309 passed, 6 deselected; ruff, ruff format and mypy exit 0. Frontend 256 passed;
+lint, typecheck and build exit 0.
+Impact check (standing rule 3): requirements.md IMPACT: FR-709 added (79 → 80); FR-431 wording.
+stories.md NO IMPACT: US-COVER-01 AC 1 and AC 3 already cover truthful letters. The confirm path
+stays in US-SUGGEST-05 by the approved story-review decision, so an edit to US-SUGGEST-03 was
+reverted.
+Build and Test is NOT marked complete. Operations not started.
+Approval prompt: Build and test instructions complete. Ready to proceed to Operations stage?"
+**Context**: Build and Test, change request completion; awaiting team approval
+
+---

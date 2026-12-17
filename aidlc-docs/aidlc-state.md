@@ -4,7 +4,7 @@
 - **Project Name**: Storywell
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-22T23:06:02Z
-- **Active counts** (2026-12-17): **79 functional requirements**, **51 non-functional**, **23 stories**
+- **Active counts** (2026-12-17): **80 functional requirements** (FR-709 added at the Build and Test change request), **51 non-functional**, **23 stories**
   (22 Must, 1 Should) — US-SUGGEST-06/07 and US-SUGGEST-08 cut
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
@@ -557,12 +557,23 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
   - [x] Part 4 — final check: state and audit reviewed (one marker corrected, one undated
         Inception audit entry noted); full-history scan of 129 commits found no API key and no
         committed `.env`; working tree clean and equal to `origin/main`
+  - [x] **Change request (2026-12-17T01:49Z, 5 items) applied**:
+    1. FR-709: today's local date and rules a–d in the letter prompt; no check changed;
+       1,309 backend tests.
+    2. Evaluation re-run: 8 pairs, then 3 pairs twice more; rule d strengthened once; 4 pairs
+       retried. Dates and tense held in 18 of 18 letters; one date-order error remains, listed
+       in the README.
+    3. Confirm-path wording in README §2, FR-431, Foundation business-rules and
+       truthfulness-eval §1.2. stories.md deliberately unchanged (2026-11-22 decision).
+    4. README team roles.
+    5. Summary updated.
   - [ ] **Team approval of Build and Test** — not given. Stage NOT complete until then.
 
 **Current resume point (updated at the Part 4 final check, 2026-12-17)**: **All six units complete and approved.**
-**Build and Test Parts 1–4 done; awaiting team approval.** One open problem for the team
-(cover letters state past dates as future or ongoing; reported, not fixed), and the team's manual
-review of `construction/build-and-test/truthfulness-eval.md` is pending. **Do not start Operations.**
+**Build and Test Parts 1–4 and the 2026-12-17 change request done; awaiting team approval.** The
+date problem is fixed in the prompt (FR-709). One date-order error remains, recorded as a README
+known limitation. The team's manual review of `construction/build-and-test/truthfulness-eval.md`
+is pending. **Do not mark Build and Test complete; do not start Operations.**
 
 *(Previous resume point, 2026-12-17T01:12:58Z: Build and Test started, Parts 1–4 to run.)*
 

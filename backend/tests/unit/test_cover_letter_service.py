@@ -272,3 +272,26 @@ def test_any_model_output_is_a_valid_letter_or_a_failed_call(
         assert set(p.source_ids) <= set(KNOWN_IDS)
         assert len(p.source_ids) == len(set(p.source_ids))
     assert s.cover_letter == letter
+
+
+# --- FR-709: the date reaches the prompt through the replaceable clock ------
+
+
+async def test_the_injected_date_is_the_one_sent_to_the_model() -> None:
+    from datetime import date
+
+    llm = llm_returning(good_letter())
+    await draft_cover_letter(llm, session(), None, None, today=lambda: date(2026, 12, 17))
+    (call,) = llm.calls()
+    assert "Today's date is 17 December 2026." in call.user
+    assert "DATES AND TENSE" in call.system
+
+
+async def test_by_default_the_local_date_is_sent() -> None:
+    from datetime import date
+
+    from app.llm.prompts.cover_letter import today_line
+
+    llm = llm_returning(good_letter())
+    await draft_cover_letter(llm, session(), None, None)
+    assert today_line(date.today()) in llm.calls()[0].user

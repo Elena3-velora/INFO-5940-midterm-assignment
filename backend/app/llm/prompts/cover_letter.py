@@ -16,6 +16,8 @@ Deliberately NOT sent:
 
 from __future__ import annotations
 
+from datetime import date
+
 from app.llm.prompts import wrap_untrusted
 from app.models.matching import ConfirmedFact, RequirementMatch
 from app.models.resume import ResumeItem
@@ -55,6 +57,22 @@ to the candidate with a warning:
   - Do not use "one" as a word for a thing or a person ("the one I want",
     "one of the team"): name the thing or the person instead.
 
+DATES AND TENSE. The prompt states today's date. Use it:
+  - Compare every date in the resume with today's date. If an entry's end date
+    is in the past, describe it in the past tense and never as current. Use
+    "since" or "currently" only when the line says Present.
+  - If a degree's date is in the past, never write that the candidate will
+    finish it. If the line says Expected and the date is in the future, say it
+    is expected.
+  - Do not use relative dates such as "last summer" or "this year". Use the
+    month and year from the resume.
+  - Do not say how much of the candidate's time something took, such as "most
+    of my time", unless a resume line or confirmed fact says so. This includes
+    any share of their time, work or practice: not "much of my work", "most of
+    my design work", "the work I spent the most time on" or "the skills I
+    practised most". Say what the candidate did instead, with the resume's own
+    facts.
+
 SOURCES. For each paragraph return:
   - text: the paragraph.
   - source_ids: the IDs of the resume lines and confirmed facts it relies on,
@@ -88,8 +106,25 @@ def _fact_lines(facts: list[ConfirmedFact]) -> str:
     return "\n".join(f"{fact.id} | {fact.question} | {fact.answer}" for fact in facts)
 
 
+def today_line(today: date) -> str:
+    """FR-709: "Today's date is 17 December 2026." Day, month name, year.
+
+    Built by code (never asked of the model) and not wrapped, because it is not
+    user content. The month comes from a fixed list, so it does not depend on
+    the machine's locale.
+    """
+    return f"Today's date is {today.day} {_MONTHS[today.month - 1]} {today.year}."
+
+
+_MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+
+
 def letter_prompt(
     *,
+    today: date,
     final_items: list[ResumeItem],
     matches: list[RequirementMatch],
     facts: list[ConfirmedFact],
@@ -99,6 +134,7 @@ def letter_prompt(
     parts = [
         "Write the body of a cover letter from this candidate's final resume.\n"
         "Resume lines are `id | entry | kind | section | text`.",
+        today_line(today),
         wrap_untrusted("resume", _item_lines(final_items)),
         wrap_untrusted("requirements", _requirement_lines(matches)),
     ]

@@ -176,7 +176,7 @@ subordinate to them. Derived from `vision.md` Section 6 "Product rules".
 | FR-423 | Verification shall reject suggestions with empty `source_ids`, or any `source_id` not present in the session (`invalid_source_ids`). | tech-env §9 |
 | FR-424 | **Verification shall flag a tool or skill name that appears in the JD text or the requirement list and in the proposed text, but in none of the cited sources** (`unsupported_term:<term>`) — for example "AWS" added when no source mentions it. Detection is deterministic: a word is a term if it is all capitals (`AWS`), has an inner capital (`PostgreSQL`), contains a digit or `+ # .` inside it (`C++`, `S3`, `Node.js`), or is capitalised somewhere other than the start of a sentence or line — **unless it also appears in lowercase in the JD or requirements**. A word capitalised only at the start of a sentence is never a term. Sources are compared case-insensitively. **In addition, a fixed list of about 80 common tool names (Python, Docker, Kubernetes, pandas, ...) is matched case-insensitively and flagged whether or not the JD mentions the tool**; words with an everyday meaning (Go, R, C, Excel) are left off the list and keep the exact-case rule. | Unit 3 FD decision 4 and approval correction 2, 2026-12-16; closes the NFR-504 skill gap |
 | FR-430 | **Suggestions flagged `invalid_source_ids` shall be dropped from the list.** The UI shall display a count of withheld suggestions (e.g. "2 suggestions were withheld because they could not be traced to your resume") without exposing the untraceable text. | Q5 = X |
-| FR-431 | **Suggestions flagged `unsupported_number`, `verb_inflation` or `unsupported_term` (FR-424, added 2026-12-16) shall be shown with a warning badge naming the flag**, and **shall not be acceptable as-is** — the user must edit them first. | Q5 = X |
+| FR-431 | **Suggestions flagged `unsupported_number`, `verb_inflation` or `unsupported_term` (FR-424, added 2026-12-16) shall be shown with a warning badge naming the flag**, and **shall not be acceptable as-is** — the user must edit them first, **or confirm them with a supporting detail, which is saved as a confirmed fact and triggers re-verification (FR-330 to FR-332, FR-432)** *(clarified 2026-12-17; the confirm path always existed in FR-432)*. | Q5 = X |
 | FR-432 | If a suggestion flagged under FR-431 is cleared of all flags by re-verification following FR-330/FR-332, it shall become an ordinary suggestion and shall be acceptable without further editing. | Derived from Q5 = X + C4 = A |
 | FR-440 | The user shall accept, reject, or edit each suggestion individually, with status tracked as `pending`/`accepted`/`rejected`/`edited`. **A decision may be changed later**; a change marks only the cover letter out of date (FR-903.1). **Regenerating replaces all suggestions, retires their IDs and resets every decision to `pending`.** | vision §6, tech-env §5, amended 2026-12-16 (Unit 3 FD decision 8) |
 | FR-441 | Text the user types themselves (an edit) is the user's own words and is therefore confirmed by authorship. **Saving an edit clears the suggestion's flags; saving a flagged suggestion's text unchanged (ignoring whitespace) shall be rejected.** | Q5 = X, C4 = A, amended 2026-12-16 (Unit 3 FD decision 6) |
@@ -238,6 +238,7 @@ already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and th
 | FR-706 | The draft shall be editable by the user before export, **paragraph by paragraph. An edit is the user's own words and clears that paragraph's flags; saving a flagged paragraph's text unchanged (ignoring whitespace) shall be rejected.** | vision §6, PR-2.4, amended 2026-12-16 (Unit 4 FD decision 5) |
 | FR-707 | **Each paragraph shall be verified deterministically.** Code removes cited IDs that name no resume item or confirmed fact, then flags unsupported numbers (FR-421), verb inflation (FR-422) and unsupported terms (FR-424) against the paragraph's cited sources **plus the typed company and role**. *(2026-12-17)* If a paragraph names a tool it does not cite and an entry-less skills line contains it, code adds that line as a source for the tool check only, never for numbers or verbs. Requirements are never sources. A greeting, sign-off or bracketed placeholder written by the model is flagged too (FR-705). | Unit 4 FD decision 4, 2026-12-16 |
 | FR-708 | **The cover letter is optional.** Generating requires current matches and suggestions. Regenerating replaces the letter and retires its paragraph IDs; the screen asks first if the user has edited it. The user may continue to export without a letter; **if a letter exists, it must be current and have no flags** before Continue, and the server blocks export on the same condition (NFR-210). *(Amended 2026-12-17, Unit 6 decision 6: the server blocks only exports that **include** the letter; a resume-only export is never blocked by a letter problem.)* | Unit 4 FD decisions 6, 7, 2026-12-16; Unit 6 FD decision 6, 2026-12-17 |
+| FR-709 | **Dates and tense in the cover letter.** Code shall add **today's local date** (day, month name, year) to the letter prompt, read through a replaceable clock and never asked of the model. The prompt shall require: an entry whose end date is past is written in the past tense and never as current ("since"/"currently" only for Present); a past degree date is never written as still to be finished, and an Expected future date is written as expected; no relative dates ("last summer", "this year"), only the resume's month and year; no claim about how much of the candidate's time something took unless a source says so. **Prompt-only: no verification check is added** (FR-707 unchanged); measured by the truthfulness evaluation (NFR-505). | Build and Test change request, 2026-12-17 |
 
 ### 5.8 Export (FR-8xx)
 
@@ -617,12 +618,12 @@ Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxe
 the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
 feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (**79 active requirements** — 73 originally
+**Counts**: 9 functional requirement groups (**80 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2, plus FR-905 from the Foundation
 code-plan review, plus FR-134 from Resume Pipeline Functional Design, less the 4 cut with writing
 style (FR-601 to FR-604), plus 4 added by Unit 3 Functional Design: FR-334, FR-413, FR-424,
-FR-444, plus 2 added by Unit 4 Functional Design: FR-707, FR-708, plus 3 added by Unit 6 Functional Design: FR-809, FR-810, FR-811 — **79 active**), **8** non-functional groups
+FR-444, plus 2 added by Unit 4 Functional Design: FR-707, FR-708, plus 3 added by Unit 6 Functional Design: FR-809, FR-810, FR-811, plus FR-709 from the Build and Test change request — **80 active**), **8** non-functional groups
 (**51 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
 Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
 Foundation NFR Design, plus NFR-804 from the Foundation code-plan review), 2 cross-cutting
@@ -637,6 +638,26 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-17 — Build and Test change request: FR-431 wording
+
+FR-431 said a flagged suggestion "must be edited first", which read as the only way. FR-432
+already allowed a second way: confirm it with a supporting detail, which code re-verifies. FR-431
+now names both. Behaviour unchanged; the same correction was made in Foundation
+`business-rules.md`, `README.md` §2 and `truthfulness-eval.md` §1.2. **`stories.md` deliberately
+unchanged**: US-SUGGEST-03 AC 2 ("I must edit it first") is left as approved, because the 2026-11-22
+story review moved the confirm path into US-SUGGEST-05 (FR-432) so that the Must story never
+depends on the Should story; US-SUGGEST-05 already covers it.
+
+### 2026-12-17 — Build and Test change request: FR-709 (dates and tense in the cover letter)
+
+The truthfulness evaluation found letters that wrote past dates as future or ongoing ("I will
+finish ... in May 2026", "Since August 2024 I have worked" for a job that ended in May 2026,
+"last summer"). No prompt carried today's date. **FR-709 added**: code puts today's local date in
+the letter prompt, and the prompt gets four rules on dates, tense, relative dates and time claims.
+No verification check changed. Functional count **79 → 80**. `stories.md` not impacted:
+US-COVER-01 AC 1 ("uses only that material") and AC 3 (checked in the NFR-505 evaluation) already
+cover it.
 
 ### 2026-12-17 — Build and Test, Part 3: PBT-08 wording
 

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from app.llm.prompts.cover_letter import LETTER_SYSTEM, letter_prompt
+from datetime import date
+
+import pytest
+
+from app.llm.prompts.cover_letter import LETTER_SYSTEM, letter_prompt, today_line
 from app.models import ConfirmedFact, RequirementMatch, ResumeItem
 
 ITEMS = [
@@ -21,6 +25,7 @@ FACTS = [ConfirmedFact(id="fact1", question="Presented?", answer="Yes, to 9 staf
 
 def _prompt(**overrides: object) -> str:
     args: dict[str, object] = {
+        "today": date(2026, 12, 17),
         "final_items": ITEMS,
         "matches": MATCHES,
         "facts": FACTS,
@@ -106,3 +111,43 @@ def test_system_prompt_carries_the_approval_change_1_rules() -> None:
     assert 'Do not use "one" as a word for a thing or a person' in text
     # The old escape hatch for the closing is gone.
     assert "A closing paragraph with no claims may cite none" not in text
+
+
+# --- FR-709: today's date and the dates-and-tense rules (2026-12-17) ----------
+
+
+def test_the_date_line_is_day_month_name_year() -> None:
+    assert today_line(date(2026, 12, 17)) == "Today's date is 17 December 2026."
+    assert today_line(date(2027, 1, 5)) == "Today's date is 5 January 2027."
+
+
+def test_the_prompt_carries_the_given_date_once_and_unwrapped() -> None:
+    prompt = _prompt(today=date(2027, 3, 9))
+    assert prompt.count("Today's date is 9 March 2027.") == 1
+    assert "<today" not in prompt  # code-made, not untrusted content
+    assert "17 December 2026" not in prompt
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        # a. past end dates in the past tense; since/currently only for Present
+        "If an entry's end date\n    is in the past, describe it in the past tense and never as "
+        "current",
+        'Use\n    "since" or "currently" only when the line says Present.',
+        # b. degrees
+        "never write that the candidate will\n    finish it",
+        "If the line says Expected and the date is in the future, say it\n    is expected.",
+        # c. no relative dates
+        'Do not use relative dates such as "last summer" or "this year"',
+        "Use the\n    month and year from the resume.",
+        # d. no claims about time spent
+        "Do not say how much of the candidate's time something took, such as "
+        '"most\n    of my time"',
+        # d, strengthened after the first re-run (2026-12-17)
+        'not "much of my work", "most of\n    my design work"',
+        "Say what the candidate did instead",
+    ],
+)
+def test_every_dates_and_tense_rule_is_in_the_system_prompt(rule: str) -> None:
+    assert rule in LETTER_SYSTEM

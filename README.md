@@ -6,9 +6,9 @@ A resume and cover letter tailoring assistant for students and new graduates in 
 
 | Name | Cornell NetID | Role |
 |---|---|---|
-| Xinyi Wang | xw785 | Project Planning & Requirements |
-| Linghui Zhou | lz633 | Application Development |
-| Yunzhu Qiu | yq337 | AI Development Tools, Collaboration Plan & Documentation |
+| Xinyi Wang | xw785 | Requirements, and driver for the AI-DLC Construction phase |
+| Linghui Zhou | lz633 | Design and code review, and browser testing |
+| Yunzhu Qiu | yq337 | AI-DLC setup, presentation and demo |
 
 ## 1. Problem and Why We Use an LLM
 
@@ -32,8 +32,8 @@ We call the Anthropic Claude API (Claude Opus 5.5, `claude-opus-5-5`) through on
 | 4. Check the requirements | No | — | The user edits the list |
 | 5. See how you match | Yes | Labels each requirement `found`, `needs_confirmation` or `not_found` and cites resume evidence | Cited IDs that do not exist are dropped; `found` with no real evidence becomes `needs_confirmation`; a requirement the model skipped becomes `not_found`, so none is lost |
 | 6. Fill in the gaps | Only if there are gaps | Writes one question per requirement without evidence | No call when nothing is missing. The user answers Yes (in their own words), No, or Skip; a Yes is saved word for word as a **confirmed fact**. Nothing unconfirmed is ever used |
-| 7. Review suggested rewrites | Yes | Proposes rewrites of bullets, each citing its sources | Sources must exist and come from the same entry or a confirmed fact; a suggestion citing an unknown source is **withheld** and counted. Each one is **flagged** if it adds a number, a stronger verb ("participated" → "led"), or a tool or JD term that its sources do not contain. A flagged suggestion must be edited before it can be accepted |
-| 8. Cover letter (optional) | Yes | Writes 3–4 paragraphs from accepted content and confirmed facts, each citing sources | The same number, verb and term checks per paragraph, plus format checks (placeholders such as `[Company]`, a greeting or sign-off). A flagged paragraph must be edited, and a flagged or out-of-date letter cannot be exported |
+| 7. Review suggested rewrites | Yes | Proposes rewrites of bullets, each citing its sources | Sources must exist and come from the same entry or a confirmed fact; a suggestion citing an unknown source is **withheld** and counted. Each one is **flagged** if it adds a number, a stronger verb ("participated" → "led"), or a tool or JD term that its sources do not contain. A flagged suggestion cannot be accepted as it is: the user either edits it, or confirms it is true by adding a supporting detail. The detail is saved as a confirmed fact and cited, and the code checks the suggestion again; only the flags the detail supports are cleared, so a bare "yes" clears nothing |
+| 8. Cover letter (optional) | Yes | Writes 3–4 paragraphs from accepted content and confirmed facts, each citing sources. Code gives it today's date, with rules on tense, so finished jobs and degrees are written in the past | The same number, verb and term checks per paragraph, plus format checks (placeholders such as `[Company]`, a greeting or sign-off). A flagged paragraph must be edited, and a flagged or out-of-date letter cannot be exported |
 | 9. Export | No | — | DOCX and PDF are built by code from the reviewed content, from one fixed template |
 
 **Contact details are never sent to the LLM.** Code pulls the name, email, phone, location and links off the top of the resume *before* any text goes to the model. They are kept separately, shown on step 2 for correction, and put into the exported files by code.
@@ -68,6 +68,7 @@ Still out of scope, as planned: writing a resume from scratch, auto-applying, sc
 
 - **Restarting the backend loses the session.** A browser reload keeps it; a server restart does not, by design (no storage).
 - **The automatic checks are narrow.** They catch new numbers, stronger verbs, and tool and JD terms. They do not judge whether a reworded claim *means* more than the original, so the user's review of every change is still part of the design. The number check also has three narrow gaps: misspelled number words, European decimals (`1.200`), and currencies other than `$`.
+- **Dates in the cover letter are guided by the prompt, not checked by code.** The prompt carries today's date and rules on tense, so a job that ended is written in the past and a past degree is not "still to finish". After this fix, the problem we first found (past dates written as future or ongoing) did not appear in 18 test letters. One letter still got the order of two dates wrong ("Before that, in Summer 2025" for volunteering that overlapped a job begun in October 2024). Check the dates in your letter.
 - **A follow-up answer cannot be changed** after it is submitted. Re-running matching keeps it.
 - **Grouping is the model's guess.** It is usually right, but the user may need to fix it on step 2. New entry headings cannot be created by hand; the user can only move bullets between existing ones.
 - **A heading built from several resume lines joins them with " | "**, so a single phrase that wrapped onto two lines prints with a bar inside it. Fix it with Edit on step 2.

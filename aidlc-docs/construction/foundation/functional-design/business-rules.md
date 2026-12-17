@@ -173,7 +173,8 @@ as a number in any other position would produce a token in almost every sentence
 is every limit known at that point. The **direction** column is the one that matters:
 
 - **Over-flag** is safe. FR-431 shows the suggestion with a warning badge and requires the user to
-  edit it before accepting. The cost is an unnecessary edit.
+  edit it, or confirm it with a supporting detail that is re-checked (FR-432), before accepting.
+  The cost is an unnecessary edit or confirmation. *(Clarified 2026-12-17.)*
 - **Under-flag** is unsafe. The number reaches the user as a clean suggestion, which is the PR-1
   failure all three reported defects shared.
 

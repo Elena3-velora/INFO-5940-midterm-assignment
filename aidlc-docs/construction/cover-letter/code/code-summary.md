@@ -304,3 +304,19 @@ Setup: 14 items, 7 requirements, 7 suggestions, 5 of them unflagged and accepted
 | para2 | none (names no tool, number or role) |
 | para3 | `exp1.h`, `exp1.b2`, `exp1.b3`, `exp1.b4`, `exp2.h`, `exp2.b1`, `exp2.b2`, `oth1.h`, `oth1.b2`, `skl1` |
 | para4 | none (the company is typed, so it is a source; names no tool, number or role) |
+
+## Amendment 2026-12-17 — FR-709, dates and tense (Build and Test change request)
+
+The truthfulness evaluation found letters that wrote past dates as future or ongoing. Design first
+(`business-logic-model.md` §2, `component-methods.md`, `requirements.md` FR-709), then code:
+- `draft_cover_letter(..., *, today=date.today)`: a replaceable clock for the local date. The
+  route uses the default; tests pass a fixed date.
+- `today_line()` adds "Today's date is 17 December 2026." to the user prompt. It is not wrapped,
+  because code makes it.
+- `LETTER_SYSTEM` gains a DATES AND TENSE block with rules a–d. Rule d was strengthened once
+  after the first re-run.
+- No verification check changed. 13 tests added, including the design-contract row. 1,309
+  backend tests pass.
+
+Results, including the one remaining date-order error, are in
+`construction/build-and-test/truthfulness-eval.md` §5.

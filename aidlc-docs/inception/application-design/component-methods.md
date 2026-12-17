@@ -420,7 +420,8 @@ FR-505; neither the module nor `app/api/reordering.py` is created.
 # The greeting and closing are constants on CoverLetter; the name is read from ContactInfo at
 # display and export time.
 async def draft_cover_letter(
-    llm: LLMClient, session: SessionState, company: str | None, role_title: str | None
+    llm: LLMClient, session: SessionState, company: str | None, role_title: str | None,
+    *, today: Callable[[], date] = date.today,  # ADDED 2026-12-17 (FR-709): local date, replaceable in tests
 ) -> CoverLetter:
     """FR-701-706. Calls services/shared.py's build_final_resume_content() (get_style_context()
     was removed with FR-601 to FR-604, 2026-12-16); never infers company/role_title if not supplied (FR-703); generic

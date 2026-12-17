@@ -12,6 +12,7 @@ come straight from app.verification, and `same_text` lives in services.shared.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import date
 from typing import Final
 
 from app.errors import InvalidInputError, LLMError, StaleResultError
@@ -152,9 +153,17 @@ def check_letter(
 
 
 async def draft_cover_letter(
-    llm: SupportsStructured, session: SessionState, company: str | None, role_title: str | None
+    llm: SupportsStructured,
+    session: SessionState,
+    company: str | None,
+    role_title: str | None,
+    *,
+    today: Callable[[], date] = date.today,
 ) -> CoverLetter:
-    """FR-701 to FR-704, FR-707. ONE call at `high` effort (NFR-306).
+    """FR-701 to FR-704, FR-707, FR-709. ONE call at `high` effort (NFR-306).
+
+    `today` returns the LOCAL date put in the prompt (FR-709). The route uses
+    the default; tests pass a fixed date. The model is never asked for it.
 
     The session is written only after the call returns (P6): a failed call, or a
     letter of the wrong shape, leaves the previous letter exactly as it was.
@@ -174,6 +183,7 @@ async def draft_cover_letter(
     proposed = await llm.structured(
         system=LETTER_SYSTEM,
         user=letter_prompt(
+            today=today(),
             final_items=final_items,
             matches=matches,
             facts=facts,

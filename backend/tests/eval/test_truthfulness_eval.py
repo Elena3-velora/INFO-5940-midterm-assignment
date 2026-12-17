@@ -21,6 +21,9 @@ Stops early, keeping the pairs already finished, when the 20-minute budget is
 spent or a call fails (team instruction, Build and Test Part 3). The full record
 is written as JSON to $STORYWELL_EVAL_OUT (default: a temp file), outside the
 repository, for the report in aidlc-docs/construction/build-and-test/.
+
+$STORYWELL_EVAL_PAIRS (optional, comma-separated pair keys) runs only those
+pairs, for repeat runs (Build and Test change request, 2026-12-17).
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ import os
 import tempfile
 import time
 import traceback
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -150,11 +154,14 @@ async def test_truthfulness_evaluation() -> None:
         or Path(tempfile.gettempdir()) / "storywell-truthfulness-eval.json"
     )
     llm = LLMClient()
+    wanted = [k for k in os.environ.get("STORYWELL_EVAL_PAIRS", "").split(",") if k]
+    pairs = [p for p in PAIRS if not wanted or p.key in wanted]
+    assert len(pairs) == (len(wanted) or len(PAIRS)), f"unknown pair key in {wanted}"
     began = time.monotonic()
     results: list[dict[str, Any]] = []
     stopped: str | None = None
 
-    for pair in PAIRS:
+    for pair in pairs:
         if time.monotonic() - began > BUDGET_S:
             stopped = "20-minute budget spent"
             break
@@ -178,11 +185,12 @@ async def test_truthfulness_evaluation() -> None:
     record = {
         "results": results,
         "stopped": stopped,
-        "not_run": [p.key for p in PAIRS[len(results) :]],
+        "not_run": [p.key for p in pairs[len(results) :]],
+        "today": date.today().isoformat(),
         "total_seconds": round(time.monotonic() - began, 1),
     }
     out.write_text(json.dumps(record, indent=2))
-    print(f"\n  completed {len(results)} of {len(PAIRS)}; stopped: {stopped}; record: {out}")
+    print(f"\n  completed {len(results)} of {len(pairs)}; stopped: {stopped}; record: {out}")
 
     # Able to fail: nothing finished means the model was never really reached.
     assert results, f"no pair finished ({stopped})"

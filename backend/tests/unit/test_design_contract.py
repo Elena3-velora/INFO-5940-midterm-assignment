@@ -103,7 +103,8 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
     (confirm_flagged_suggestion_fact, ["session", "suggestion_id", "supporting_detail"], set()),
     (extract_contact_block, ["raw_text"], set()),
     # Unit 4 (Code Generation Step 11), as component-methods.md declares them.
-    (draft_cover_letter, ["llm", "session", "company", "role_title"], set()),
+    # FR-709 (2026-12-17): `today`, keyword-only, the replaceable local-date clock.
+    (draft_cover_letter, ["llm", "session", "company", "role_title", "today"], {"today"}),
     (edit_letter_paragraph, ["session", "paragraph_id", "text"], set()),
     (discard_cover_letter, ["session"], set()),
     # `tool_sources` added 2026-12-17 (Unit 4 approval change 2, L3a).

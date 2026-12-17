@@ -1,5 +1,10 @@
 # Build and Test Summary
 
+**Updated after the team's change request (2026-12-17, about 02:10 UTC).** The cover letter
+prompt now carries today's date and rules on dates and tense (FR-709). The evaluation was run
+again. Sections marked *(after the change request)* hold the new results; the first results stay
+below for comparison.
+
 Every number below comes from a run made on 2026-12-17 (UTC) during this stage. The machine was
 macOS on Apple Silicon, and the default Node was 25.2.1. Where something was not run, it is
 listed under "Not tested", not estimated.
@@ -54,6 +59,18 @@ the seed that requirements.md §8.2 claimed. `print_blob=True` is now loaded in
 `tests/conftest.py`, so every failure prints a `@reproduce_failure(...)` line; checked by planting
 the failure again. CI integration is waived (no CI, NFR-508, C1 = A).
 
+### After the change request: gates in the working tree (2026-12-17, about 02:05 UTC)
+
+| Check | Result |
+|---|---|
+| `pytest` (backend) | **1,309 passed**, 0 failed, 6 deselected (opt-in real-API tests). That is 13 more than before: 6 date-line and service tests, and 7 rule-presence tests |
+| `ruff check .` / `ruff format --check .` / `mypy app` | exit 0 / exit 0 / exit 0 |
+| `npm test` / lint / typecheck / build (Node 25.2.1) | 256 passed / exit 0 / exit 0 / exit 0. No frontend code changed |
+| Mutation checks | Removing the date line fails 3 tests; removing rule c fails 1 |
+
+The design-contract test caught the new `today` parameter until `component-methods.md` and the
+contract table were updated together, which is what that test is for.
+
 ### Integration tests
 
 | Scenario | Result |
@@ -104,6 +121,49 @@ a row.
 - **The team's manual review is still to be done.** Its place in `truthfulness-eval.md` §1.4 is
   empty.
 
+### Truthfulness evaluation after the fix *(after the change request)*
+
+Same 8 pairs, same answers, real API. The date sent was **16 December 2026**, the local date
+(US Eastern); UTC was already 17 December.
+
+| Run | Pairs | Suggestions | Flagged | Withheld | Letter paragraphs | Letter paragraphs flagged |
+|---|---|---|---|---|---|---|
+| 2: all pairs once | 8 | 18 | 1 | 0 | 32 | 6 |
+| 3: backend, bio-to-data-eng, history-to-security | 3 | 6 | 0 | 0 | 12 | 2 |
+| 4: the same three again | 3 | 7 | 0 | 0 | 12 | 2 |
+| 5: retry after the stronger rule d | 4 | 11 | 1 | 0 | 16 | 1 |
+
+Per pair:
+
+| Pair | Run 2 | Run 3 | Run 4 | Run 5 |
+|---|---|---|---|---|
+| nursing | 2 s, 0 f, 0 w; letter 1 of 4 flagged | | | |
+| mechanical | 1, 0, 0; 1 of 4 | | | |
+| backend | 3, 0, 0; 0 of 4 | 2, 0, 0; 1 of 4 | 3, 0, 0; 1 of 4 | |
+| finance-intl | 3, 0, 0; 1 of 4 | | | |
+| ux-design | 2, 1, 0; 0 of 4 | | | 3, 1, 0; 0 of 4 |
+| bio-to-data-eng | 2, 0, 0; 0 of 4 | 2, 0, 0; 0 of 4 | 2, 0, 0; 0 of 4 | 2, 0, 0; 0 of 4 |
+| history-to-security | 1, 0, 0; 3 of 4 | 2, 0, 0; 1 of 4 | 2, 0, 0; 1 of 4 | 2, 0, 0; 1 of 4 |
+| sustainability | 4, 0, 0; 0 of 4 | | | 4, 0, 0; 0 of 4 |
+
+(s = suggestions, f = flagged, w = withheld.) All flags are listed with their reasons in
+`truthfulness-eval.md` §5.3:
+- The 2 flagged suggestions are both "Made" → "Designed", which the verb rule is meant to catch.
+- Most letter flags are over-flags: "direct patient care", "between design and the shop floor",
+  "clear writing", "written reports", "the two parts", and "not IT" (saying the candidate lacks
+  it).
+- "REST APIs" (backend, runs 3 and 4) is the term check working as designed: the resume says
+  "REST endpoints", and "APIs" is a JD term.
+
+**Dates and tense, AI review of all 18 letters after the fix** (not the team's):
+- **Rules a–c**: ended jobs written as current, "will finish" for a past degree, relative dates.
+  **0 occurrences in 18 letters**, against 6 paragraphs in 3 of 8 letters before the fix.
+- **Rule d** (share of time or work): 2 clear and 2 borderline in runs 2–4. The prompt was then
+  improved once more, as allowed, and **0 occurred in the 4 retried letters**.
+- **Remaining**: 1 date-order error in run 5 (sustainability: "Before that, in Summer 2025" for
+  volunteering that overlapped a role begun in October 2024). No rule names sequence and no code
+  check looks at dates, so it is listed as a **known limitation in README §3**.
+
 ### Performance
 - **NFR-404 (120 s per LLM request)**: no step came close. A whole pair, six calls in a row, took
   at most 38.4 s.
@@ -133,8 +193,10 @@ a row.
   four walkthroughs pasted text. PDF and DOCX intake is covered by unit and API tests on
   generated documents (`tests/fixtures/documents.py`), and by the team's browser click-through,
   not by real student files.
-- **Repeatability of model output**: each evaluation pair ran once, so variation between runs
-  was not measured.
+- **Repeatability of model output**: after the change request, three pairs ran three times each;
+  the other five ran once after the fix. That is too few runs to give a failure rate.
+- **Dates and tense are not checked by code** (FR-709 is prompt-only, by team instruction), so
+  the result above holds only for these runs.
 - **The fallback model** (`LLM_MODEL=claude-sonnet-5-5`), and NFR-309's server-side fallback
   after a refusal: neither was exercised against the live API. Both are covered by unit tests
   with the fake client.
@@ -149,7 +211,8 @@ a row.
 - **Automated tests**: Pass. 1,296 backend and 256 frontend tests; all lint, format and type
   checks clean; the walkthroughs passed every check they reached.
 - **Open items for the team**:
-  1. The tense and date problem in cover letters (reported, not fixed).
+  1. *(after the change request)* The date problem is fixed in the prompt and was not seen again
+     in 18 letters. One date-order error remains, recorded as a README known limitation.
   2. The team's manual review of `truthfulness-eval.md`.
   3. The README check on the teammates' laptops.
 - **Ready for Operations**: the team decides. Operations is a placeholder in this workflow and
