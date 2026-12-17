@@ -569,7 +569,7 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
     5. Summary updated.
   - [x] **Restyle change request (2026-12-17T02:42Z) applied**: appearance only, following frontend-components §8.
     Code is in one commit (d2efe49). 256 frontend tests pass; lint, typecheck and build pass.
-    Not yet checked visually in a browser.
+    The team checked it in a browser and approved it at 2026-12-17T02:49Z, with three appearance fixes, now applied.
   - [ ] **Team approval of Build and Test** — not given. Stage NOT complete until then.
 
 **Current resume point (updated at the Part 4 final check, 2026-12-17)**: **All six units complete and approved.**

@@ -2900,3 +2900,31 @@ Approval prompt: Build and test instructions complete. Ready to proceed to Opera
 **Context**: Build and Test, restyle change request completion; awaiting team approval
 
 ---
+
+## Build and Test — Restyle approved with three appearance fixes
+**Timestamp**: 2026-12-17T02:49:47Z
+**User Input**: "We checked the restyle in a browser on all nine steps, including file upload and PDF download, and it works with no errors. We approve it with three small appearance fixes. Log this message in audit.md with the real timestamp, and update the visual style section first.
+
+1. The first screen, \"Before you start\", and the session-ended screen are still plain text in the top left corner. Show each as a white card, centered on the page, about 560px wide, with the accent \"S\" square and the name Storywell above the heading. \"I understand\" and the start-over button are the main action, so make them solid accent.
+2. Step 9: make Download solid accent, because it is the main action there.
+3. Step 8: \"Remove letter\" stretches across the full width. Make it its normal size, aligned left, in the quiet style.
+
+Appearance only: do not change any wording, ARIA attributes or behavior. Run the frontend tests, lint, typecheck and build. Commit and push, then stop. Do not mark Build and Test complete, and do not start Operations."
+**AI Response**: "Logged. Updating frontend-components §8 first, then the three fixes."
+**Context**: Build and Test, restyle approved by the team after their browser check; three appearance fixes
+
+---
+
+## Build and Test — Restyle fixes applied
+**Timestamp**: 2026-12-17T02:50:39Z
+**User Input**: "(none: completion of the three fixes logged above)"
+**AI Response**: "§8 updated first. Commit 2bd2a64:
+- 'Before you start' and the session-ended screen are centred white cards, 560px wide, with the S mark and the name Storywell above the heading; 'I understand' and 'Start over' are solid accent.
+- Step 9: Download is solid accent.
+- Step 8: 'Remove letter' is its own size, aligned left, in the quiet style.
+No wording, ARIA or behaviour change. Frontend 256 passed; lint, typecheck and build exit 0.
+Impact check: requirements.md and stories.md NO IMPACT (appearance only).
+Build and Test NOT complete; Operations not started."
+**Context**: Build and Test, restyle fixes; awaiting team approval of the stage
+
+---
