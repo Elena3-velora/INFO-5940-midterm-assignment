@@ -4,6 +4,8 @@
 - **Project Name**: Storywell
 - **Project Type**: Greenfield
 - **Start Date**: 2026-11-22T23:06:02Z
+- **Active counts** (2026-12-17): **79 functional requirements**, **51 non-functional**, **23 stories**
+  (22 Must, 1 Should) — US-SUGGEST-06/07 and US-SUGGEST-08 cut
 - **Current Stage**: CONSTRUCTION PHASE — resumed 2026-12-16. INCEPTION is complete and
   approved (mid-semester milestone delivered 2026-11-22). The Milestone Boundary has been
   released: the user explicitly started Construction for the final project on 2026-12-16.
@@ -19,7 +21,7 @@
 - **Scope amendment 2026-12-16 (b)**: **bullet reordering cut from the MVP** — US-SUGGEST-06,
   US-SUGGEST-07 and FR-501 to FR-505, with `ReorderSuggestion`, `verify_reorder()`,
   `services/reordering.py`, `api/reordering.py`, `ReorderReview` and their tests. Active totals
-  are now **68 functional requirements** (from 73) and **24 stories** (from 26); both cut
+  are now **68 functional requirements** (from 73) and **24 stories** (from 26; **23** after amendment (d) below); both cut
   stories were Could-priority, so no Must or Should story was affected. `app/verification/`
   ships 2 modules, not 3.
 - **Construction-mode amendment 2026-12-16 (c)**: units are built **one at a time by a single
@@ -194,7 +196,7 @@ stage; each skip is logged in `audit.md` per the conditional-enforcement require
   - [x] 6 units defined — Foundation (Linghui Zhou, first), JD & Matching + Suggestions &
         Verification (Xinyi Wang), Cover Letter + Resume Pipeline (Linghui Zhou), Export
         (Yunzhu Qiu); workload asymmetry confirmed intentional/team-agreed
-  - [x] All 26 stories assigned, 1 unit each, no duplicates *(re-checked 2026-12-16: 24 active stories, all still assigned to exactly one unit)*
+  - [x] All 26 stories assigned, 1 unit each, no duplicates *(re-checked 2026-12-16: 24 active stories, all still assigned to exactly one unit; **23 active** after the US-SUGGEST-08 cut)*
   - [x] Change request (2 corrections) applied 2026-11-22 — Unit 2's facts.py cross-reference
         fixed to Unit 3 (was mislabeled Unit 4); Unit 6's definition of done trimmed to remove
         a clause duplicated in unit-of-work-dependency.md
@@ -491,9 +493,9 @@ directions. Foundation ships **three** routes.
           1–3 flags (figurative verbs; skills in an uncited closing). Walkthrough through the Vite
           proxy: 24 of 24 checks. 9 code-vs-design differences, none behavioural, in
           `construction/cover-letter/code/code-summary.md` §4.
-- [~] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation — 4 stories
-      (US-EXPORT-01 to 04)
-  - [ ] Functional Design — **written 2026-12-17T00:20:41Z, awaiting approval** (submitted with the Code
+- [~] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation — 4 of the
+      23 active stories (US-EXPORT-01 to 04)
+  - [x] Functional Design — **APPROVED 2026-12-17T00:27:43Z** as written; written 2026-12-17T00:20:41Z (submitted with the Code
         Generation plan, at the team's request). Built from the team's 9 decisions; **no questions
         raised**. 4 artifacts in `construction/export/functional-design/`, plan at
         `construction/plans/export-functional-design-plan.md`. 10 findings (F1–F10; F2 a letter
@@ -501,7 +503,7 @@ directions. Foundation ships **three** routes.
         choices (D-1–D-11; D-1 Liberation Sans the one to check), invariants EX-1–EX-12.
         Requirements FR-708/801/803/804/806/904 amended, FR-809/810/811 added (76 → 79).
   - [ ] Code Generation
-    - [ ] Part 1 (plan) — **written 2026-12-17T00:20:41Z, awaiting approval** —
+    - [x] Part 1 (plan) — **APPROVED 2026-12-17T00:27:43Z** (written 2026-12-17T00:20:41Z) —
           `construction/plans/export-code-generation-plan.md`, 14 steps (0–13): bundled font
           (Step 0), read-back tests for DOCX and PDF (Steps 4–5), the real step 9 screen
           (Steps 9–10), a walkthrough (Step 11), and sample DOCX and PDF from the weak resume

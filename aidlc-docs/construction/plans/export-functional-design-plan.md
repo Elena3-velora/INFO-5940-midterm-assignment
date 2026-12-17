@@ -3,7 +3,7 @@
 **Stage**: CONSTRUCTION — Functional Design · **Unit**: `export` (build 6 of 6, the last)
 **Owner**: Yunzhu Qiu · **Started**: 2026-12-17T00:15:19Z
 
-**Stories**: US-EXPORT-01 to 04 (all Must) · **Wizard step owned**: 9
+**Stories**: US-EXPORT-01 to 04 (all Must; 4 of 23 active stories) · **Wizard step owned**: 9
 
 ---
 
@@ -61,4 +61,4 @@
 
 ## Step 6 — Approval
 
-- [ ] Team approval of this design together with the Code Generation plan
+- [x] Team approval of this design together with the Code Generation plan — APPROVED 2026-12-17T00:27:43Z

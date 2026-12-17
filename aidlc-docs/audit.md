@@ -2648,3 +2648,19 @@ Approval of both documents requested; stopping."
 **Context**: CONSTRUCTION — Unit 6 Functional Design and Code Generation Part 1 awaiting approval.
 
 ---
+
+## Unit 6 (Export) — Functional Design and Code Generation plan APPROVED
+**Timestamp**: 2026-12-17T00:27:43Z
+**User Input**: "Approve the Unit 6 Functional Design and Code Generation plan as written, including all findings and D-1 to D-11.
+
+One correction: the active story count is 23, not 24, because US-SUGGEST-08 was cut. Fix every current count in aidlc-state.md, the top of stories.md and the Unit 6 documents. Do not change historical entries.
+
+Run steps 0 to 13 without stopping between them. Stop only on a conflict with an approved document. Run the gates after each step, and commit and push after each step.
+
+We will click through the real step 9 screen in a browser and open the sample files ourselves.
+
+At the end, report the real test results, where the two sample files are, what did not work in the walkthrough, and any difference between the code and the design. Do not start Build and Test."
+**AI Response**: "Functional Design (F1-F10, D-1-D-11) and Code Generation plan approved as written. Correcting the current active story count to 23 (US-SUGGEST-08 cut) in aidlc-state.md, the top of stories.md and the Unit 6 documents, leaving historical entries unchanged. Then executing Steps 0 to 13 with gates, a commit and a push after each step. Build and Test will not be started."
+**Context**: CONSTRUCTION — Unit 6 Code Generation Part 2 started.
+
+---

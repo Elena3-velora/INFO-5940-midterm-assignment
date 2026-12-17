@@ -7,7 +7,7 @@ This plan is the single source of truth for Unit 6's code. Design: the four docu
 `construction/export/functional-design/`, submitted for approval together with this plan.
 Code goes in `backend/` and `frontend/` only, never in `aidlc-docs/`.
 
-**Stories**: US-EXPORT-01 to 04 (all Must). **Depends on**: Foundation (store, models, errors,
+**Stories**: US-EXPORT-01 to 04 (all Must; 4 of 23 active). **Depends on**: Foundation (store, models, errors,
 `log_event`, `build_final_resume_content`, security headers), Unit 5 (items, contact), Unit 4
 (`CoverLetter`, its flags and staleness). No other unit depends on this one. No LLM call.
 

@@ -7,7 +7,9 @@
 
 > **Amendment 2026-12-16**: US-SUGGEST-06 and US-SUGGEST-07 (bullet reordering) were **cut from
 > the MVP** by team decision, together with FR-501 to FR-505. Both were Could-priority; no Must
-> or Should story was affected. Totals are now 24 stories (22 Must, 2 Should, 0 Could). See
+> or Should story was affected. Totals after that cut were 24 stories (22 Must, 2 Should, 0 Could);
+> the second 2026-12-16 cut removed US-SUGGEST-08, so the **active total is 23 stories (22 Must,
+> 1 Should, 0 Could)**. See
 > `requirements.md` §15 for the full change record. The group order below already matches the
 > 2026-12-16 build order (Foundation → Resume Pipeline → JD & Matching → Suggestions &
 > Verification → Cover Letter → Export).

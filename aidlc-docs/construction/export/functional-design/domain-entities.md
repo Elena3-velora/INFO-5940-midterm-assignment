@@ -1,7 +1,7 @@
 # Unit 6 — Export: Domain Entities
 
 **Unit**: `export` (build 6 of 6) · **Owner**: Yunzhu Qiu · **Written**: 2026-12-17
-**Stories**: US-EXPORT-01 to 04 · **Requirements**: FR-801 to FR-811, FR-133, FR-705, FR-708, FR-904
+**Stories**: US-EXPORT-01 to 04 (4 of 23 active) · **Requirements**: FR-801 to FR-811, FR-133, FR-705, FR-708, FR-904
 
 No LLM call anywhere in this unit (decision 1). Models live in `backend/app/models/export.py`
 unless another file is named.
