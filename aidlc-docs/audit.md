@@ -2616,3 +2616,35 @@ Unit 4 complete. Unit 6 not started."
 **Context**: CONSTRUCTION — Unit 4 approved and complete; next is Unit 6 when the team asks.
 
 ---
+
+## Unit 6 (Export) — Functional Design started
+**Timestamp**: 2026-12-17T00:15:19Z
+**User Input**: "Using AI-DLC, continue from aidlc-docs/aidlc-state.md with Unit 6 (Export) Functional Design. Follow all standing rules. This is the last unit. The team has already decided:
+
+1. No LLM call. The user chooses resume, cover letter or both, and DOCX or PDF. Both gives one .zip with two separate files in the chosen format.
+2. Resume layout: name at the top, then one line with the contact details that exist. Fixed section order: Education, Experience, Projects, Skills, then \"Additional\" for items in the \"other\" section, so no line is ever lost. Leave out empty sections. Headings are bold with their bullets below. Entry-less skills lines print as plain lines. Use build_final_resume_content().
+3. Letter layout: name and contact details at the top, then greeting, paragraphs, closing and name. No date, recipient address or placeholder.
+4. One column, one font, no color, tables or icons. Use the same font name in both formats. For PDF, bundle a free font with its license file that covers accented letters, curly quotes, dashes and bullets, because the built-in PDF fonts do not. If a character still cannot be shown, return a clear message that names it and suggests DOCX. Never replace it silently.
+5. Build everything in memory. Never write to disk or a temp file. File names come from the user's name, cleaned for file systems, such as Priya_Natarajan_Resume.docx. If nothing is left after cleaning, use Resume.docx.
+6. Block export with 409 and the exact reasons when the name is empty or suggestions or matches are out of date. Problems with the cover letter block only exports that include the letter. The letter option is disabled when no letter exists.
+7. Show \"N suggestions have not been reviewed\" when some are pending. It never blocks.
+8. The step 9 screen shows a plain preview of the final resume and letter, the choices, any reasons export is blocked, and one Download button. Errors show the server's message.
+9. Tests read the generated DOCX and PDF back and check that every line appears exactly once and in order, including long text that wraps or crosses pages.
+
+Ask only if something is still open. Otherwise write short design documents and a Code Generation plan together, commit and push, then stop so we can approve both. In the plan, include the real step 9 screen, and a final step that saves one DOCX and one PDF made from the weak sample resume to a git-ignored folder, so we can open them ourselves."
+**AI Response**: "Unit 6 Functional Design started from aidlc-state.md. Read the unit definition, US-EXPORT-01 to 04, FR-801 to FR-808, FR-133, FR-705, NFR-106, component-methods.md export slice, and the built code (store.export_block_reasons, models/export.py, services/shared.build_final_resume_content, api/client.ts). Two probes in the scratchpad: fpdf2 2.9.0 output read back by pdfplumber matches the input exactly with whitespace removed across 17 pages and a URL broken mid-word; and fpdf2 silently drops a glyph the font lacks ('Li 李明 end' reads back as 'Li end', a log line only) — evidence for decision 4. No questions raised; remaining choices recorded as design choices for approval."
+**Context**: CONSTRUCTION — Unit 6 Functional Design, Steps 1-2.
+
+---
+
+## Unit 6 (Export) — Functional Design and Code Generation plan written; approval requested
+**Timestamp**: 2026-12-17T00:20:51Z
+**User Input**: *(same message as the entry above, 2026-12-17T00:15:19Z; no new input)*
+**AI Response**: "Unit 6 Functional Design written from the team's 9 decisions, no questions raised: domain-entities.md (DocLine, ExportPreview, ExportRequest, ExportFile, layout functions, changes to existing entities, invariants EX-1 to EX-12), business-rules.md (B1-B6 with the exact block reason texts, F1-F8 files and names, C1-C2 character checks with messages, L1-L8 layout, pending notice), business-logic-model.md (flow, modules, read-back test design, findings F1-F10, design choices D-1 to D-11, extension compliance), frontend-components.md (step 9 screen). Findings that change behaviour: F2 — export_block_reasons() mixes letter problems with the rest, so a stale or flagged letter would block a resume-only export (split into common and letter reasons); F3 — fpdf2 silently drops a glyph its font lacks (probe: 'Li 李明 end' read back as 'Li end'), so the C1 check runs before rendering; F5 — python-docx raises ValueError on a control character, which would be a 500 (C2 check). D-1: Liberation Sans 2.1.5 (SIL OFL 1.1), named in both formats; trade-off that a DOCX reader without it installed sees a substitute. Code Generation plan: 14 steps (0-13) — bundled font, models, layout, character checks, DOCX and PDF renderers with read-back tests, service, route, frontend API, the real step 9 screen (Steps 9-10), walkthrough (Step 11), docs (Step 12), and sample DOCX and PDF from SAMPLE_RESUME_WEAK saved to git-ignored exports/ (Step 13).
+
+**Document-change impact check (standing rule 1)**: IMPACT on requirements.md — FR-708, FR-801, FR-803, FR-804, FR-806, FR-904 amended; FR-809, FR-810, FR-811 added (76 -> 79 active); §14 counts and §15 revision history updated. IMPACT on stories.md — US-EXPORT-01 AC 3-4 added, US-EXPORT-02 AC 1 amended and AC 4 added; story count unchanged at 24. All of it follows the team's nine decisions in this message; presented to the team at this gate. component-methods.md export slice rewritten (dated note, original kept for history); the design-contract test still passes (33 of 33).
+
+Approval of both documents requested; stopping."
+**Context**: CONSTRUCTION — Unit 6 Functional Design and Code Generation Part 1 awaiting approval.
+
+---

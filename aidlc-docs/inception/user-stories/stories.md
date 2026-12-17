@@ -545,13 +545,19 @@ in DOCX or PDF, **so that** I get exactly the files I need for a given applicati
 
 - **Persona**: New Graduate
 - **Priority**: Must
-- **Covers**: FR-801, FR-802
+- **Covers**: FR-801, FR-802, FR-810, FR-811
 
 **Acceptance Criteria**
 1. Given the export step, When I choose, Then I can select resume, cover letter, or both, and
    DOCX or PDF.
 2. Given I select both resume and cover letter, When they are exported, Then I receive two
    separate files in one `.zip`.
+3. *(2026-12-17)* Given I have not written a cover letter, When I open the export step, Then
+   the cover letter options are disabled and I can still export my resume.
+4. *(2026-12-17)* Given my name is empty or my matches or suggestions are out of date, When I
+   try to export, Then I see the exact reasons and nothing is exported; Given only my cover
+   letter is out of date or has warnings, Then only exports that include the letter are
+   refused.
 
 ---
 
@@ -561,16 +567,20 @@ layout, **so that** it reads correctly wherever I submit it.
 
 - **Persona**: Student Seeking an Internship
 - **Priority**: Must
-- **Covers**: FR-803, FR-806, FR-807
+- **Covers**: FR-803, FR-806, FR-807, FR-809
 
 **Acceptance Criteria**
 1. Given my exported resume, When I open it, Then it is single-column and plain: name and
-   contact at the top, a fixed section order (Education, Experience, Projects, Skills), one
-   font, bold section headers, and no color, tables, or icons.
+   contact at the top, a fixed section order (Education, Experience, Projects, Skills, then
+   "Additional" for anything else, so no line is lost; empty sections left out), one font, bold
+   section headers, and no color, tables, or icons. *(Amended 2026-12-17.)*
 2. Given the export format I chose, When the file is generated, Then DOCX is written with
    `python-docx` and PDF with `fpdf2` — preserving my original upload's layout is out of scope.
 3. Given the fixed section order, When I export, Then section reordering is not available
    (out of MVP scope).
+4. *(2026-12-17)* Given my text holds a character the PDF font cannot show, When I export a
+   PDF, Then I get a message naming that character and suggesting DOCX, and never a PDF with
+   the character missing.
 
 ---
 

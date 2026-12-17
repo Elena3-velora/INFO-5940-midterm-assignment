@@ -470,6 +470,25 @@ def check_paragraph(
 ### `app/services/export.py`
 
 ```python
+# REWRITTEN 2026-12-17 (Unit 6 Functional Design). The four signatures below replaced the
+# original slice: the original raised 422 for an empty name (decision 6 makes it 409 with the
+# reasons, F1) and render_docx(content) could not produce two documents for "both" (F9).
+# Layout lives in services/export_layout.py, rendering in services/export_render.py.
+#
+# def contact_line(contact: ContactInfo) -> str | None
+# def resume_lines(contact: ContactInfo, items: list[ResumeItem]) -> list[DocLine]
+# def letter_lines(contact: ContactInfo, letter: CoverLetter) -> list[DocLine]
+# def unshowable_characters(lines: list[DocLine], fmt: ExportFormat) -> list[str]
+# def render_docx(lines: list[DocLine], title: str) -> bytes
+# def render_pdf(lines: list[DocLine], title: str) -> bytes   # runs the C1 check itself
+# def assemble_export_content(session, contents: ExportContents) -> ExportContent
+#     B2 -> InvalidInputError 422; B3/B4 -> ExportBlockedError 409 (EXPORT_BLOCKED)
+# def file_stem(name: str) -> str
+# def package_zip(files: dict[str, bytes]) -> bytes
+# def export_files(session, contents: ExportContents, fmt: ExportFormat) -> ExportFile
+#
+# The original declarations are kept below for history.
+
 def assemble_export_content(session: SessionState) -> ExportContent:
     """FR-805, FR-808. Calls services/shared.py's build_final_resume_content(); includes the
     cover letter draft if selected; reports the pending-suggestion count (FR-808).

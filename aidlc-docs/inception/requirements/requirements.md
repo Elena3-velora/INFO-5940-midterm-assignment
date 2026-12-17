@@ -237,19 +237,22 @@ already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and th
 | FR-705 | On export, the user's name and contact details **from `ContactInfo` (FR-132)** shall appear at the top, with **no recipient address block and no placeholders**. The **sign-off shall carry the user's name, added by deterministic code**, because `ContactInfo` is never sent to the LLM (NFR-106) and the model therefore cannot write it. | Q10 = D, amended 2026-12-16 |
 | FR-706 | The draft shall be editable by the user before export, **paragraph by paragraph. An edit is the user's own words and clears that paragraph's flags; saving a flagged paragraph's text unchanged (ignoring whitespace) shall be rejected.** | vision §6, PR-2.4, amended 2026-12-16 (Unit 4 FD decision 5) |
 | FR-707 | **Each paragraph shall be verified deterministically.** Code removes cited IDs that name no resume item or confirmed fact, then flags unsupported numbers (FR-421), verb inflation (FR-422) and unsupported terms (FR-424) against the paragraph's cited sources **plus the typed company and role**. *(2026-12-17)* If a paragraph names a tool it does not cite and an entry-less skills line contains it, code adds that line as a source for the tool check only, never for numbers or verbs. Requirements are never sources. A greeting, sign-off or bracketed placeholder written by the model is flagged too (FR-705). | Unit 4 FD decision 4, 2026-12-16 |
-| FR-708 | **The cover letter is optional.** Generating requires current matches and suggestions. Regenerating replaces the letter and retires its paragraph IDs; the screen asks first if the user has edited it. The user may continue to export without a letter; **if a letter exists, it must be current and have no flags** before Continue, and the server blocks export on the same condition (NFR-210). | Unit 4 FD decisions 6, 7, 2026-12-16 |
+| FR-708 | **The cover letter is optional.** Generating requires current matches and suggestions. Regenerating replaces the letter and retires its paragraph IDs; the screen asks first if the user has edited it. The user may continue to export without a letter; **if a letter exists, it must be current and have no flags** before Continue, and the server blocks export on the same condition (NFR-210). *(Amended 2026-12-17, Unit 6 decision 6: the server blocks only exports that **include** the letter; a resume-only export is never blocked by a letter problem.)* | Unit 4 FD decisions 6, 7, 2026-12-16; Unit 6 FD decision 6, 2026-12-17 |
 
 ### 5.8 Export (FR-8xx)
 
 | ID | Requirement | Source |
 |---|---|---|
-| FR-801 | **The user shall choose what to export** (resume, cover letter, or both) **and the format** (DOCX or PDF). | Q4 = D |
+| FR-801 | **The user shall choose what to export** (resume, cover letter, or both) **and the format** (DOCX or PDF). *(2026-12-17)* Export makes **no LLM call**. The two cover-letter options are disabled when no letter exists. | Q4 = D; Unit 6 FD decisions 1, 6 |
 | FR-802 | **When both are selected they shall be returned as two separate files in one `.zip`**, because application systems typically request them as separate uploads. | Q4 = D |
-| FR-803 | **The resume template shall be single-column, plain, and ATS-friendly**: name and contact at the top **from `ContactInfo` (FR-132)**; fixed section order (Education, Experience, Projects, Skills); one font; bold section headers; **each experience or project heading printed above its own bullets, using the entry grouping of §7.3**; no colour, no tables, no icons. | Q3 = A, amended 2026-12-16 |
-| FR-804 | The cover letter export shall use the same font as the resume template and a standard plain business-letter format, **as specified in FR-705**: the user's name and contact details from `ContactInfo` at the top, the user's name in the sign-off, **no recipient address block, and no placeholders**. "Standard plain business-letter format" here means FR-705's layout — the two requirements describe the same format and must not be read as conflicting. | Q3 = A, Q10 = D, change request 2026-11-22, amended 2026-12-16 |
+| FR-803 | **The resume template shall be single-column, plain, and ATS-friendly**: name and contact at the top **from `ContactInfo` (FR-132)**; fixed section order (Education, Experience, Projects, Skills, **then "Additional" for items in the `other` section, so no line is ever lost**); **empty sections left out**; one font; bold section headers; **each experience or project heading printed above its own bullets, using the entry grouping of §7.3**; **entry-less skills lines printed as plain lines**; no colour, no tables, no icons. | Q3 = A, amended 2026-12-16; amended 2026-12-17 (Unit 6 FD decision 2) |
+| FR-804 | The cover letter export shall use the same font as the resume template and a standard plain business-letter format, **as specified in FR-705**: the user's name and contact details from `ContactInfo` at the top, the user's name in the sign-off, **no date, no recipient address block, and no placeholders**. "Standard plain business-letter format" here means FR-705's layout — the two requirements describe the same format and must not be read as conflicting. | Q3 = A, Q10 = D, change request 2026-11-22, amended 2026-12-16 |
 | FR-805 | Export shall contain only confirmed content: the **final resume content** (see the defined term at the head of Section 5) and, if selected, the cover letter. Concretely: accepted and edited suggestions in their accepted text; original text for lines whose suggestion was rejected, is pending, or never received one; bullets in their original parsed order. (The "and accepted reorderings" clause was removed by the 2026-12-16 scope cut.) | PR-1.1, FR-412, change request 2026-11-22, scope cut 2026-12-16 |
 | FR-808 | If any suggestions are still **pending** when the user reaches the export step, the UI shall display a notice before exporting — for example "N suggestions have not been reviewed". The notice is **informational and does not block export** (unlike the staleness block in FR-904); those lines export with their original text per FR-412. | change request 2026-11-22 |
-| FR-806 | DOCX shall be written with `python-docx` and PDF with `fpdf2`. Preserving the original upload's layout is out of scope. | tech-env §2, §7 |
+| FR-806 | DOCX shall be written with `python-docx` and PDF with `fpdf2`. Preserving the original upload's layout is out of scope. *(2026-12-17)* **Both name the same font. The PDF embeds a free font bundled with its licence file** (Liberation Sans, SIL OFL 1.1), because the PDF built-in fonts cannot show accented letters, curly quotes, dashes or bullets. | tech-env §2, §7; Unit 6 FD decision 4 |
+| FR-809 | **A character that cannot be written is never replaced or dropped silently.** If the PDF font cannot show a character, export returns 422 with a message naming the character (and the line it is in) and suggesting DOCX; a character XML cannot hold returns 422 naming it for DOCX. No file is returned. | Unit 6 FD decision 4, 2026-12-17 |
+| FR-810 | **Export is refused with 409 `EXPORT_BLOCKED` and the exact reasons** while the name is empty or matches or suggestions are out of date. A cover letter that is out of date or has warnings refuses **only exports that include the letter**. Pending suggestions never refuse export (FR-808). | Unit 6 FD decision 6, 2026-12-17 |
+| FR-811 | **Export files are built in memory only**, never written to disk or a temporary file (NFR-102). File names come from the user's name, cleaned to ASCII letters, digits, `-` and `_` (e.g. `Priya_Natarajan_Resume.docx`); if nothing is left, `Resume`, `Cover_Letter` or `Application` is used. | Unit 6 FD decision 5, 2026-12-17 |
 | FR-807 | Section reordering before export is **out of MVP scope** (future feature). | Q3 = A |
 
 ### 5.9 Wizard Flow and Staleness (FR-9xx)
@@ -261,7 +264,7 @@ already describes. `StyleChoice`, `writing_sample`, `get_style_context()` and th
 | FR-903 | **If the user goes back and changes the resume or the requirement list, dependent results (matching, suggestions, cover letter) shall be marked out of date and must be regenerated before export.** | Q11 = A |
 | FR-903.1 | **Once a cover letter draft exists, changing a suggestion decision or adding a confirmed fact shall mark the cover letter — and only the cover letter — out of date**, so the letter can never contain text the user has since rejected. Matching and suggestions are unaffected by either change. | Foundation FD Q6 = A, 2026-12-16 |
 | FR-903.2 | A dependent result shall be marked out of date **only if it has actually been generated** in this session, so a user who never generated a result is never blocked from export by it. | Foundation FD Q6 = A, 2026-12-16 |
-| FR-904 | The export step shall be blocked while any dependent result is out of date. | Derived from FR-903 |
+| FR-904 | The export step shall be blocked while any dependent result is out of date. *(2026-12-17)* An out-of-date cover letter blocks only exports that include it (FR-810). | Derived from FR-903; Unit 6 FD decision 6 |
 | FR-905 | **The user's current wizard step shall be persisted server-side and restored on reload.** `PUT /api/sessions/{sid}/step` shall record the step on every forward and back navigation. It shall accept only 1 to 9 (FR-902) and **shall not mark anything stale** — navigation is not a content change. | Foundation code-plan review, 2026-12-16 |
 
 ---
@@ -610,12 +613,12 @@ Two artifacts changed as a result — `RequirementMatch.evidence_ids` was relaxe
 the 2026-12-16 scope cut — see §7.2 and §15. The reasoning that produced it stands; only the
 feature it served is gone.)*
 
-**Counts**: 9 functional requirement groups (**76 active requirements** — 73 originally
+**Counts**: 9 functional requirement groups (**79 active requirements** — 73 originally
 specified, less the 5 cut on 2026-12-16 (FR-501 to FR-505), plus 4 added the same day during
 Foundation Functional Design: FR-132, FR-133, FR-903.1, FR-903.2, plus FR-905 from the Foundation
 code-plan review, plus FR-134 from Resume Pipeline Functional Design, less the 4 cut with writing
 style (FR-601 to FR-604), plus 4 added by Unit 3 Functional Design: FR-334, FR-413, FR-424,
-FR-444, plus 2 added by Unit 4 Functional Design: FR-707, FR-708 — **76 active**), **8** non-functional groups
+FR-444, plus 2 added by Unit 4 Functional Design: FR-707, FR-708, plus 3 added by Unit 6 Functional Design: FR-809, FR-810, FR-811 — **79 active**), **8** non-functional groups
 (**51 requirements** — 39, plus NFR-106 from Foundation Functional Design, plus the 9 added by
 Foundation NFR Requirements: NFR-307, 308, 309, 404, 405, 406, 801, 802, 803, plus NFR-310 from
 Foundation NFR Design, plus NFR-804 from the Foundation code-plan review), 2 cross-cutting
@@ -630,6 +633,24 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-17 — Unit 6 (Export) Functional Design
+
+From the team's nine decisions.
+
+| Area | Change |
+|---|---|
+| §5.7 FR-708 | The server blocks only exports that include the letter |
+| §5.8 FR-801 | No LLM call; letter options disabled when no letter exists |
+| §5.8 FR-803 | "Additional" section for `other` items; empty sections left out; entry-less skills lines plain |
+| §5.8 FR-804 | No date |
+| §5.8 FR-806 | Same font name in both formats; bundled free font with its licence for PDF |
+| §5.8 FR-809 (new) | Unwritable characters named in a 422, never dropped |
+| §5.8 FR-810 (new) | 409 `EXPORT_BLOCKED` with exact reasons; letter problems block only letter exports |
+| §5.8 FR-811 (new) | In memory only; file names from the cleaned name, with fallbacks |
+| §5.9 FR-904 | An out-of-date letter blocks only exports that include it |
+
+Active functional count **76 → 79**.
 
 ### 2026-12-17 — Unit 4 (Cover Letter) Code Generation approval changes
 

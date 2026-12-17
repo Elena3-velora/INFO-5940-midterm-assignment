@@ -10,7 +10,9 @@
   **Current stage** (updated 2026-12-16T23:55:54Z): **Unit 4 (Cover Letter)**, build 5 of 6 — Functional Design
   and Code Generation plan **APPROVED 2026-12-16T23:32:38Z**; **Code Generation APPROVED 2026-12-17T00:09:44Z** with 3 changes
   (prompt rules, L3a skills-line sources for tools, 5 real runs: 5 of 5 letters with no flags). **Unit 4 COMPLETE.**
-  Units 1, 5, 2 and 3 are complete and approved. Do not start Unit 6.
+  Units 1, 5, 2 and 3 are complete and approved.
+  **Current stage** (updated 2026-12-17T00:20:41Z): **Unit 6 (Export)**, build 6 of 6 — Functional Design and Code
+  Generation plan **written, awaiting team approval**. Unit 4 is complete.
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -489,7 +491,22 @@ directions. Foundation ships **three** routes.
           1–3 flags (figurative verbs; skills in an uncited closing). Walkthrough through the Vite
           proxy: 24 of 24 checks. 9 code-vs-design differences, none behavioural, in
           `construction/cover-letter/code/code-summary.md` §4.
-- [ ] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation
+- [~] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation — 4 stories
+      (US-EXPORT-01 to 04)
+  - [ ] Functional Design — **written 2026-12-17T00:20:41Z, awaiting approval** (submitted with the Code
+        Generation plan, at the team's request). Built from the team's 9 decisions; **no questions
+        raised**. 4 artifacts in `construction/export/functional-design/`, plan at
+        `construction/plans/export-functional-design-plan.md`. 10 findings (F1–F10; F2 a letter
+        problem blocked resume-only export, F3 fpdf2 silently drops a missing glyph), 11 design
+        choices (D-1–D-11; D-1 Liberation Sans the one to check), invariants EX-1–EX-12.
+        Requirements FR-708/801/803/804/806/904 amended, FR-809/810/811 added (76 → 79).
+  - [ ] Code Generation
+    - [ ] Part 1 (plan) — **written 2026-12-17T00:20:41Z, awaiting approval** —
+          `construction/plans/export-code-generation-plan.md`, 14 steps (0–13): bundled font
+          (Step 0), read-back tests for DOCX and PDF (Steps 4–5), the real step 9 screen
+          (Steps 9–10), a walkthrough (Step 11), and sample DOCX and PDF from the weak resume
+          saved to git-ignored `exports/` (Step 13)
+    - [ ] Part 2 (generation)
 
 **UNIT 1 (FOUNDATION) IS COMPLETE AND APPROVED 2026-12-16T18:58:12Z**, after a team code review
 that found 6 defects, a full comparison against `component-methods.md` that found 3 more, and 4
@@ -506,8 +523,10 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 #### After all six units
 - [ ] Build and Test — EXECUTE (always, one shared pass)
 
-**Current resume point (2026-12-17T00:09:44Z)**: Units 1, 5, 2, 3 and 4 are complete and approved. Next is
-**Unit 6 (Export)**, build 6 of 6: Functional Design. **Do not start it until the team asks.**
+**Current resume point (2026-12-17T00:20:41Z)**: Unit 6 (Export) Functional Design and Code Generation plan
+written and **awaiting team approval of both**. Do not start Code Generation Part 2 until approved.
+
+*(Previous resume point, 2026-12-17T00:09:44Z: Unit 6 not started.)*
 
 *(Previous resume point, 2026-12-16T23:55:54Z: Unit 4 Code Generation awaiting approval.)*
 
