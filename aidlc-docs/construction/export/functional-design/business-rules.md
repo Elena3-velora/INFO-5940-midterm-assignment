@@ -62,6 +62,9 @@ never blocked by it.
 - **Never** replaced, dropped or swapped for another font (F3 of the logic model: `fpdf2` alone
   drops it silently).
 - C1 runs on PDF only and C2 on DOCX only; a character the PDF font lacks is fine in a DOCX.
+- *(Step 5, 2026-12-17)* A soft hyphen (U+00AD) is in the font and is printed as Word prints it:
+  invisible, shown as a hyphen only where a line breaks at it. That is the character's meaning, not
+  a replacement, so it passes C1; the read-back treats it as invisible, like whitespace.
 - C2 is a separate check because `python-docx` raises a `ValueError` for these characters. Without
   C2 the user would get a 500.
 

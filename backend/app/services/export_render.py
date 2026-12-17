@@ -236,3 +236,49 @@ def render_docx(lines: list[DocLine], title: str) -> bytes:
     buffer = BytesIO()
     document.save(buffer)
     return buffer.getvalue()
+
+
+# --- PDF (fpdf2; rules L6, L8) ----------------------------------------------------------
+
+PT_PER_IN = 72.0
+#: Line height as a multiple of the font size.
+LEADING = 1.25
+
+
+def render_pdf(lines: list[DocLine], title: str) -> bytes:
+    """One document, in memory. Runs C1 itself before drawing: fpdf2 alone drops a
+    character its font lacks and only logs it (F3), so nothing is drawn until every
+    character is known to be in the face that will draw it. No fallback fonts."""
+    check_characters(lines, "pdf")
+    margin = MARGIN_IN * PT_PER_IN
+    pdf = FPDF(unit="pt", format="letter")
+    pdf.set_margins(margin, margin, margin)
+    pdf.set_auto_page_break(auto=True, margin=margin)
+    pdf.add_font(FONT_FAMILY, "", str(REGULAR_FONT))
+    pdf.add_font(FONT_FAMILY, "B", str(BOLD_FONT))
+    pdf.set_title(title)
+    pdf.set_text_color(0, 0, 0)
+    pdf.add_page()
+
+    indent = BULLET_INDENT_IN * PT_PER_IN
+    previous: DocLine | None = None
+    for line in lines:
+        style = STYLES[line.kind]
+        height = style.size * LEADING
+        pdf.set_font(FONT_FAMILY, "B" if style.bold else "", style.size)
+        gap = space_before(line, previous)
+        if gap and pdf.get_y() > pdf.t_margin:  # no gap at the top of a page
+            pdf.ln(gap)
+        if style.hanging:
+            # Keep the bullet with the first line of its text.
+            if pdf.will_page_break(height):
+                pdf.add_page()
+            pdf.set_x(pdf.l_margin)
+            pdf.cell(indent, height, BULLET)
+            pdf.multi_cell(0, height, line.text, new_x="LMARGIN", new_y="NEXT")
+        else:
+            pdf.multi_cell(0, height, line.text, new_x="LMARGIN", new_y="NEXT")
+        if style.space_after:
+            pdf.ln(style.space_after)
+        previous = line
+    return bytes(pdf.output())

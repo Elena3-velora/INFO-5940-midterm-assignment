@@ -70,13 +70,13 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] Property **EX-2 (DOCX)**: generated resumes round-trip
 
 ## Step 5 — PDF renderer (L6, L8, EX-2, EX-4, EX-5)
-- [ ] `render_pdf(lines, title) -> bytes` with `fpdf2`, fonts from `app/fonts/`, no fallback fonts,
+- [x] `render_pdf(lines, title) -> bytes` with `fpdf2`, fonts from `app/fonts/`, no fallback fonts,
       runs C1 itself before drawing
-- [ ] Read-back tests (`tests/unit/test_export_pdf.py`) with `pdfplumber`: whitespace-removed
+- [x] Read-back tests (`tests/unit/test_export_pdf.py`) with `pdfplumber`: whitespace-removed
       equality for the same cases as Step 4, the 60-line resume **asserted to run to at least 3
       pages**, the unbroken word asserted to wrap; the diagnostic scan names the first missing
       line; every glyph's font is the regular or bold subset; no image
-- [ ] Property **EX-2 (PDF)**: generated resumes round-trip (fewer examples; PDFs are slower)
+- [x] Property **EX-2 (PDF)**: generated resumes round-trip (fewer examples; PDFs are slower)
 
 ## Step 6 — Service (`services/export.py`, B1–B6, F1–F8, EX-7 to EX-11)
 - [ ] `assemble_export_content`, `file_stem`, `package_zip`, `export_files`
@@ -85,8 +85,9 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       pending suggestions never block and export their original text; accepted suggestions export
       their accepted text; names for "Priya Natarajan", "José O'Brien-Lee", "李明", "   "
 - [ ] Properties: **EX-7** (refused exactly when the reasons say), **EX-8** (stem alphabet,
-      never empty, one stem for all three), **EX-9** (zip has exactly two entries whose bytes
-      equal the single exports), **EX-10** (under a guard that fails any `open` for writing and
+      never empty, one stem for all three), **EX-9** (zip has exactly two entries, each exactly
+      the bytes rendered for it and reading back equal to the single export's layout; restated at
+      Step 5), **EX-10** (under a guard that fails any `open` for writing and
       any `tempfile` call, every export succeeds), **EX-11** (session state equal before and after)
 
 ## Step 7 — Route (`app/api/export.py`, registered in `main.py`)

@@ -104,7 +104,7 @@ recipient block, no placeholder (decision 3).
 | EX-6 | A DOCX is returned only if every character is allowed in XML; otherwise 422 naming the character, and no file |
 | EX-7 | Export is refused (409) exactly when `export_block_reasons()` is non-empty, or the letter is included and `letter_export_block_reasons()` is non-empty; the message is those reasons, in that order. Pending suggestions never block |
 | EX-8 | File names contain only ASCII letters, digits, `-` and `_` before the extension, are never empty, and share one stem across resume, letter and zip |
-| EX-9 | "Both" returns a zip of exactly two entries whose bytes equal the two single-file exports |
+| EX-9 | "Both" returns a zip of exactly two entries, named by F3/F4, whose bytes are exactly the two rendered files, and each reads back equal to the layout of the matching single export. *(Restated 2026-12-17 at Step 5: renders are not byte-repeatable — a DOCX is a zip with timestamps and a PDF carries a creation date — so "equal to a second, separate render" cannot hold.)* |
 | EX-10 | Export opens no file for writing and creates no temporary file |
 | EX-11 | Export changes no session state: no stale flag, no ID, no item, no step |
 | EX-12 | `export_preview` equals the lines the renderers draw: one function, three consumers |

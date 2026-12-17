@@ -17,8 +17,10 @@ from app.services.export_render import BULLET
 
 
 def squash(text: str) -> str:
-    """All whitespace removed: how a wrapped or page-broken PDF line compares (EX-2)."""
-    return re.sub(r"\s+", "", text)
+    """All whitespace removed: how a wrapped or page-broken PDF line compares (EX-2).
+    A soft hyphen (U+00AD) is invisible unless a line breaks at it, as in Word, so it
+    is removed too. (A break that falls AT a soft hyphen is not covered by this helper.)"""
+    return re.sub(r"\s+|\u00ad", "", text)
 
 
 def printed(line: DocLine) -> str:
