@@ -69,6 +69,12 @@ heading directly above it, when both are headings in the same section with nothi
 
 All three are **required tests**. Rules and reasoning in `business-logic-model.md` §2.3.
 
+**Heading text joins its lines with ` | `** *(added 2026-12-17, team approval of Unit 6)*. The
+merged heading in the first row reads `Data Analyst Intern, Acme | June 2026 - August 2026`, and a
+heading the model itself returns as two lines is joined the same way. Bullets keep the single
+space: a wrapped bullet is one sentence. Required test: the merged heading's text, exactly, and a
+two-line bullet's text, exactly. See `business-logic-model.md` §2.1.
+
 **Date and location lines are not bullets.** A bullet is rewritable by Unit 3 and prints with a
 bullet mark (FR-803); a date range is neither a claim to verify nor a line to restyle.
 

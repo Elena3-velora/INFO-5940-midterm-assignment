@@ -13,7 +13,14 @@ from hypothesis import strategies as st
 
 from app.models.parsing import ParsedGrouping, ProposedItem
 from app.models.resume import Section
-from app.services.grouping import apply_checks, assemble_text, is_section_title
+from app.services.grouping import (
+    HEADING_SEPARATOR,
+    apply_checks,
+    assemble_heading_text,
+    assemble_item_text,
+    assemble_text,
+    is_section_title,
+)
 
 LINES = [
     "EDUCATION",
@@ -246,17 +253,18 @@ def test_p_rp_2_text_is_derivable_from_its_source_lines(
     """P-RP-2 (PBT-02 round-trip): an item's text differs from the resume's own
     words by bullet-strip and whitespace-collapse alone -- no other character.
 
-    Every accepted item's text must be reachable by concatenating some run of
-    input lines and applying assemble_text. Since the model never returns text
+    Every accepted item's text must be reachable by taking some run of input
+    lines and assembling it as its kind is assembled: one space for a bullet,
+    " | " for a heading (P-RP-15, 2026-12-17). Since the model never returns text
     at all, a failure here would mean OUR assembly introduced characters.
     """
     result = apply_checks(data.draw(_groupings(len(lines))), lines)
-    reachable = {
-        assemble_text(lines[start:stop])
-        for start in range(len(lines))
-        for stop in range(start + 1, len(lines) + 1)
-    }
     for i in result.items:
+        reachable = {
+            assemble_item_text(lines[start:stop], i.kind)
+            for start in range(len(lines))
+            for stop in range(start + 1, len(lines) + 1)
+        }
         assert i.text in reachable
 
 
@@ -270,7 +278,9 @@ def test_p_rp_3_and_4_lines_are_used_once_and_consecutively(
     result = apply_checks(data.draw(_groupings(len(lines))), lines)
     seen: list[str] = []
     for i in result.items:
-        seen.append(i.text)
+        # Discount the " | " a heading's join adds (P-RP-15); the bound is about
+        # the resume's own characters.
+        seen.append(i.text.replace(HEADING_SEPARATOR, " ") if i.kind == "heading" else i.text)
     # Total assembled length never exceeds the input's -- a line used twice
     # would make it longer.
     assert sum(len(_squash(t)) for t in seen) <= sum(len(_squash(line)) for line in lines)
@@ -312,3 +322,57 @@ def test_a_line_that_is_only_a_bullet_mark_keeps_its_text(line: str) -> None:
 
 def _squash(text: str) -> str:
     return re.sub(r"\s+", "", text)
+
+
+# --- P-RP-15: a heading's lines are joined with " | " (2026-12-17) -----------
+
+
+def test_a_two_line_heading_from_the_model_joins_with_a_bar() -> None:
+    """Required test (business-rules.md §2a, 2026-12-17). The model itself may
+    return a heading as two lines; it is joined the same way the merge joins."""
+    lines = ["Finger Lakes Health Collective", "June 2026 - August 2026", "Built a dashboard"]
+    grouping = ParsedGrouping(
+        items=[
+            ProposedItem(lines=[1, 2], section="experience", kind="heading"),
+            ProposedItem(lines=[3], section="experience", kind="bullet"),
+        ],
+        section_title_lines=[],
+    )
+    result = apply_checks(grouping, lines)
+    assert [i.text for i in result.items] == [
+        "Finger Lakes Health Collective | June 2026 - August 2026",
+        "Built a dashboard",
+    ]
+
+
+def test_a_two_line_bullet_still_joins_with_one_space() -> None:
+    """Required test. A wrapped bullet is one sentence; no bar inside it."""
+    lines = ["• Cleaned and merged 12 survey datasets", "   covering 3,400 responses"]
+    grouping = ParsedGrouping(
+        items=[ProposedItem(lines=[1, 2], section="experience", kind="bullet")],
+        section_title_lines=[],
+    )
+    result = apply_checks(grouping, lines)
+    assert [i.text for i in result.items] == [
+        "Cleaned and merged 12 survey datasets covering 3,400 responses"
+    ]
+
+
+def test_only_the_first_heading_line_loses_a_bullet_mark() -> None:
+    assert assemble_heading_text(["- Acme", "- remote"]) == "Acme | - remote"
+
+
+def test_blank_heading_lines_add_no_empty_segment() -> None:
+    assert assemble_heading_text(["Acme", "   ", "2026"]) == "Acme | 2026"
+
+
+@settings(max_examples=300)
+@given(_lines)
+def test_p_rp_15_the_bar_join_has_the_space_join_words_in_order(lines: list[str]) -> None:
+    """P-RP-15. Dropping the separators gives back the space join's words, in
+    order -- the heading join adds a separator and nothing else."""
+
+    def words(text: str) -> list[str]:
+        return [w for w in text.split() if w != "|"]
+
+    assert words(assemble_heading_text(lines)) == words(assemble_text(lines))

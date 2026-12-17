@@ -164,6 +164,31 @@ def assemble_text(lines: list[str]) -> str:
     return _WHITESPACE_RE.sub(" ", " ".join(parts)).strip()
 
 
+HEADING_SEPARATOR = " | "
+
+
+def assemble_heading_text(lines: list[str]) -> str:
+    """Join a heading's lines with " | " (§2.1, amended 2026-12-17).
+
+    A heading's lines are separate labels -- employer, job title, dates,
+    location -- so a plain space printed them as one run-on. Each line is
+    assembled as `assemble_text` would (bullet mark stripped from the first,
+    whitespace collapsed) and empty lines are skipped, so the words are the
+    resume's own and the only added characters are the separators.
+    """
+    if not lines:
+        return ""
+    # The bullet mark comes off the FIRST line only, exactly as assemble_text.
+    parts = [assemble_text([lines[0]])]
+    parts += [_WHITESPACE_RE.sub(" ", line).strip() for line in lines[1:]]
+    return HEADING_SEPARATOR.join(part for part in parts if part)
+
+
+def assemble_item_text(lines: list[str], kind: str) -> str:
+    """A heading joins its lines with " | "; a bullet with one space (§2.1)."""
+    return assemble_heading_text(lines) if kind == "heading" else assemble_text(lines)
+
+
 def is_date_only(text: str) -> bool:
     """§2.3: is this line nothing but a date or a date range?
 
@@ -361,7 +386,7 @@ def apply_checks(grouping: ParsedGrouping, lines: list[str]) -> CheckedGrouping:
                 (
                     run,
                     AssembledItem(
-                        text=assemble_text([lines[n - 1] for n in run]),
+                        text=assemble_item_text([lines[n - 1] for n in run], item.kind),
                         section=item.section,
                         kind=item.kind,
                     ),
@@ -421,7 +446,7 @@ def _merge_heading_continuations(
 
     This can only ever REDUCE the item count, and it re-assembles from the same
     `lines`, so no text is invented, dropped or altered: C5 still holds after it
-    runs (P-RP-13).
+    runs (P-RP-13). The merged text joins its lines with " | " (P-RP-15).
     """
     merged: list[tuple[list[int], AssembledItem]] = []
 
@@ -433,7 +458,7 @@ def _merge_heading_continuations(
             merged[-1] = (
                 combined,
                 AssembledItem(
-                    text=assemble_text([lines[n - 1] for n in combined]),
+                    text=assemble_heading_text([lines[n - 1] for n in combined]),
                     section=heading.section,
                     kind="heading",
                 ),

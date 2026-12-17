@@ -328,3 +328,39 @@ def test_ex11_export_changes_no_session_state(contents: str, fmt: str, blocked: 
 
 def test_letter_fixture_is_the_shared_one() -> None:
     assert session(with_letter=True).cover_letter == letter()
+
+
+# --- 2026-12-17: a multi-line heading prints with " | " in all three places ---
+
+
+@pytest.mark.parametrize("fmt", ["docx", "pdf"])
+def test_a_bar_joined_heading_reads_the_same_in_preview_and_file(fmt: str) -> None:
+    """Unit 5 §2.1 (amended 2026-12-17) through Unit 6: the heading the parser
+    builds from two lines is the heading the preview shows and the file prints."""
+    from app.models import ParsedGrouping, ProposedItem
+    from app.services.export_layout import export_preview
+    from app.services.grouping import apply_checks, build_entries
+    from tests.unit.test_grouping import Ids
+
+    lines = [
+        "Data Analyst Intern, Finger Lakes Health Collective",
+        "June 2026 - August 2026",
+        "Built a dashboard tracking 1,200 patient referrals",
+    ]
+    grouping = ParsedGrouping(
+        items=[
+            ProposedItem(lines=[1], section="experience", kind="heading"),
+            ProposedItem(lines=[2], section="experience", kind="heading"),
+            ProposedItem(lines=[3], section="experience", kind="bullet"),
+        ],
+        section_title_lines=[],
+    )
+    s = session()
+    s.resume_items = build_entries(apply_checks(grouping, lines).items, ids=Ids())
+
+    preview = export_preview(s.contact, s.resume_items, None).resume
+    heading = "Data Analyst Intern, Finger Lakes Health Collective | June 2026 - August 2026"
+    assert [line.text for line in preview if line.kind == "entry"] == [heading]
+    data = export_files(s, "resume", fmt).data  # type: ignore[arg-type]
+    check = assert_pdf_matches if fmt == "pdf" else assert_docx_matches
+    check(data, preview)

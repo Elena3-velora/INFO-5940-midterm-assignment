@@ -31,13 +31,23 @@ const envelope = (status: number, code: string, message: string): Response =>
     headers: { 'Content-Type': 'application/json' },
   })
 
-/** jsdom's Blob has no arrayBuffer(); FileReader is what it does implement. */
-const bytesOf = (blob: Blob): Promise<number[]> =>
-  new Promise((resolve) => {
+/**
+ * The bytes of a Blob, whichever implementation made it. The stubbed fetch returns
+ * Node's own Response, so `response.blob()` gives Node's Blob, which jsdom's
+ * FileReader rejects on Node 20 and 22. jsdom's Blob, by contrast, has no
+ * arrayBuffer(). Use arrayBuffer() when the Blob has it, FileReader otherwise.
+ */
+const bytesOf = async (blob: Blob): Promise<number[]> => {
+  if (typeof blob.arrayBuffer === 'function') {
+    return [...new Uint8Array(await blob.arrayBuffer())]
+  }
+  return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve([...new Uint8Array(reader.result as ArrayBuffer)])
+    reader.onerror = () => reject(reader.error)
     reader.readAsArrayBuffer(blob)
   })
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()

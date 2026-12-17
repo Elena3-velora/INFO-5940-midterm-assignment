@@ -14,6 +14,29 @@ import { makeSession } from '../test/session'
  * display and retry -- not as the subject. The gate itself is tested
  * explicitly in the "Continue gate" block below, with an empty session.
  */
+/** A minimal Web Storage that keeps its entries out of its own properties. */
+class MemoryStorage implements Storage {
+  readonly #entries = new Map<string, string>()
+  get length(): number {
+    return this.#entries.size
+  }
+  clear(): void {
+    this.#entries.clear()
+  }
+  getItem(key: string): string | null {
+    return this.#entries.get(key) ?? null
+  }
+  key(index: number): string | null {
+    return [...this.#entries.keys()][index] ?? null
+  }
+  removeItem(key: string): void {
+    this.#entries.delete(key)
+  }
+  setItem(key: string, value: string): void {
+    this.#entries.set(key, String(value))
+  }
+}
+
 const session = (over: Partial<SessionStateResponse> = {}): SessionStateResponse =>
   makeSession({
     resume_items: [
@@ -58,12 +81,23 @@ describe('session bootstrap', () => {
 
   // P-FE-8
   it('writes nothing to localStorage', async () => {
+    // Node 25+ defines its own global localStorage, which is undefined unless
+    // --localstorage-file is given, and it shadows jsdom's. Install a recording
+    // in-memory Storage instead, so the check runs identically on every Node
+    // version, and assert on every way a write could land: setItem calls, stored
+    // entries, and own properties assigned directly.
+    const storage = new MemoryStorage()
+    const setItem = vi.spyOn(storage, 'setItem')
+    vi.stubGlobal('localStorage', storage) // window is globalThis under Vitest's jsdom
     stubFetch((url) => (url === '/api/sessions' ? { session_id: 'abc' } : session()))
     await act(async () => {
       render(<WizardShell />)
     })
     await waitFor(() => expect(sessionStorage.getItem('storywell.sid')).toBe('abc'))
-    expect(Object.keys(localStorage)).toHaveLength(0)
+    expect(window.localStorage).toBe(storage)
+    expect(setItem).not.toHaveBeenCalled()
+    expect(storage.length).toBe(0)
+    expect(Object.keys(storage)).toHaveLength(0)
   })
 
   it('resumes a stored session instead of creating a new one', async () => {

@@ -347,7 +347,7 @@ source verb."*
 | Operation | Rule |
 |---|---|
 | **edit** | Text changes; **ID unchanged**; `entry_id`, `kind` and `section` unchanged |
-| **merge** | Both input IDs retired; one new ID minted; the merged text is the inputs joined by a single space |
+| **merge** | Both input IDs retired; one new ID minted; the merged text is the inputs joined by a single space (merge applies to bullets only; heading lines are joined by ` | ` at parse time, Unit 5 `business-logic-model.md` §2.1, 2026-12-17) |
 | **split** | Original ID retired; one new ID per fragment, in document order |
 | **delete** | ID retired permanently |
 

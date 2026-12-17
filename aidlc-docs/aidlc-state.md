@@ -15,6 +15,8 @@
   Units 1, 5, 2 and 3 are complete and approved.
   **Current stage** (updated 2026-12-17T01:03:48Z): **Unit 6 (Export)**, build 6 of 6 — Code Generation Steps 0–13
   **complete, awaiting team approval**. Build and Test not started.
+  **Current stage** (updated 2026-12-17T01:12:58Z): **Unit 6 Code Generation APPROVED with 3 fixes (applied).
+  All six units complete.** **Build and Test IN PROGRESS.**
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -493,7 +495,7 @@ directions. Foundation ships **three** routes.
           1–3 flags (figurative verbs; skills in an uncited closing). Walkthrough through the Vite
           proxy: 24 of 24 checks. 9 code-vs-design differences, none behavioural, in
           `construction/cover-letter/code/code-summary.md` §4.
-- [~] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation — 4 of the
+- [x] *(build 6)* **Unit 6 — Export** (Yunzhu Qiu): Functional Design, Code Generation — 4 of the
       23 active stories (US-EXPORT-01 to 04)
   - [x] Functional Design — **APPROVED 2026-12-17T00:27:43Z** as written; written 2026-12-17T00:20:41Z (submitted with the Code
         Generation plan, at the team's request). Built from the team's 9 decisions; **no questions
@@ -502,7 +504,14 @@ directions. Foundation ships **three** routes.
         problem blocked resume-only export, F3 fpdf2 silently drops a missing glyph), 11 design
         choices (D-1–D-11; D-1 Liberation Sans the one to check), invariants EX-1–EX-12.
         Requirements FR-708/801/803/804/806/904 amended, FR-809/810/811 added (76 → 79).
-  - [ ] Code Generation — awaiting approval
+  - [x] Code Generation — **APPROVED 2026-12-17T01:12:58Z with 3 fixes, all applied** (the team clicked
+        through all nine steps in a browser and downloaded all six export combinations with no
+        errors). (1) `unit6.test.ts` read a Node Blob with jsdom's FileReader (failed on Node 20/22);
+        (2) `WizardShell.test.tsx` localStorage check failed on Node 26, now a recording Storage with
+        three assertions; (3) multi-line headings joined with ` | ` (Unit 5 §2.1/§2.3, P-RP-15,
+        design first). 1,296 backend + 256 frontend tests on Node 20, 22, 24 and 26. Known
+        limitation: one phrase wrapped across two heading lines prints with a bar inside it.
+        `construction/export/code/code-summary.md` §7. **UNIT 6 COMPLETE.**
     - [x] Part 1 (plan) — **APPROVED 2026-12-17T00:27:43Z** (written 2026-12-17T00:20:41Z) —
           `construction/plans/export-code-generation-plan.md`, 14 steps (0–13): bundled font
           (Step 0), read-back tests for DOCX and PDF (Steps 4–5), the real step 9 screen
@@ -529,10 +538,13 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 `nfr-design/logical-components.md` §4 binds every remaining unit.
 
 #### After all six units
-- [ ] Build and Test — EXECUTE (always, one shared pass)
+- [~] Build and Test — EXECUTE (always, one shared pass) — **IN PROGRESS, started 2026-12-17T01:12:58Z**
 
-**Current resume point (2026-12-17T01:03:48Z)**: Unit 6 (Export) Code Generation **complete, awaiting team
-approval**. All six units are built. **Do not start Build and Test until the team asks.**
+**Current resume point (2026-12-17T01:12:58Z)**: **All six units complete and approved.** Build and Test
+**started at the team's request**, run as four parts (fixes, README and documents, Build and Test,
+final check) without stopping between them. Do not start Operations.
+
+*(Previous resume point, 2026-12-17T01:03:48Z: Unit 6 Code Generation awaiting approval.)*
 
 *(Previous resume point, 2026-12-17T00:20:41Z: Unit 6 FD and Code Generation plan awaiting approval.)*
 

@@ -111,3 +111,40 @@ entries, "•" bullets with a hanging indent, black text.
 heading with the line under it, so entries print as one line with their dates, e.g. "Student
 Assistant, Lakeview State College Admissions Office September 2025 - May 2026". Export prints
 exactly what the parser produced (EX-1). The user can split the line on the step 2 review screen.
+
+## 7. Approval fixes (2026-12-17)
+
+Unit 6 Code Generation was approved with three fixes. The team clicked through all nine steps in a
+browser and downloaded all six export combinations with no errors.
+
+| # | Fix | What changed | Proof |
+|---|---|---|---|
+| 1 | `unit6.test.ts` "posts the contents and format…" failed on Node 20 and 22 | The stubbed `fetch` returns Node's own `Response`, so `blob()` gives Node's `Blob`, which jsdom's `FileReader` rejects. `bytesOf()` now uses `Blob.arrayBuffer()` when the Blob has it and falls back to `FileReader` (jsdom's Blob) otherwise. The assertion is unchanged | Passes on Node 20, 22, 24, 26 |
+| 2 | `WizardShell.test.tsx` "writes nothing to localStorage" failed on Node 26 | Node 25+ defines its own global `localStorage`, undefined without `--localstorage-file`, shadowing jsdom's. The test now installs a recording in-memory `Storage` and asserts three things: `setItem` never called, length 0, no own properties. That is stricter than the old single `Object.keys` check | Passes on all four; a planted `localStorage.setItem` fails it on Node 20 and 26 |
+| 3 | Multi-line headings printed as a run-on ("Finger Lakes Health Collective June 2026 - August 2026") | **Design first**: Unit 5 `business-logic-model.md` §2.1 and §2.3, `business-rules.md` §2a, property **P-RP-15**, Foundation `business-rules.md` merge row. **Code**: `assemble_heading_text()` joins a heading's lines with ` \| `; bullets keep the single space. Used for model-returned multi-line headings and for §2.3 continuation merges | See below |
+
+**Fix 3 safety checks.** RI-2 is unaffected: only the text changes, not which items are headings
+(`test_the_merged_heading_still_heads_exactly_one_entry` still passes with the new text). Grounding:
+P-RP-2 now asserts that each item's text can be built from a run of input lines assembled *as its
+kind is*, and P-RP-15 asserts that the bar join has the space join's words in the same order.
+Verification: the term check reads source tokens with `[A-Za-z0-9]…`, so `|` adds no word. The
+number and verb checks gave identical results on four heading samples with either join. The one
+difference, the sentence-start flag after "Co.", is discarded for sources. Headings are never the
+proposed text (FR-410). Export: a new test builds the heading through grouping and entries, then
+checks that the preview shows it and that the DOCX and PDF read back equal to the preview. `|` is
+in the bundled font, and the contact line has always printed with ` | `.
+
+**Mutation checks.** Setting the separator back to a space fails 7 tests. Stripping a bullet mark
+from every heading line, not just the first, fails 2. That second case was a real bug in the first
+version of the helper, caught before it was committed.
+
+**Real API.** The opt-in parse eval (`tests/eval/test_parse_smoke.py`) now builds its "copied from
+the resume" set by kind. Run once against the real API on 2026-12-17 and passed: 4 entries,
+`Data Analyst Intern, Finger Lakes Health Collective | June 2026 - August 2026`.
+
+**Known limitation.** A single phrase that wraps across two heading lines prints with a bar inside
+it. Code cannot tell a wrapped label from two separate labels without guessing. The user fixes it
+with Edit on step 2.
+
+**Gates after the fixes**: 1,296 backend tests (+7) and 256 frontend tests on Node 20.20.2,
+22.24.0, 24.24.0 and 26.15.0. ruff, ruff format, mypy (52 files), tsc and eslint are clean.

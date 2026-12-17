@@ -412,3 +412,10 @@ US-RESUME-01 AC 1–4 and US-RESUME-02 AC 1–9 are all implemented. **AC 9 is t
    `POST /api/sessions/{sid}/facts` belongs to Unit 2. (`PATCH …/contact` was Unit 5's and is now
    built.)
 6. **Steps 3–9 still show the placeholder.** They belong to Units 2, 3, 4 and 6.
+
+## Amendment 2026-12-17 — heading lines joined with " | "
+
+Approved as fix 3 of the Unit 6 approval. A heading built from several lines now joins them with
+` | ` (`assemble_heading_text()` in `app/services/grouping.py`); bullets keep the single space.
+Design: `business-logic-model.md` §2.1, §2.3, P-RP-15; `business-rules.md` §2a. Details, safety
+checks and the known limitation: `construction/export/code/code-summary.md` §7.

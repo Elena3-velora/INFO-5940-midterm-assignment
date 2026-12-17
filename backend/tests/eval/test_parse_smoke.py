@@ -22,6 +22,7 @@ import pytest
 
 from app.llm.client import LLMClient
 from app.llm.prompts.resume import numbered_lines
+from app.services.grouping import assemble_item_text
 from app.services.resume import normalise_newlines, parse_resume
 from app.services.shared import extract_contact_block
 from app.store import SessionStore
@@ -74,12 +75,14 @@ async def test_one_real_parse_of_a_made_up_resume() -> None:
     # 1. Every item's text is copied from the resume. The schema has no text
     #    field at all, so this is structural -- but assert it anyway, because
     #    the assembly step is ours and could introduce characters.
-    reachable = {
-        squash(" ".join(lines[start:stop]))
-        for start in range(len(lines))
-        for stop in range(start + 1, len(lines) + 1)
-    }
+    #    A heading's lines are joined with " | ", a bullet's with a space
+    #    (Unit 5 §2.1, amended 2026-12-17), so assemble each run as its kind is.
     for item in items:
+        reachable = {
+            squash(assemble_item_text(lines[start:stop], item.kind))
+            for start in range(len(lines))
+            for stop in range(start + 1, len(lines) + 1)
+        }
         assert squash(item.text) in reachable, f"text not copied from the resume: {item.text!r}"
 
     # 2. No line is lost (C5).

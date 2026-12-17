@@ -50,7 +50,7 @@ def test_a_date_line_merges_into_the_heading_above_it() -> None:
 
     assert len(result.items) == 1
     assert result.items[0].kind == "heading"
-    assert result.items[0].text == "Data Analyst Intern, Acme June 2026 - August 2026"
+    assert result.items[0].text == "Data Analyst Intern, Acme | June 2026 - August 2026"
 
 
 def test_a_location_line_merges_into_the_heading_above_it() -> None:
@@ -59,7 +59,7 @@ def test_a_location_line_merges_into_the_heading_above_it() -> None:
     result = apply_checks(_heads(*lines, section="education"), lines)
 
     assert len(result.items) == 1
-    assert result.items[0].text == "Cornell University, Ithaca, NY Ithaca, NY"
+    assert result.items[0].text == "Cornell University, Ithaca, NY | Ithaca, NY"
 
 
 def test_two_degrees_without_bullets_stay_two_entries() -> None:
@@ -133,7 +133,7 @@ def test_a_dates_line_then_a_location_line_both_join_one_heading() -> None:
     result = apply_checks(_heads(*lines), lines)
 
     assert len(result.items) == 1
-    assert result.items[0].text == " ".join(lines)
+    assert result.items[0].text == " | ".join(lines)
 
 
 def test_a_leading_date_only_heading_has_nothing_to_merge_into() -> None:
@@ -171,7 +171,7 @@ def test_the_merged_heading_still_heads_exactly_one_entry() -> None:
 
     headings = [i for i in items if i.kind == "heading"]
     assert len(headings) == 1
-    assert headings[0].text == f"{lines[0]} {lines[1]}"
+    assert headings[0].text == f"{lines[0]} | {lines[1]}"
     # The bullet that the split had orphaned now sits under the real job title.
     assert [i.entry_id for i in items] == ["exp1", "exp1"]
 
@@ -264,7 +264,12 @@ def test_p_rp_13_the_merge_never_changes_the_text_only_the_item_count(
     """
     result = apply_checks(_heads(*lines), lines)
 
-    assert _squash("".join(i.text for i in result.items)) == _squash("".join(lines))
+    # The merge adds only the " | " separator (P-RP-15), so with every bar removed
+    # from both sides the concatenation is unchanged.
+    def bare(text: str) -> str:
+        return _squash(text).replace("|", "")
+
+    assert bare("".join(i.text for i in result.items)) == bare("".join(lines))
     assert len(result.items) <= len(lines)
 
 

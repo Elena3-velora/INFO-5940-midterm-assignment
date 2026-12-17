@@ -107,9 +107,21 @@ For each item, code joins its lines in order, and while doing so:
 
 - strips a leading bullet mark — `•`, `·`, `-`, `–`, `—`, `*`, `▪`, `◦`, or `N.` / `N)` — from the
   first line only;
-- joins wrapped lines with a single space, collapsing runs of whitespace.
+- joins wrapped lines with a single space, collapsing runs of whitespace — **for a bullet**;
+- joins the lines of a **heading** with ` | ` (space, vertical bar, space), collapsing whitespace
+  inside each line. *(AMENDED 2026-12-17, team approval of Unit 6: a heading's lines are separate
+  labels — employer, job title, dates, location — and a plain space printed them as one run-on,
+  "Finger Lakes Health Collective June 2026 - August 2026". A bullet's lines are one wrapped
+  sentence, so bullets keep the space.)*
 
-Nothing else is altered. The result is still, character for character, the resume's own words.
+Nothing else is altered. The result is still the resume's own words in the resume's own order; the
+only character code adds is the ` | ` separator between a heading's lines. The verifiers tokenise
+on word characters, so `|` adds no word, number or verb to a cited heading (checked when the
+change was made).
+
+**Known limitation (2026-12-17)**: a heading that is one phrase physically wrapped across two lines
+(`BS in Information Science, Cornell` / `University`) is printed with a bar inside the phrase. Code
+cannot tell a wrapped label from two labels without guessing; the user fixes it with Edit on step 2.
 
 ### 2.2 How entries are built (ADDED 2026-12-16, team review)
 
@@ -193,7 +205,8 @@ entries, and merging them would be worse than the problem:
 `Ithaca, NY` and `Ithaca, New York` are locations and `Analyst Intern, Example Co` is not. That
 closed-set test is the same defence as C4's vocabulary, and for the same reason.
 
-Merged text is the lines joined by a single space, exactly as §2.1 assembles any multi-line item.
+Merged text is the lines joined by ` | `, exactly as §2.1 assembles any multi-line **heading**.
+*(Amended 2026-12-17; was "joined by a single space".)*
 Nothing is reworded. **This rule can only ever reduce the number of items; it cannot invent, drop
 or alter text**, which is what keeps C5 true after it runs.
 
@@ -314,3 +327,4 @@ screen uses it. Foundation's `ContactInfo` model is used unchanged.
 | P-RP-12 | Saving contact details changes no staleness flag |
 | P-RP-13 | Heading continuation (§2.3) never changes the multiset of input lines — it only reduces the item count (so C5 still holds after it runs) |
 | P-RP-14 | Two headings that both carry text other than a date or a location are never merged |
+| P-RP-15 | *(added 2026-12-17)* A multi-line heading's text is its lines' own text joined by ` | `; a multi-line bullet's text is its lines joined by one space. Removing the separators gives back the same words in the same order as the space join |

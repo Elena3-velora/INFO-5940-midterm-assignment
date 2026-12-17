@@ -2676,3 +2676,71 @@ Approval of Unit 6 Code Generation requested; Build and Test not started."
 **Context**: CONSTRUCTION — Unit 6 Code Generation Part 2 complete, awaiting approval.
 
 ---
+
+## Unit 6 (Export) — Code Generation APPROVED with 3 fixes; Build and Test requested
+**Timestamp**: 2026-12-17T01:13:30Z
+**User Input**: "Using AI-DLC, resume from aidlc-docs/aidlc-state.md.
+
+We approve Unit 6 (Export) Code Generation, with the three fixes in Part 1. We clicked through all nine steps in a browser and downloaded all six export combinations with no errors. After Part 1, start Build and Test. Do Parts 1 to 4 in order without stopping between them. Commit and push after each part. Stop only on a conflict with an approved document. Log this message in audit.md with the real timestamp.
+
+PART 1: FIXES (update the design first where behavior changes, then the code)
+
+1. src/api/unit6.test.ts, "posts the contents and format and returns the named file", fails on Node 20 and 22: "parameter 1 is not of type 'Blob'". The test passes a Node Blob to jsdom's FileReader. Read the bytes in a way that works in both cases.
+2. src/components/WizardShell.test.tsx, "writes nothing to localStorage", fails on Node 26: "Cannot convert undefined or null to object", because localStorage is undefined there. Make the test work without weakening what it checks.
+   All frontend tests must pass on Node 20, 22, 24 and 26. You can run a version with: npx -y node@26 node_modules/vitest/vitest.mjs run. Report the result for each version.
+3. When an entry heading is built from several resume lines, the lines are joined with only a space, so exports show "Finger Lakes Health Collective June 2026 - August 2026". Join them with " | " instead. Make sure this does not break RI-2, text grounding or verification, and that the preview, DOCX and PDF still match. If it needs more than a small change, do not do it; tell us and list it as a known limitation.
+
+PART 2: README AND DOCUMENTS
+
+Rewrite README sections 1 to 5 so they describe what was really built, in the past or present tense, not the plan. Keep names and NetIDs. Keep it clear and short. Include:
+- The problem and why an LLM is needed.
+- How the LLM is integrated: which steps call it, what our code verifies, and that contact details are never sent to the LLM.
+- Final scope: what works, what we cut and why (bullet reordering, writing style), and known limitations.
+- How the team really worked, using the facts below.
+- Setup on a fresh laptop: git clone, install, the API key, starting both servers in two terminal windows, the URL, and the test commands. State the Node versions you tested. Each command block must say which folder it starts from, and must work when pasted in order.
+- How to try it: where the fictional sample resume and job description are.
+
+Team facts:
+- We used one AI-DLC v1.0.1 workflow with one driver. Xinyi ran Claude Code on her laptop for the final project, so most commits come from her account.
+- Linghui (Cora) reviewed the designs, plans and code for each unit, tested the running app in a browser, and wrote the review feedback. She used Claude chat to help with review and testing.
+- Yunzhu set up AI-DLC in the repository, wrote the original AI tools and collaboration sections, and is recording the presentation and demo.
+- All three made the scope decisions together.
+- We communicated by WeChat and Zoom.
+- Units were built one at a time, not in parallel, and committed to main. We did not use pull requests.
+- AGENTS.md was installed for OpenAI Codex, but Codex was not used to write the product code.
+
+Also check vision.md, technical-environment.md, requirements.md and stories.md against the final product, and fix current statements that are no longer true. Do not change historical entries. Push this part as soon as it is done, because two of us will follow the README on our own laptops while you continue.
+
+PART 3: BUILD AND TEST
+
+1. Run every backend and frontend check from a fresh clone in a temporary folder, following the README exactly. Report the real numbers.
+2. Run the truthfulness evaluation in NFR-505 and NFR-506 with the real API: 8 resume and job description pairs, all fictional, with different backgrounds and at least two weak matches. For each pair, report the number of suggestions, the number flagged, the number withheld, and the number of cover letter paragraphs flagged. Include flagged text in the report, with the reason. Run each pair once.
+3. Save every unflagged suggestion and letter paragraph next to its source text in aidlc-docs/construction/build-and-test/truthfulness-eval.md, so that the team can do the manual review. Read them yourself first and mark anything that looks unsupported. State clearly that this was your review, not ours. Leave a place for the team's result and do not fill it in.
+4. Do not change prompts or rules to make the results look better. If you find a real problem, report it and wait for us.
+5. If the API fails or the evaluation takes more than 20 minutes, stop it, report the pairs that finished, and say plainly how many were not run.
+6. Write the Build and Test documents the AI-DLC rules require. For tests that do not apply to a local single-user app, say so and give the reason. The summary must contain only results from real runs, and must list what was not tested.
+
+PART 4: FINAL CHECK
+
+1. Check that aidlc-state.md and audit.md are complete, with every stage, approval and change recorded. Mark stages complete only if they are.
+2. Scan the full git history for API keys and personal data. Never open backend/.env, and never print, log or commit the key.
+3. Confirm that the working tree is clean and matches origin/main.
+
+Then stop and ask for our approval. Do not start Operations.
+
+In your report, give us: the test results for each Node version, the evaluation table, anything that looked unsupported, what was not tested, and anything in the README that you were not sure about.
+"
+**AI Response**: "Unit 6 Code Generation approved with three fixes. Executing Part 1 (fixes: two test portability fixes and the ' | ' heading join), Part 2 (README sections 1-5 and current-statement fixes in vision.md, technical-environment.md, requirements.md, stories.md), Part 3 (Build and Test from a fresh clone, truthfulness evaluation of 8 fictional pairs against the real API, Build and Test documents) and Part 4 (state/audit completeness, history scan, clean tree), committing and pushing after each part. Operations will not be started."
+**Context**: CONSTRUCTION — Unit 6 Code Generation approved; Unit 6 fixes then Build and Test started.
+
+---
+
+## Unit 6 (Export) — Part 1: three approval fixes applied
+**Timestamp**: 2026-12-17T01:21:42Z
+**User Input**: *(same message as the entry above, 2026-12-17T01:12:58Z; no new input)*
+**AI Response**: "Fix 1: unit6.test.ts bytesOf() uses Blob.arrayBuffer() when present (Node's Blob from the stubbed Response) and falls back to FileReader (jsdom's Blob); assertion unchanged. Fix 2: WizardShell.test.tsx installs a recording in-memory Storage as localStorage (Node 25+ shadows jsdom's with an undefined one) and asserts setItem never called, length 0, no own properties; a planted localStorage.setItem in WizardShell.tsx fails it on Node 20 and Node 26. Frontend 256 of 256 on Node 20.20.2, 22.24.0, 24.24.0, 26.15.0 (before: 255 of 256 on 20, 22 and 26). Fix 3, design first: Unit 5 business-logic-model.md §2.1, §2.3, P-RP-15, business-rules.md §2a, Foundation business-rules.md merge row; then assemble_heading_text() joins a heading's lines with ' | ' (bullets keep one space), for model-returned multi-line headings and continuation merges. RI-2 unaffected; P-RP-2 updated to assemble by kind; verifiers checked (term tokens ignore '|', number and verb results identical; the sentence-start flag differs after 'Co.' but is discarded for sources; headings are never proposed text); new export test: preview, DOCX and PDF agree on a bar-joined heading. Mutations: space separator fails 7 tests; stripping every heading line fails 2 (a real bug in my first helper, caught before commit). Opt-in parse eval updated to build its reachable set by kind and passed once against the real API. Backend 1,296 passed; ruff, ruff format, mypy (52), tsc, eslint, npm run build clean. Known limitation recorded: a phrase wrapped across two heading lines prints with a bar inside it.
+
+**Document-change impact check (standing rule 1)**: requirements.md — NO IMPACT (no FR states how heading lines are joined; FR-803 requires only that headings print above their bullets). stories.md — NO IMPACT."
+**Context**: CONSTRUCTION — Unit 6 approved and complete; Part 1 of the Build and Test request done.
+
+---
