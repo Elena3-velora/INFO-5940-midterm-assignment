@@ -66,6 +66,22 @@ class StaleResultError(StorywellError):
     public_message = "Please regenerate the out-of-date results first."
 
 
+class ExportBlockedError(StorywellError):
+    """Unit 6 decision 6 (FR-810): export refused, message = the exact reasons.
+
+    Its own code, so the screen shows the server's text; it shares 409 with
+    STALE_RESULT and SESSION_BUSY, which is why the client branches on `code`.
+    """
+
+    code = "EXPORT_BLOCKED"
+    http_status = 409
+    public_message = "You cannot export yet."
+
+    def __init__(self, reasons: list[str]) -> None:
+        self.reasons = list(reasons)
+        super().__init__(" ".join(self.reasons))
+
+
 class SessionBusyError(StorywellError):
     """NFR-310. Shares 409 with StaleResultError, which is exactly why the
     frontend branches on `code` rather than on HTTP status."""

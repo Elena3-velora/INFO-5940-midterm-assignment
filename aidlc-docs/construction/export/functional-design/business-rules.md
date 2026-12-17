@@ -41,7 +41,7 @@ never blocked by it.
 | F5 | `both`: one `.zip` (deflated) holding exactly the resume and the letter, each in the chosen format, named by F3/F4 |
 | F6 | Response: `Content-Type` per format (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `application/pdf`, `application/zip`); `Content-Disposition: attachment; filename="<name>"`; `Cache-Control: no-store`. F2 makes header injection impossible: no quote, no line break, no non-ASCII |
 | F7 | Export changes nothing in the session and takes no session lock: it reads, and assembly and rendering run with no `await` in between, so no edit can interleave (NFR-310 "reads never contend") |
-| F8 | Log `export_created` with format, contents, line count and byte count; `export_refused` with the reason count. Never a name, a line or a file name (SECURITY-03) |
+| F8 | Log `export_built` with format, contents, line count and byte count; `export_blocked` with the reason count (Foundation already declared both events; corrected 2026-12-17 at Step 1). Never a name, a line or a file name (SECURITY-03) |
 
 ## 3. Characters (decision 4)
 

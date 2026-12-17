@@ -346,8 +346,13 @@ def test_export_blocked_while_name_is_blank() -> None:
 def test_export_reasons_list_every_cause() -> None:
     s = _generated_state()
     s.mark_dependents_stale(changed="resume")
-    reasons = s.export_block_reasons()
-    assert len(reasons) == 4  # three stale flags plus the missing name
+    # Unit 6 F2: the letter's reason is in its own list and blocks only letter exports.
+    assert s.export_block_reasons() == [
+        "Matches are out of date.",
+        "Suggestions are out of date.",
+        "Your name is required before export.",
+    ]
+    assert s.letter_export_block_reasons() == ["Your cover letter is out of date."]
 
 
 def test_pending_suggestions_are_a_notice_not_a_block() -> None:

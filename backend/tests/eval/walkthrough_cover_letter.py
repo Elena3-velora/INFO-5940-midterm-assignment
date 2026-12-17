@@ -25,7 +25,7 @@ c = httpx.Client(timeout=200)
 results: list[tuple[str, bool, str]] = []
 
 FLAGGED_REASON = "Your cover letter has warnings to resolve."
-STALE_REASON = "Cover letter is out of date."
+STALE_REASON = "Your cover letter is out of date."  # Unit 6 D-7
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -100,7 +100,7 @@ check("final_resume_items carry accepted text",
 check("reload returns the same letter", c.get(S).json()["cover_letter"] == letter)
 any_flag = any(p["flags"] for p in paras)
 check("flagged-letter export reason matches the flags",
-      (FLAGGED_REASON in st["export_block_reasons"]) == any_flag)  # fmt: skip
+      (FLAGGED_REASON in st["letter_export_block_reasons"]) == any_flag)  # fmt: skip
 
 clean = next((p for p in paras if not p["flags"]), None)
 expect_error("empty edit refused", edit(paras[0]["id"], "   "), 422,
@@ -121,7 +121,7 @@ if flagged:
         all(after[p["id"]]["flags"] == [] and after[p["id"]]["edited"] for p in flagged),
     )
     check("flagged-letter export reason gone once every flag is edited",
-          FLAGGED_REASON not in st["export_block_reasons"])  # fmt: skip
+          FLAGGED_REASON not in st["letter_export_block_reasons"])  # fmt: skip
     check("an edit marks nothing stale", st["stale"]["cover_letter"] is False)
 else:
     for name in ("save flagged paragraph unchanged refused", "edits clear flags and mark edited"):
@@ -137,7 +137,7 @@ if accepted:
     st = ok(c.patch(f"{S}/suggestions/{accepted[0]}", json={"decision": "reject"}))
     check(
         "changing a suggestion decision makes the letter out of date",
-        st["stale"]["cover_letter"] is True and STALE_REASON in st["export_block_reasons"],
+        st["stale"]["cover_letter"] is True and STALE_REASON in st["letter_export_block_reasons"],
     )
     expect_error("editing an out-of-date letter refused", edit(paras[0]["id"], "New words."), 409,
                  "Your letter is out of date. Please regenerate it first.")  # fmt: skip
@@ -159,13 +159,16 @@ expect_error("old paragraph ID after regenerate refused", edit(old_ids[0], "x"),
 if accepted:  # the letter stays out of date: re-accepting is another decision change
     ok(c.patch(f"{S}/suggestions/{accepted[0]}", json={"decision": "accept"}))
 st = c.get(S).json()
-print(f"  before remove: stale={st['stale']['cover_letter']} reasons={st['export_block_reasons']}")
+print(
+    f"  before remove: stale={st['stale']['cover_letter']}"
+    f" reasons={st['letter_export_block_reasons']}"
+)
 st = ok(c.delete(LETTER))
 check("remove clears the letter and every letter export reason",
       st["cover_letter"] is None and st["stale"]["cover_letter"] is False
-      and FLAGGED_REASON not in st["export_block_reasons"]
-      and STALE_REASON not in st["export_block_reasons"],
-      f"reasons={st['export_block_reasons']}")  # fmt: skip
+      and FLAGGED_REASON not in st["letter_export_block_reasons"]
+      and STALE_REASON not in st["letter_export_block_reasons"],
+      f"reasons={st['letter_export_block_reasons']}")  # fmt: skip
 st = ok(c.delete(LETTER))
 check("removing again changes nothing", st["cover_letter"] is None)
 expect_error("editing after remove refused", edit(new_ids[0], "x"), 422,

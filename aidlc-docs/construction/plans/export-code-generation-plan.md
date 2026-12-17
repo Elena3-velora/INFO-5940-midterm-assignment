@@ -28,15 +28,15 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] The wheel includes `app/fonts/` (checked by building it once)
 
 ## Step 1 — Models and contract changes (F1, F2, F8, D-7)
-- [ ] `models/export.py`: `DocLine`, `ExportPreview`; `ExportContent` without
+- [x] `models/export.py`: `DocLine`, `ExportPreview`; `ExportContent` without
       `pending_suggestion_count`. `models/api.py`: `ExportRequest`; `SessionStateResponse` adds
       `letter_export_block_reasons`, `export_preview`
-- [ ] `store.py`: `export_block_reasons()` (matches, suggestions, name) and
+- [x] `store.py`: `export_block_reasons()` (matches, suggestions, name) and
       `letter_export_block_reasons()` (letter out of date, flagged), new texts; `export_blocked`
       reads the common list; `to_response()` fills both new fields
-- [ ] `errors.py`: `ExportBlockedError` (409, `EXPORT_BLOCKED`); `log.py`: `export_created`,
-      `export_refused`
-- [ ] Existing tests that assert the old reason texts or the single list updated; a test that a
+- [x] `errors.py`: `ExportBlockedError` (409, `EXPORT_BLOCKED`); `log.py`: none — Foundation's
+      `export_built` and `export_blocked` are used (corrected at this step, standing rule 2)
+- [x] Existing tests that assert the old reason texts or the single list updated; a test that a
       flagged letter **does not** appear in `export_block_reasons()` (F2); contract read set
 *Covers*: FR-708 (amended), FR-810 (data), FR-904 (amended)
 

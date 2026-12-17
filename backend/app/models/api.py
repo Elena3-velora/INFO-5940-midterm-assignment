@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.models.cover_letter import MAX_PARAGRAPH_CHARS, CoverLetter
+from app.models.export import ExportContents, ExportFormat, ExportPreview
 from app.models.matching import ConfirmedFact, FollowUpQuestion, RequirementMatch
 from app.models.resume import ContactInfo, EntryRef, ResumeItem, Section
 from app.models.suggestions import Suggestion
@@ -47,8 +48,14 @@ class SessionStateResponse(BaseModel):
     #: FINAL text, not its original (Unit 4 F5, D-7).
     final_resume_items: list[ResumeItem] = Field(default_factory=list)
     stale: StaleFlags = Field(default_factory=StaleFlags)
+    #: Unit 6 (decision 6, F2): `export_blocked` and `export_block_reasons` cover
+    #: what blocks EVERY export (name, matches, suggestions). Letter problems are
+    #: listed separately because they block only exports that include the letter.
     export_blocked: bool = False
     export_block_reasons: list[str] = Field(default_factory=list)
+    letter_export_block_reasons: list[str] = Field(default_factory=list)
+    #: The exact lines the renderers draw (Unit 6 D-9, EX-12).
+    export_preview: ExportPreview = Field(default_factory=ExportPreview)
 
     # Added 2026-12-16 with the team's approval (Unit 5 code-plan review). Both
     # belong on the single read model rather than on a per-unit response: the
@@ -64,6 +71,13 @@ class SessionStateResponse(BaseModel):
     #: the model suggested nothing" and "never generated" both show an empty
     #: list; only this flag tells them apart, and the step 7 gate needs it.
     suggestions_generated: bool = False
+
+
+class ExportRequest(BaseModel):
+    """Step 9's choices (FR-801). Anything else is a generic 422 (B1)."""
+
+    contents: ExportContents
+    format: ExportFormat
 
 
 class CreateSessionResponse(BaseModel):

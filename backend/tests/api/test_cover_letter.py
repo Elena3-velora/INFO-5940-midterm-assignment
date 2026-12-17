@@ -147,7 +147,8 @@ async def test_edit_clears_flags_and_marks_edited(client: AsyncClient, llm: Fake
     sid = await ready_session(client)
     body = (await generate(client, llm, sid, flagged_letter())).json()
     assert body["cover_letter"]["paragraphs"][1]["flags"]
-    assert "Your cover letter has warnings to resolve." in body["export_block_reasons"]
+    assert body["letter_export_block_reasons"] == ["Your cover letter has warnings to resolve."]
+    assert "Your cover letter has warnings to resolve." not in body["export_block_reasons"]
     response = await client.patch(
         f"/api/sessions/{sid}/cover-letter/paragraphs/para2",
         json={"text": "I helped a team of analysts."},
@@ -157,7 +158,7 @@ async def test_edit_clears_flags_and_marks_edited(client: AsyncClient, llm: Fake
     paragraph = after["cover_letter"]["paragraphs"][1]
     assert (paragraph["text"], paragraph["flags"], paragraph["edited"]) == (
         "I helped a team of analysts.", [], True)  # fmt: skip
-    assert "Your cover letter has warnings to resolve." not in after["export_block_reasons"]
+    assert after["letter_export_block_reasons"] == []
 
 
 async def test_saving_flagged_text_unchanged_is_refused(
@@ -231,13 +232,15 @@ async def test_remove_clears_the_letter_and_its_export_reasons(
     await generate(client, llm, sid, flagged_letter())
     store.get(sid).mark_dependents_stale(changed="confirmed_fact")
     before = (await client.get(f"/api/sessions/{sid}")).json()
-    assert "Cover letter is out of date." in before["export_block_reasons"]
+    assert "Your cover letter is out of date." in before["letter_export_block_reasons"]
+    assert "Your cover letter is out of date." not in before["export_block_reasons"]
     response = await client.delete(f"/api/sessions/{sid}/cover-letter")
     assert response.status_code == 200
     after = response.json()
     assert after["cover_letter"] is None
     assert after["stale"]["cover_letter"] is False
     assert after["export_block_reasons"] == []
+    assert after["letter_export_block_reasons"] == []
 
 
 # --- Round trip ------------------------------------------------------------------------

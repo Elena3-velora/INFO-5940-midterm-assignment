@@ -6,6 +6,7 @@ from app.models.api import (
     CreateSessionResponse,
     ErrorBody,
     ErrorEnvelope,
+    ExportRequest,
     JDInput,
     ParagraphEdit,
     RequirementEdit,
@@ -21,7 +22,14 @@ from app.models.cover_letter import (
     ProposedLetter,
     ProposedParagraph,
 )
-from app.models.export import ExportContent
+from app.models.export import (
+    DocLine,
+    ExportContent,
+    ExportContents,
+    ExportFormat,
+    ExportPreview,
+    LineKind,
+)
 from app.models.jd import (
     ProposedMatch,
     ProposedMatches,
@@ -56,6 +64,12 @@ from app.models.suggestions import (
 )
 
 __all__ = [
+    "DocLine",
+    "ExportContents",
+    "ExportFormat",
+    "ExportPreview",
+    "ExportRequest",
+    "LineKind",
     "AnswerInput",
     "CoverLetter",
     "CoverLetterParagraph",

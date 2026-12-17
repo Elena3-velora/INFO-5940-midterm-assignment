@@ -195,7 +195,9 @@ def test_a_flagged_letter_adds_the_export_reason_and_a_clean_one_does_not() -> N
     s.cover_letter = _letter()
     assert s.export_block_reasons() == []
     s.cover_letter = _letter(_para(1), _para(2, flags=["unsupported_number:40%"]), _para(3))
-    assert s.export_block_reasons() == [LETTER_FLAGGED_REASON]
+    # Unit 6 F2: the flagged letter blocks only exports that include the letter.
+    assert s.export_block_reasons() == []
+    assert s.letter_export_block_reasons() == [LETTER_FLAGGED_REASON]
     assert LETTER_FLAGGED_REASON == "Your cover letter has warnings to resolve."
 
 

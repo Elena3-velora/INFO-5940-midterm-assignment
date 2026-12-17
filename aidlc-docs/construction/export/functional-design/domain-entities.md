@@ -89,7 +89,7 @@ recipient block, no placeholder (decision 3).
 | Block reason texts | "Matches is out of date." → **"Matches are out of date."**; "Suggestions is out of date." → **"Suggestions are out of date."**; "Cover letter is out of date." → **"Your cover letter is out of date."** Name and flagged-letter texts unchanged | Grammar; these are shown word for word (D-7) |
 | `SessionStateResponse` | `export_blocked` now means "common reasons exist"; **adds** `letter_export_block_reasons: list[str]` and `export_preview: ExportPreview` | The screen shows the reasons for what is selected, and the preview, from the server (D-7, D-9) |
 | `app/errors.py` | **Adds** `ExportBlockedError`: code `EXPORT_BLOCKED`, 409, message = the reasons joined by one space | Decision 6; its own code, so the screen can show it (as `SESSION_BUSY`) |
-| `LogEvent` | **Adds** `export_created`, `export_refused` | Closed enum |
+| `LogEvent` | **Uses** `export_built`, `export_blocked` (both already declared by Foundation; corrected 2026-12-17 at Step 1, standing rule 2) | Closed enum |
 | `backend/app/fonts/` | **New**: `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LICENSE` (SIL OFL 1.1), `README.md` (source URL, version, SHA-256) | Decision 4 (D-1) |
 
 ## 6. Invariants

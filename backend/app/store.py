@@ -39,7 +39,12 @@ ChangeKind = Literal["resume", "requirements", "suggestion_decision", "confirmed
 _LETTER_ONLY: frozenset[ChangeKind] = frozenset({"suggestion_decision", "confirmed_fact"})
 _ALL_FLAGS: frozenset[str] = frozenset({"matches", "suggestions", "cover_letter"})
 
-#: Unit 4 D-4, shown to the user at the export step.
+#: Export block reasons, shown word for word on step 9 and in the 409 (Unit 6 D-7).
+MATCHES_STALE_REASON = "Matches are out of date."
+SUGGESTIONS_STALE_REASON = "Suggestions are out of date."
+NAME_REQUIRED_REASON = "Your name is required before export."
+LETTER_STALE_REASON = "Your cover letter is out of date."
+#: Unit 4 D-4.
 LETTER_FLAGGED_REASON = "Your cover letter has warnings to resolve."
 
 MIN_STEP = 1
@@ -182,17 +187,29 @@ class SessionState:
     # --- Export gating (FR-904, FR-133, FR-808) -----------------------------
 
     def export_block_reasons(self) -> list[str]:
-        """Why export is blocked, computed server-side (NFR-210)."""
+        """What blocks EVERY export, computed server-side (NFR-210, FR-810).
+
+        SPLIT 2026-12-17 (Unit 6 F2, decision 6): letter problems used to be in
+        this list, so a stale or flagged letter blocked a resume-only export.
+        They are now in letter_export_block_reasons(). Texts reworded (D-7).
+        """
         reasons: list[str] = []
-        for flag in ("matches", "suggestions", "cover_letter"):
-            if flag in self._stale:
-                reasons.append(f"{flag.replace('_', ' ').capitalize()} is out of date.")
-        # Unit 4 D-4 (FR-708): a flagged letter blocks export on the server, the
-        # same rule as the step 8 Continue gate (NFR-210).
+        if "matches" in self._stale:
+            reasons.append(MATCHES_STALE_REASON)
+        if "suggestions" in self._stale:
+            reasons.append(SUGGESTIONS_STALE_REASON)
+        if not self.contact.has_name:
+            reasons.append(NAME_REQUIRED_REASON)
+        return reasons
+
+    def letter_export_block_reasons(self) -> list[str]:
+        """What blocks only exports that INCLUDE the letter (FR-708, FR-810)."""
+        reasons: list[str] = []
+        if "cover_letter" in self._stale:
+            reasons.append(LETTER_STALE_REASON)
+        # Unit 4 D-4: a flagged letter blocks, the same rule as the step 8 gate.
         if self.cover_letter is not None and any(p.flags for p in self.cover_letter.paragraphs):
             reasons.append(LETTER_FLAGGED_REASON)
-        if not self.contact.has_name:
-            reasons.append("Your name is required before export.")
         return reasons
 
     @property
@@ -229,6 +246,7 @@ class SessionState:
         # Local import: services.shared imports this module for its types.
         from app.services.shared import build_final_resume_content
 
+        final_items = build_final_resume_content(self)
         return SessionStateResponse(
             session_id=self.session_id,
             current_step=self.current_step,
@@ -242,10 +260,11 @@ class SessionState:
             suggestions=list(self.suggestions),
             withheld_suggestion_count=self.withheld_suggestion_count,
             cover_letter=self.cover_letter,
-            final_resume_items=build_final_resume_content(self),
+            final_resume_items=final_items,
             stale=self.stale_flags,
             export_blocked=self.export_blocked,
             export_block_reasons=self.export_block_reasons(),
+            letter_export_block_reasons=self.letter_export_block_reasons(),
             entries=self.entries(),
             grouping_failed=self.grouping_failed,
             suggestions_generated=self.is_generated("suggestions"),

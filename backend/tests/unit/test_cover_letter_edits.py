@@ -129,6 +129,7 @@ def test_remove_retires_ids_and_leaves_nothing_generated_or_stale() -> None:
     assert ids <= s.retired_ids
     assert not s.is_generated("cover_letter") and not s.is_stale("cover_letter")
     assert s.to_response().export_block_reasons == []
+    assert s.to_response().letter_export_block_reasons == []
 
 
 def test_remove_with_no_letter_changes_nothing() -> None:
