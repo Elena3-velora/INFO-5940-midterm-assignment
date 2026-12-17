@@ -19,13 +19,13 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 ---
 
 ## Step 0 — Bundled font (D-1, decision 4)
-- [ ] Download the official Liberation Fonts 2.1.5 release into its own empty scratchpad folder;
+- [x] Download the official Liberation Fonts 2.1.5 release into its own empty scratchpad folder;
       copy `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf` and the `LICENSE` (SIL OFL 1.1)
       into `backend/app/fonts/`; `README.md` there records source URL, version and SHA-256
-- [ ] `tests/unit/test_export_font.py`: both faces' character maps hold every character of a fixed
+- [x] `tests/unit/test_export_font.py`: both faces' character maps hold every character of a fixed
       set — printable ASCII, Latin-1 letters, Latin Extended-A, ‘ ’ “ ” – — • … and the
       non-breaking space; the licence file is present. Fails if a face is swapped or missing
-- [ ] The wheel includes `app/fonts/` (checked by building it once)
+- [x] The wheel includes `app/fonts/` (checked by building it once)
 
 ## Step 1 — Models and contract changes (F1, F2, F8, D-7)
 - [ ] `models/export.py`: `DocLine`, `ExportPreview`; `ExportContent` without
