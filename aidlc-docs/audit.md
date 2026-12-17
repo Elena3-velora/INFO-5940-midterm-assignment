@@ -2851,3 +2851,31 @@ Approval prompt: Build and test instructions complete. Ready to proceed to Opera
 **Context**: Build and Test, change request completion; awaiting team approval
 
 ---
+
+## Build and Test — Change request: restyle the frontend
+**Timestamp**: 2026-12-17T02:42:31Z
+**User Input**: "Change request: restyle the frontend. Log this message in audit.md with the real timestamp. If Build and Test is already marked complete, reopen it. Update the frontend design documents first, in one short section, then the code.
+
+SCOPE: appearance only. Do not change the backend, the API, the nine steps, the gates, the state, any existing wording, or what any control does. Do not add features, libraries, web fonts or network requests. Use the existing CSS modules, the variables they already read, and index.css. Markup may change only where the layout needs it.
+
+LOOK
+1. Colors, as CSS variables in index.css: page background #F5F6FA, cards #FFFFFF, borders #E3E6EF, main text #1C2233, secondary text #566078, accent #4F5FDD, light accent #EEF0FF, success #1F7A55 on #E8F5EF, warning #8A5A00 on #FFF9E8, error #B42318 on #FEF3F2. Use the system font stack.
+2. Layout at 900px and wider: a fixed white left sidebar about 250px wide, with a small accent square holding a white \"S\", the name Storywell, and the nine steps as a vertical list with number circles. Done steps show a check mark, the current step has the light accent background and accent text, and later steps are gray. The main content sits on the right, up to about 960px wide. Below 900px, the sidebar moves to the top and the steps wrap.
+3. Cards: white, 1px border, 12px radius, 24 to 28px padding. Clear page heading, generous spacing.
+4. Buttons: the one main action on each screen is solid accent with white text. Others are white with a border. Delete and Reject stay quiet. Show clear hover, focus and disabled states.
+5. Step 1: show the file picker as a dashed upload area with our own English label, \"Choose a PDF or Word file\". Hide the browser's own file button visually but keep the input keyboard accessible, with a visible focus ring. Do not say drag and drop unless it works.
+6. Step 2: make each resume entry a card with its bullets inside, and make the row controls small and quiet.
+7. Step 5: colored label pills for the three statuses, with the text kept.
+8. Step 7: each suggestion is a card with Original on the left and Suggested on the right, the suggested side on a light green background. Flagged suggestions use the warning colors instead. Sources go in a light footer with the buttons.
+9. Steps 8 and 9: show the letter and the export preview as a white page with document-like spacing.
+10. Text must have at least 4.5:1 contrast. Keep all labels and ARIA attributes.
+
+CHECKS
+- Run all frontend tests, lint, typecheck and build. Change a test only if it depends on markup that had to change, never to hide a failure.
+- Make one commit for the code so that we can revert it easily. Push as soon as it passes.
+
+TIME LIMIT: stop after 20 minutes. If something is not finished, leave that part in its old style, make sure everything works, and tell us. In your report, say what changed, the test results, and anything you skipped. Do not start Operations."
+**AI Response**: "Logged. Build and Test is not marked complete (awaiting approval), so there is nothing to reopen. Design section first, then CSS."
+**Context**: Build and Test, change request (appearance only); 20-minute limit from 2026-12-17T02:42:31Z
+
+---

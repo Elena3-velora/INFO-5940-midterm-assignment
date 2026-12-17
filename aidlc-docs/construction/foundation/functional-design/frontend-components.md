@@ -353,3 +353,27 @@ resume text locally, including in units built weeks after this one.
 Upload, accept/reject, and export button state, plus the three the team's answers added:
 session restore from `sessionStorage` on reload, the expired-session screen, and the generation
 lock with its timeout.
+
+## 8. Visual style (Build and Test change request, 2026-12-17)
+
+This section covers appearance only. Steps, gates, state, wording, ARIA attributes and what each control does are unchanged.
+No libraries, web fonts or network requests are added.
+- **Tokens** live in `index.css` as CSS variables. The modules already read them through `var(--name, fallback)`.
+  - Page `#F5F6FA`, card `#FFFFFF`, border `#E3E6EF`, text `#1C2233`, secondary `#566078`.
+  - Accent `#4F5FDD` on light accent `#EEF0FF`.
+  - Success `#1F7A55` on `#E8F5EF`, warning `#8A5A00` on `#FFF9E8`, error `#B42318` on `#FEF3F2`.
+  - System font stack. Every text pair is at least 4.5:1.
+- **Shell.** At 900px and wider, `WizardShell` puts a fixed white sidebar (250px) on the left:
+  - an accent "S" mark and the name;
+  - `ProgressIndicator` as a vertical list of number circles: done shows a check, current is accent on light accent, later steps are gray.
+  - Content sits on the right, up to 960px wide.
+  - Below 900px the sidebar sits on top and the steps wrap.
+  - The "Step n of 9" counter and the screen-reader step text stay as they are.
+- **Cards**: white, 1px border, 12px radius, 24–28px padding.
+- **Buttons**: the main action on a screen (`StepFrame` Continue, plus each step's generate, submit or accept action) is solid accent with white text. Others are white with a border. Delete and Reject are quiet text buttons. Hover, `:focus-visible` and disabled states are visible.
+- **Step 1**: a dashed upload area labelled "Choose a PDF or Word file". The file input stays in the DOM, visually hidden but focusable, and the area shows its focus ring. There is no drag-and-drop text, because drag and drop is not implemented.
+- **Per step**:
+  - Step 2: each resume entry is a card, with quiet row controls.
+  - Step 5: status pills keep their text.
+  - Step 7: suggestions show Original and Suggested side by side. Suggested is on success colors, or warning colors when flagged. Sources and buttons sit in a light footer.
+  - Steps 8 and 9: the letter and the export preview are white pages with document spacing.
