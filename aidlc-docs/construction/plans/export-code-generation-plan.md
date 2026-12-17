@@ -109,9 +109,9 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       unchanged
 
 ## Step 9 — The real step 9 screen
-- [ ] `ExportStep.tsx`, `ExportPreview.tsx`, `ExportChoices.tsx` (+ CSS modules) per
+- [x] `ExportStep.tsx`, `ExportPreview.tsx`, `ExportChoices.tsx` (+ CSS modules) per
       frontend-components.md
-- [ ] `components/unit6.test.tsx` (RTL): preview shows every line of a fixture in order, sections
+- [x] `components/unit6.test.tsx` (RTL): preview shows every line of a fixture in order, sections
       and entries distinguishable; letter panel or the "No cover letter" note; letter options
       disabled with the hint when no letter; pending notice singular and plural, absent at 0, and
       Download still enabled with it; block reasons for the selection (a letter reason appears

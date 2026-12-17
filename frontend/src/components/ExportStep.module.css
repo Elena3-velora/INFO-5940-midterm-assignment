@@ -1,0 +1,44 @@
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pending {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--notice, #a16207);
+  background: var(--notice-bg, #fefce8);
+}
+
+.blocked {
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--danger, #b91c1c);
+  background: var(--danger-bg, #fef2f2);
+}
+
+.blocked ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.blockedHeading {
+  margin: 0;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.download {
+  padding: 0.55rem 1.3rem;
+  font-weight: 600;
+}
+
+.saved {
+  margin: 0;
+  font-size: 0.875rem;
+}
