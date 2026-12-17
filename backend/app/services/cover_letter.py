@@ -34,7 +34,7 @@ from app.models.cover_letter import (
 )
 from app.services.shared import build_final_resume_content, same_text
 from app.store import SessionState
-from app.verification import check_paragraph, extract_jd_terms
+from app.verification import check_paragraph, extract_jd_terms, find_unsupported_terms
 
 # business-rules.md section 1, shown as written (NFR-804).
 MSG_NO_MATCHES: Final = "Please check your requirements first."
@@ -62,6 +62,45 @@ def build_letter_known(final_items: list[ResumeItem], facts: list[ConfirmedFact]
     return known
 
 
+def skills_lines(final_items: list[ResumeItem]) -> list[tuple[str, str]]:
+    """(id, text) of every entry-less skills line, in document order (L3a)."""
+    return [
+        (item.id, item.text)
+        for item in final_items
+        if item.section == "skills" and item.entry_id is None
+    ]
+
+
+def add_skills_sources(
+    text: str,
+    source_ids: list[str],
+    source_texts: list[str],
+    lines: list[tuple[str, str]],
+    jd_terms: frozenset[str],
+) -> list[tuple[str, str]]:
+    """L3a: the skills lines to add as sources, for tools the paragraph names.
+
+    A line is added only if it supports a tool that is still unsupported, so a
+    tool already on a cited line, or on a line added earlier, adds nothing. The
+    lines are for the term check only; the caller never passes them to the
+    number or verb checks.
+    """
+    added: list[tuple[str, str]] = []
+    missing = find_unsupported_terms(text, source_texts, jd_terms)
+    for line_id, line_text in lines:
+        if not missing:
+            break
+        if line_id in source_ids:
+            continue
+        still = find_unsupported_terms(
+            text, [*source_texts, *(t for _, t in added), line_text], jd_terms
+        )
+        if len(still) < len(missing):
+            added.append((line_id, line_text))
+            missing = still
+    return added
+
+
 def _word_count(paragraphs: list[CoverLetterParagraph]) -> int:
     return sum(len(p.text.split()) for p in paragraphs)
 
@@ -73,8 +112,11 @@ def check_letter(
     extras: list[str],
     jd_terms: frozenset[str],
     next_id: Callable[[], str],
+    skills: list[tuple[str, str]] | None = None,
 ) -> tuple[list[CoverLetterParagraph], int]:
-    """L1 to L6. Returns the paragraphs and the number of removed source IDs.
+    """L1 to L6, with L3a when `skills` (entry-less skills lines) is given.
+
+    Returns the paragraphs and the number of removed source IDs.
 
     Raises LLMError for a wrong shape (L1, L2, D-2): nothing partial is shown.
     """
@@ -95,12 +137,15 @@ def check_letter(
             elif source_id not in source_ids:
                 source_ids.append(source_id)
         source_texts = [known[i] for i in source_ids] + extras  # decision 4
+        added = add_skills_sources(text, source_ids, source_texts, skills or [], jd_terms)  # L3a
         paragraphs.append(
             CoverLetterParagraph(
                 id=next_id(),
                 text=text,
-                source_ids=source_ids,
-                flags=check_paragraph(text, source_texts, jd_terms),  # L4, L5, L6
+                source_ids=source_ids + [line_id for line_id, _ in added],
+                flags=check_paragraph(  # L4, L5, L6
+                    text, source_texts, jd_terms, tool_sources=[t for _, t in added]
+                ),
             )
         )
     return paragraphs, removed
@@ -151,6 +196,7 @@ async def draft_cover_letter(
         extras=extras,
         jd_terms=jd_terms,
         next_id=lambda: session.next_id(PARAGRAPH_PREFIX),
+        skills=skills_lines(final_items),
     )
     letter = CoverLetter(paragraphs=paragraphs, company=company, role_title=role_title)
 

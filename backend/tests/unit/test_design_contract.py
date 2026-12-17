@@ -91,7 +91,8 @@ CONTRACT: list[tuple[Callable[..., Any], list[str], set[str]]] = [
     (draft_cover_letter, ["llm", "session", "company", "role_title"], set()),
     (edit_letter_paragraph, ["session", "paragraph_id", "text"], set()),
     (discard_cover_letter, ["session"], set()),
-    (check_paragraph, ["text", "source_texts", "jd_terms"], set()),
+    # `tool_sources` added 2026-12-17 (Unit 4 approval change 2, L3a).
+    (check_paragraph, ["text", "source_texts", "jd_terms", "tool_sources"], {"tool_sources"}),
     (find_format_flags, ["text"], set()),
 ]
 

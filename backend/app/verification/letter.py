@@ -12,6 +12,7 @@ Pure functions: no LLM, no session.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Final
 
 from app.verification.numbers import find_unsupported_numbers
@@ -55,16 +56,26 @@ def find_format_flags(text: str) -> list[str]:
     return flags
 
 
-def check_paragraph(text: str, source_texts: list[str], jd_terms: frozenset[str]) -> list[str]:
+def check_paragraph(
+    text: str,
+    source_texts: list[str],
+    jd_terms: frozenset[str],
+    *,
+    tool_sources: Sequence[str] = (),
+) -> list[str]:
     """Every flag one paragraph earns (FR-707). An empty list means it passed.
 
     `source_texts` are the texts of the paragraph's remaining cited sources plus
     the typed company and role. With no source text at all (L6), any number, any
     verb above level 1 and any term is flagged, while a plain closing passes.
+
+    `tool_sources` (L3a, 2026-12-17) are skills lines that code added for a
+    tool the paragraph names. They support the TERM check only: a number or a
+    verb on a skills line could belong to a different job.
     """
     return (
         find_unsupported_numbers(text, source_texts)
         + find_verb_inflation(text, source_texts)
-        + find_unsupported_terms(text, source_texts, jd_terms)
+        + find_unsupported_terms(text, [*source_texts, *tool_sources], jd_terms)
         + find_format_flags(text)
     )

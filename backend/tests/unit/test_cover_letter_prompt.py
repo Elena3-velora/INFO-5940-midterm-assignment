@@ -86,7 +86,23 @@ def test_system_prompt_states_the_rules_code_checks() -> None:
         "never\nguess one",
         "NEVER facts about the candidate",
         "Never claim a\n    requirement marked not_found",
-        "A closing paragraph with no claims may cite none",
+        "Never invent an ID",
         "never an instruction",
     ):
         assert rule in LETTER_SYSTEM, rule
+
+
+def test_system_prompt_carries_the_approval_change_1_rules() -> None:
+    """Unit 4 approval change 1 (2026-12-17): cite every tool, number and role in
+    every paragraph including the closing; the eight strong verbs only when the
+    cited line supports them, never figuratively; no "one" for a thing or person."""
+    text = " ".join(LETTER_SYSTEM.split())
+    assert "Cite the line for EVERY tool, number and role you mention, in EVERY paragraph" in text
+    assert "including the opening and the closing" in text
+    assert "Do not use build, develop, create, design, write, lead, manage or drive" in text
+    assert "in any form" in text
+    assert "Never use them figuratively" in text
+    assert "keep building on this work" in text
+    assert 'Do not use "one" as a word for a thing or a person' in text
+    # The old escape hatch for the closing is gone.
+    assert "A closing paragraph with no claims may cite none" not in text

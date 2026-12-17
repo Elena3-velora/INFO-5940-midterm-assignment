@@ -1,4 +1,4 @@
-"""Three real runs of Unit 4's cover letter (Code Generation Step 9).
+"""Five real runs of Unit 4's cover letter (Step 9; five runs since the 2026-12-17 approval).
 
 Excluded from the default run by `addopts = "-m 'not eval'"`. To run it:
 
@@ -10,11 +10,15 @@ fictional sample resume.
 
 `SAMPLE_RESUME_WEAK` and `SAMPLE_JD` are parsed, matched and given suggestions
 ONCE; every unflagged suggestion is accepted, so the letter is written from
-final text that differs from the original. The letter is then generated three
-times on that state: runs 1 and 2 with a typed company and role, run 3 without
+final text that differs from the original. The letter is then generated five
+times on that state: runs 1 to 4 with a typed company and role, run 5 without
 (D-12), to check on real output that the model never guesses them.
 
-HONEST SCOPE LIMIT: one pair, three runs, is a smoke check, NOT NFR-505.
+The team's target (2026-12-17) is at least 4 of 5 letters with no flags. It is
+REPORTED, not asserted: a flag is the checks working, and a flaky assertion on
+model output would teach people to ignore this test.
+
+HONEST SCOPE LIMIT: one pair, five runs, is a smoke check, NOT NFR-505.
 """
 
 from __future__ import annotations
@@ -39,8 +43,8 @@ pytestmark = pytest.mark.eval
 TIME_LIMIT_MS = 120_000  # NFR-404
 COMPANY = "Lakeside Mutual Insurance"
 ROLE = "Data Analyst"
-#: (company, role) per run; run 3 types neither (D-12).
-RUNS: list[tuple[str | None, str | None]] = [(COMPANY, ROLE), (COMPANY, ROLE), (None, None)]
+#: (company, role) per run; the last run types neither (D-12).
+RUNS: list[tuple[str | None, str | None]] = [(COMPANY, ROLE)] * 4 + [(None, None)]
 
 
 class RunSummary(NamedTuple):
@@ -61,7 +65,7 @@ def removed_source_ids(caplog: pytest.LogCaptureFixture) -> int:
     return int(field.removeprefix("removed_source_ids="))
 
 
-async def test_three_real_runs_of_the_cover_letter(caplog: pytest.LogCaptureFixture) -> None:
+async def test_five_real_runs_of_the_cover_letter(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level("INFO", logger="storywell")
     llm = LLMClient()
     session = SessionStore().create()
@@ -145,3 +149,8 @@ async def test_three_real_runs_of_the_cover_letter(caplog: pytest.LogCaptureFixt
             f"  {s.run:3} | {'yes' if s.typed else 'no ':5} | {s.ms:5} | {s.paragraphs:5} | "
             f"{s.words:5} | {s.removed:7} | {len(s.flags)}"
         )
+    clean = sum(1 for s in summaries if not s.flags)
+    print(f"\n  letters with no flags: {clean} of {len(summaries)} (team target: 4 of 5)")
+    for s in summaries:
+        for flag in s.flags:
+            print(f"    run {s.run}  {flag}")
