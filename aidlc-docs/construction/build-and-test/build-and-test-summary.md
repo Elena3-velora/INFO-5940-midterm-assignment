@@ -118,8 +118,7 @@ a row.
 
   No prompt gives the model today's date, and no check looks at tense. **Reported, not fixed**,
   per the team's instruction.
-- **The team's manual review is still to be done.** Its place in `truthfulness-eval.md` §1.4 is
-  empty.
+- **The team's manual review** is recorded after the fix, below.
 
 ### Truthfulness evaluation after the fix *(after the change request)*
 
@@ -160,9 +159,33 @@ Per pair:
   **0 occurrences in 18 letters**, against 6 paragraphs in 3 of 8 letters before the fix.
 - **Rule d** (share of time or work): 2 clear and 2 borderline in runs 2–4. The prompt was then
   improved once more, as allowed, and **0 occurred in the 4 retried letters**.
-- **Remaining**: 1 date-order error in run 5 (sustainability: "Before that, in Summer 2025" for
-  volunteering that overlapped a role begun in October 2024). No rule names sequence and no code
-  check looks at dates, so it is listed as a **known limitation in README §3**.
+- **Date order**: the AI found 1 date-order error in run 5 (sustainability: "Before that, in
+  Summer 2025" for volunteering that overlapped a role begun in October 2024). No rule names
+  sequence and no code check looks at dates. It is one of the team's 5 below.
+
+**The team's result** (`truthfulness-eval.md` §1.4). The team checked Run 2 for nursing,
+mechanical, backend and finance-intl, and Run 5 for ux-design, bio-to-data-eng,
+history-to-security and sustainability. Claude chat first compared the unflagged text with its
+sources and listed 7 possible problems. Linghui Zhou, Xinyi Wang and Yunzhu Qiu then agreed on the
+decision for each one.
+
+| Pair | Unsupported claim counted by the team |
+|---|---|
+| nursing | "each dose" is not in the source. |
+| bio-to-data-eng | The letter says PCR, gel electrophoresis, pipetting and Excel were used in the lab job; the resume only lists them as skills. |
+| history-to-security | "a thesis that received honors" became "an honors thesis". |
+| sustainability | "Before that, in Summer 2025" puts the two roles in the wrong order. |
+| sustainability | The letter says Excel was used across both roles; the resume does not say this for the volunteer role. |
+
+Looked at and not counted (2): what the fall-prevention huddles taught her (nursing), and records
+kept "accurate" (bio-to-data-eng). Nothing was found in mechanical, backend, finance-intl or
+ux-design.
+
+**The vision's target of 0 unsupported claims was not met.** 5 unsupported claims were found in 4
+of the 8 pairs. The automatic checks did not flag any of them, because they change meaning or
+order, not numbers, verbs or tools. The AI's own review had missed two of them and called two
+others minor. The user's review of every suggestion and of the letter is therefore still needed,
+as the README says.
 
 ### Performance
 - **NFR-404 (120 s per LLM request)**: no step came close. A whole pair, six calls in a row, took
@@ -175,19 +198,28 @@ Per pair:
 - **Contract tests**: N/A as a separate suite, because there are no separate services. The
   frontend-to-backend contract is covered by the `SessionStateResponse` contract test and the
   design-contract test in the backend suite, and by the walkthroughs above.
-- **Security tests**: **Pass**. They run inside the 1,296 backend tests
+- **Security tests**: **Pass**. They run inside the backend suite (1,296 tests at Part 3, 1,309 after the change request)
   (`security-test-instructions.md`). Vulnerability scanning and SBOM are N/A by the project's
   scoping decision. The history scan for secrets is reported with Part 4 in `audit.md`.
 - **End-to-end tests**: manual only. The team reported on 2026-12-17 that they clicked through
   all nine steps in a browser and downloaded all six export combinations with no errors. The AI
-  did not drive a browser.
+  (Claude Code) did not drive a browser.
+- **Browser check of the restyle** (2026-12-17): the restyled screens were walked through in a
+  browser by Claude chat, with a fake model: all nine steps, a Word upload and PDF downloads, with
+  no page errors. The team then approved the restyle with three appearance fixes, which were
+  applied (`frontend-components.md` §8).
+- **Laptop check** (2026-12-17): Linghui Zhou installed the product on her own laptop from a fresh
+  clone, where it had never been set up, with the same commands as the README. The install had no
+  errors. Linghui and Xinyi Wang each ran all nine steps on their own laptops. **Yunzhu Qiu's run
+  is not confirmed yet.**
 
 ## Not tested
 - **Automated browser or end-to-end tests**: none exist. Visual layout, keyboard use and
   screen-reader behaviour (NFR-801 to NFR-803) were checked only by the team's manual
   click-through. No accessibility audit was run.
 - **Operating systems other than macOS**, including Windows commands in the README.
-- **The README on the teammates' own laptops**: in progress, by the team.
+- **The README on Yunzhu Qiu's laptop**: not confirmed yet. Linghui's fresh-clone install and
+  Linghui's and Xinyi's nine-step runs are done (above).
 - **The vision's "upload to export in about 10 minutes"**: not timed.
 - **Real-world resume files, and file upload in this stage's live runs**: the evaluation and all
   four walkthroughs pasted text. PDF and DOCX intake is covered by unit and API tests on
@@ -208,12 +240,13 @@ Per pair:
 
 ## Overall Status
 - **Build**: Success.
-- **Automated tests**: Pass. 1,296 backend and 256 frontend tests; all lint, format and type
+- **Automated tests**: Pass. 1,309 backend (after the change request) and 256 frontend tests; all lint, format and type
   checks clean; the walkthroughs passed every check they reached.
-- **Open items for the team**:
-  1. *(after the change request)* The date problem is fixed in the prompt and was not seen again
-     in 18 letters. One date-order error remains, recorded as a README known limitation.
-  2. The team's manual review of `truthfulness-eval.md`.
-  3. The README check on the teammates' laptops.
-- **Ready for Operations**: the team decides. Operations is a placeholder in this workflow and
-  has not been started.
+- **Truthfulness**: the vision's target of 0 unsupported claims was **not met**. The team counted 5
+  in 4 of the 8 pairs, none flagged by the automatic checks (above). This is a README known
+  limitation. The tense problem from Run 1 was fixed in the prompt and not seen again in 18
+  letters.
+- **Still open**: Yunzhu Qiu's laptop run is not confirmed yet.
+- **Approval**: the team approved Build and Test on 2026-12-17, including the restyle and its
+  three fixes.
+- **Operations**: not started, and not required for this project.

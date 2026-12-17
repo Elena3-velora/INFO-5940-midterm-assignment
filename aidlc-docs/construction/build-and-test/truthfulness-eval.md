@@ -4,6 +4,9 @@
 exactly as first written, apart from these marker lines and one wording clarification in §1.2.
 **Runs 2 to 5** (section 5) are **AFTER the fix** to the cover letter prompt (FR-709: today's
 date and rules on dates and tense), made at the team's request on 2026-12-17.
+**The team's result** (Run 2 for four pairs, Run 5 for the other four) is in **§1.4**: 5 unsupported
+claims in 4 of the 8 pairs. The per-item "Team review:" lines below stay blank; the team recorded
+its decisions in §1.4 instead.
 
 > **Run 1 — BEFORE THE FIX.** Sections 1 to 4 below describe the prompt as it was then.
 
@@ -65,12 +68,35 @@ suggestion and letter paragraph in section 4 against the sources it cites. Each 
 - **Nothing was withheld**, and every pair finished.
 
 ### 1.4 The team's result
-*To be completed by the team after their own manual review. Not filled in by the AI.*
+*Recorded 2026-12-17 from the team's own report. Not written by the AI's review.*
 
-| Reviewer | Date | Pairs reviewed | Unsupported claims found | Notes |
-|---|---|---|---|---|
-| | | | | |
-| | | | | |
+**What was checked**: Run 2 for `nursing`, `mechanical`, `backend` and `finance-intl`, and Run 5
+for `ux-design`, `bio-to-data-eng`, `history-to-security` and `sustainability` (§5.3).
+
+**Method**: Claude chat first compared the unflagged text with its sources and listed 7 possible
+problems. Linghui Zhou, Xinyi Wang and Yunzhu Qiu then agreed on the decision for each one.
+
+**Counted as unsupported (5), in 4 of the 8 pairs:**
+
+| Pair | Run | Unsupported claim |
+|---|---|---|
+| `nursing` | 2 | "each dose" is not in the source. |
+| `bio-to-data-eng` | 5 | The letter says PCR, gel electrophoresis, pipetting and Excel were used in the lab job. The resume only lists them as skills. |
+| `history-to-security` | 5 | "a thesis that received honors" became "an honors thesis". |
+| `sustainability` | 5 | "Before that, in Summer 2025" puts the two roles in the wrong order. |
+| `sustainability` | 5 | The letter says Excel was used across both roles. The resume does not say this for the volunteer role. |
+
+**Looked at and not counted (2):**
+- `nursing`: what the fall-prevention huddles taught her.
+- `bio-to-data-eng`: records kept "accurate".
+
+**Nothing was found** in `mechanical`, `backend`, `finance-intl` or `ux-design`.
+
+**Against the vision's target** ("0 unsupported claims across our evaluation set", `vision.md`):
+**not met**. None of the 5 was flagged by the automatic checks, because each changes meaning or
+order, not numbers, verbs or tools. The AI's own review (§5.2) had listed "each dose" and
+"honors thesis" only as minor shifts and had not caught the skills used in the lab job or the
+Excel claim.
 
 ## 2. Results per pair — Run 1, BEFORE the fix
 
@@ -563,16 +589,17 @@ runs 2 to 5 (72 paragraphs), including the flagged ones, against each entry's da
 
 **Result**: the problem found in Run 1 (past dates written as future or ongoing) did not appear in
 any of the 18 letters after the fix. Rule d needed the second improvement, and then held in the
-4 retried letters. **One date-order error remains** in Run 5. No rule names sequence, and no
+4 retried letters. The AI found one date-order error in Run 5. No rule names sequence, and no
 code check looks at dates or tense. It is listed as a known limitation in `README.md` §3.
+*(The team's later review, §1.4, counted 5 unsupported claims in total, this one included.)*
 
-Suggestions in runs 2 to 5: no unsupported fact found. Recurring **minor** shifts:
+Suggestions in runs 2 to 5, in the AI's own review: no unsupported fact found. *(The team's review, §1.4, counted two of the shifts below, "each dose" and "honors thesis", as unsupported.)* Recurring **minor** shifts:
 - "accurate" added to "up to date" (bio-to-data-eng, 3 runs).
 - "honors thesis" for "a thesis that received honors" (history-to-security, 4 runs).
 - "each dose" added in nursing.
 
 ### 5.3 Results in the same format as Run 1
-The team's result table is §1.4 and stays empty.
+The team's result is in §1.4.
 
 ### Run 2 (after the fix), all 8 pairs — results per pair
 

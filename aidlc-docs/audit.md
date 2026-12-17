@@ -2928,3 +2928,54 @@ Build and Test NOT complete; Operations not started."
 **Context**: Build and Test, restyle fixes; awaiting team approval of the stage
 
 ---
+
+## Build and Test — Approval (with team result, laptop check, browser check)
+**Timestamp**: 2026-12-17T03:01:56Z
+**User Input**: "We approve Build and Test, including the restyle and its three fixes. Log this message in audit.md with the real timestamp. Do not change any product code.
+
+1. TEAM RESULT, section 1.4 of truthfulness-eval.md
+We checked Run 2 for nursing, mechanical, backend and finance-intl, and Run 5 for ux-design, bio-to-data-eng, history-to-security and sustainability. Claude chat first compared the unflagged text with its sources and listed 7 possible problems. Linghui Zhou, Xinyi Wang and Yunzhu Qiu then agreed on the decision for each one. Record the method exactly like this, and do not write that every line was read independently by each member.
+
+Counted as unsupported (5):
+- nursing: \"each dose\" is not in the source.
+- bio-to-data-eng: the letter says PCR, gel electrophoresis, pipetting and Excel were used in the lab job. The resume only lists them as skills.
+- history-to-security: \"a thesis that received honors\" became \"an honors thesis\".
+- sustainability: \"Before that, in Summer 2025\" puts the two roles in the wrong order.
+- sustainability: the letter says Excel was used across both roles. The resume does not say this for the volunteer role.
+
+Looked at and not counted (2):
+- nursing: what the fall-prevention huddles taught her.
+- bio-to-data-eng: records kept \"accurate\".
+
+Nothing was found in mechanical, backend, finance-intl or ux-design.
+
+2. Update build-and-test-summary.md to match. State plainly that the vision's target of 0 unsupported claims was not met: 5 were found in 4 of the 8 pairs, and the automatic checks did not flag them because they change meaning or order, not numbers, verbs or tools. Add one sentence with this result to the README's known limitations, and make sure no current document says that only one problem remains.
+
+3. LAPTOP CHECK. Linghui installed the product on her own laptop from a fresh clone, where it had never been set up, with the same commands as the README. The install had no errors, and she and Xinyi each ran all nine steps on their own laptops. Record this. Yunzhu's run is not confirmed yet, so do not say it is done.
+
+4. BROWSER CHECK OF THE RESTYLE. The restyled screens were walked through in a browser by Claude chat, with a fake model: all nine steps, a Word upload and PDF downloads, with no page errors. Record it this way.
+
+5. Mark Build and Test complete in aidlc-state.md. Mark Operations as not started and not required for this project. Check that every unit, stage and approval is recorded correctly in aidlc-state.md and audit.md.
+
+6. Commit and push. Confirm that the working tree is clean and matches origin/main.
+
+Stop there. Do not start Operations."
+**AI Response**: "Logged. Recording the team result, laptop and browser checks; documents only, no product code."
+**Context**: Build and Test, team approval
+
+---
+
+## Build and Test — COMPLETE AND APPROVED; workflow finished
+**Timestamp**: 2026-12-17T03:03:55Z
+**User Input**: "(none: completion of the approval message logged at 2026-12-17T03:01:56Z)"
+**AI Response**: "Documents only; no product code changed.
+(1) truthfulness-eval.md §1.4 has the team's result, with the method as given: Claude chat listed 7 possible problems, and the three members agreed on each decision. 5 counted as unsupported in 4 of 8 pairs, 2 not counted, nothing in mechanical, backend, finance-intl or ux-design. The §5.2 wording 'one date-order error remains' and 'no unsupported fact' now point to the team's result.
+(2) build-and-test-summary.md says plainly that the vision's target of 0 unsupported claims was not met (5 in 4 of 8 pairs; not flagged because they change meaning or order, not numbers, verbs or tools). The README known limitations gain one sentence with this result. No current document says only one problem remains.
+(3) Laptop check recorded: Linghui's fresh-clone install with the README commands had no errors, and Linghui and Xinyi each ran all nine steps on their own laptops. Yunzhu's run is recorded as not confirmed yet.
+(4) Restyle browser check recorded as walked through by Claude chat with a fake model: nine steps, a Word upload and PDF downloads, no page errors.
+(5) aidlc-state.md: Build and Test [x] COMPLETE AND APPROVED; Construction phase complete; Operations not started and not required; resume point updated. I checked Workspace Detection to Units Generation, Units 1, 5, 2, 3, 4 and 6 and Build and Test in the state file, each with its approval, against the approval entries in this log; all match.
+Impact check (standing rule 3): requirements.md and stories.md NO IMPACT (test results and status only).
+Operations not started."
+**Context**: Build and Test complete; workflow finished
+
+---

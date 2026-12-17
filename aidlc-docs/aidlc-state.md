@@ -18,6 +18,8 @@
   **Current stage** (updated 2026-12-17T01:12:58Z): **Unit 6 Code Generation APPROVED with 3 fixes (applied).
   All six units complete.** **Build and Test IN PROGRESS.**
   **Current stage** (updated at Part 4): **Build and Test — all four parts done, AWAITING TEAM APPROVAL.**
+  **Current stage** (updated 2026-12-17T03:01:56Z): **Build and Test COMPLETE AND APPROVED. CONSTRUCTION PHASE
+  COMPLETE. Operations not started, and not required for this project. Workflow finished.**
 - **Workflow amendment 2026-12-16 (a)**: NFR Requirements and NFR Design run **once**, inside
   Unit 1; Units 2 to 6 run only Functional Design and Code Generation. See the CONSTRUCTION
   PHASE checklist below and `execution-plan.md` → "Revision History".
@@ -207,7 +209,7 @@ stage; each skip is logged in `audit.md` per the conditional-enforcement require
 **INCEPTION PHASE: ALL STAGES COMPLETE.** Mid-semester milestone delivered 2026-11-22.
 
 ### CONSTRUCTION PHASE
-**IN PROGRESS — entered 2026-12-16** (final project). Stage structure **amended 2026-12-16**:
+**COMPLETE — entered 2026-12-16, completed 2026-12-17T03:01:56Z** (final project). Stage structure **amended 2026-12-16**:
 NFR Requirements and NFR Design execute **once, inside Unit 1 (Foundation)**; Units 2 to 6 run
 only Functional Design and Code Generation, reusing Unit 1's NFR artifacts. See
 `execution-plan.md` → "Revision History" → 2026-12-16 for the full impact assessment, the
@@ -543,7 +545,8 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 `nfr-design/logical-components.md` §4 binds every remaining unit.
 
 #### After all six units
-- [~] Build and Test — EXECUTE (always, one shared pass) — **IN PROGRESS, started 2026-12-17T01:12:58Z**
+- [x] Build and Test — EXECUTE (always, one shared pass) — **COMPLETE AND APPROVED 2026-12-17T03:01:56Z**
+      (started 2026-12-17T01:12:58Z)
   - [x] Part 1 — Unit 6 approval fixes (commit 310da02)
   - [x] Part 2 — README sections 1-5 and current-statement fixes (commit 85d293c)
   - [x] Part 3 — run and documented: fresh clone of `85d293c`, all gates exit 0 (1,296 backend,
@@ -561,8 +564,8 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
     1. FR-709: today's local date and rules a–d in the letter prompt; no check changed;
        1,309 backend tests.
     2. Evaluation re-run: 8 pairs, then 3 pairs twice more; rule d strengthened once; 4 pairs
-       retried. Dates and tense held in 18 of 18 letters; one date-order error remains, listed
-       in the README.
+       retried. Tense against dates held in 18 of 18 letters; the AI found one date-order error,
+       listed in the README (the team later counted 5 unsupported claims in all, below).
     3. Confirm-path wording in README §2, FR-431, Foundation business-rules and
        truthfulness-eval §1.2. stories.md deliberately unchanged (2026-11-22 decision).
     4. README team roles.
@@ -570,13 +573,24 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
   - [x] **Restyle change request (2026-12-17T02:42Z) applied**: appearance only, following frontend-components §8.
     Code is in one commit (d2efe49). 256 frontend tests pass; lint, typecheck and build pass.
     The team checked it in a browser and approved it at 2026-12-17T02:49Z, with three appearance fixes, now applied.
-  - [ ] **Team approval of Build and Test** — not given. Stage NOT complete until then.
+  - [x] **Team result** (`truthfulness-eval.md` §1.4): Run 2 for nursing, mechanical, backend and
+        finance-intl, and Run 5 for the other four pairs. Claude chat listed 7 possible problems,
+        and the three team members agreed on each decision. **5 unsupported claims in 4 of 8
+        pairs**, none flagged by the automatic checks. **The vision's target of 0 was not met.**
+        This is recorded in the README known limitations and the summary.
+  - [x] **Browser check of the restyle**: walked through in a browser by Claude chat, with a fake
+        model: all nine steps, a Word upload and PDF downloads, with no page errors.
+  - [x] **Laptop check**: Linghui Zhou installed from a fresh clone on her own laptop with the
+        README commands, with no errors. Linghui and Xinyi Wang each ran all nine steps on their
+        own laptops. **Yunzhu Qiu's run is not confirmed yet.**
+  - [x] **Team approval of Build and Test** — **APPROVED 2026-12-17T03:01:56Z**, including the
+        restyle and its three fixes.
 
-**Current resume point (updated at the Part 4 final check, 2026-12-17)**: **All six units complete and approved.**
-**Build and Test Parts 1–4 and the 2026-12-17 change request done; awaiting team approval.** The
-date problem is fixed in the prompt (FR-709). One date-order error remains, recorded as a README
-known limitation. The team's manual review of `construction/build-and-test/truthfulness-eval.md`
-is pending. **Do not mark Build and Test complete; do not start Operations.**
+**Current resume point (updated 2026-12-17T03:01:56Z)**: **Workflow finished.** All six units and
+Build and Test are complete and approved. Operations is not started, and not required for this
+project. The only open item is Yunzhu Qiu's laptop run, which is not confirmed yet.
+
+*(Previous resume point, Part 4 final check, 2026-12-17: Build and Test awaiting team approval.)*
 
 *(Previous resume point, 2026-12-17T01:12:58Z: Build and Test started, Parts 1–4 to run.)*
 
@@ -702,7 +716,8 @@ because `found` is the past tense of *find* far more often than the present of *
 `business-rules.md` §3.
 
 ### OPERATIONS PHASE
-- [ ] Operations — PLACEHOLDER
+- [ ] Operations — PLACEHOLDER — **NOT STARTED, and not required for this project** (team decision
+      at the Build and Test approval, 2026-12-17T03:01:56Z).
 
 ## User Stories Assessment
 **Decision**: EXECUTE. Matches five "ALWAYS Execute" high-priority indicators in CLAUDE.md:
