@@ -61,13 +61,13 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
       any XML-invalid character the same for DOCX (EX-6)
 
 ## Step 4 — DOCX renderer (L6–L8, EX-2, EX-4)
-- [ ] `render_docx(lines, title) -> bytes` with `python-docx`, `Normal` style only, "•" + tab +
+- [x] `render_docx(lines, title) -> bytes` with `python-docx`, `Normal` style only, "•" + tab +
       hanging indent, metadata per L8
-- [ ] Read-back tests (`tests/unit/test_export_docx.py`): paragraphs equal lines one to one for the
+- [x] Read-back tests (`tests/unit/test_export_docx.py`): paragraphs equal lines one to one for the
       sample resume, the sample letter, a 60-line resume, a 1,000-character line and a 120-character
       unbroken word; bold exactly on name, section and entry runs; every run "Liberation Sans";
       no table, no inline shape, one section, no colour; author and comments empty
-- [ ] Property **EX-2 (DOCX)**: generated resumes round-trip
+- [x] Property **EX-2 (DOCX)**: generated resumes round-trip
 
 ## Step 5 — PDF renderer (L6, L8, EX-2, EX-4, EX-5)
 - [ ] `render_pdf(lines, title) -> bytes` with `fpdf2`, fonts from `app/fonts/`, no fallback fonts,

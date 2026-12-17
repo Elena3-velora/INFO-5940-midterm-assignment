@@ -7,14 +7,20 @@ is reading the bundled font.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 
+from docx import Document
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt
+from docx.text.run import Run
 from fpdf import FPDF
 from fpdf.fonts import TTFFont
 
 from app.errors import InvalidInputError
-from app.fonts import BOLD_FONT, REGULAR_FONT
+from app.fonts import BOLD_FONT, FONT_FAMILY, REGULAR_FONT
 from app.models import DocLine, ExportFormat, LineKind
 
 #: Kinds printed in the bold face (rules L1, L2; domain-entities §1).
@@ -126,3 +132,107 @@ def check_characters(lines: list[DocLine], fmt: ExportFormat) -> None:
     message = character_message(lines, fmt)
     if message is not None:
         raise InvalidInputError(message)
+
+
+# --- Shared style table (rules L6; domain-entities §1; D-2) -----------------------------
+
+
+@dataclass(frozen=True)
+class LineStyle:
+    size: float  # points
+    bold: bool = False
+    space_before: float = 0.0  # points
+    space_after: float = 0.0
+    hanging: bool = False  # bullet: "•" then the text, hanging indent
+
+
+STYLES: dict[LineKind, LineStyle] = {
+    "name": LineStyle(size=16, bold=True, space_after=2),
+    "contact": LineStyle(size=10, space_after=10),
+    "section": LineStyle(size=12, bold=True, space_before=10, space_after=2),
+    "entry": LineStyle(size=10.5, bold=True, space_before=4),
+    "bullet": LineStyle(size=10.5, hanging=True),
+    "line": LineStyle(size=10.5),
+    "paragraph": LineStyle(size=10.5, space_before=8),
+}
+
+#: A plain line straight after a letter paragraph (the closing) gets the same gap.
+AFTER_PARAGRAPH_GAP = 8.0
+
+PAGE_WIDTH_IN = 8.5
+PAGE_HEIGHT_IN = 11.0
+MARGIN_IN = 0.75
+#: Bullet text starts here; the "•" sits at the margin.
+BULLET_INDENT_IN = 0.22
+
+
+def space_before(line: DocLine, previous: DocLine | None) -> float:
+    gap = STYLES[line.kind].space_before
+    if previous is not None and previous.kind == "paragraph" and line.kind == "line":
+        gap = max(gap, AFTER_PARAGRAPH_GAP)
+    return 0.0 if previous is None else gap
+
+
+# --- DOCX (python-docx; rules L6-L8) ----------------------------------------------------
+
+
+def _set_run_font(run: Run, style: LineStyle) -> None:
+    """Every run names the one font for every script, with no theme font left to win."""
+    run.font.name = FONT_FAMILY
+    run.font.size = Pt(style.size)
+    run.font.bold = style.bold
+    rpr = run._element.get_or_add_rPr()
+    fonts = rpr.find(qn("w:rFonts"))
+    if fonts is None:  # pragma: no cover - font.name above always creates it
+        fonts = rpr.makeelement(qn("w:rFonts"), {})
+        rpr.insert(0, fonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        fonts.set(qn(attr), FONT_FAMILY)
+    for attr in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+        fonts.attrib.pop(qn(attr), None)
+
+
+def render_docx(lines: list[DocLine], title: str) -> bytes:
+    """One document, in memory. Runs C2 first, so python-docx never sees a character
+    XML cannot hold (F5)."""
+    check_characters(lines, "docx")
+    document = Document()
+    section = document.sections[0]
+    section.page_width, section.page_height = Inches(PAGE_WIDTH_IN), Inches(PAGE_HEIGHT_IN)
+    for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+        setattr(section, side, Inches(MARGIN_IN))
+
+    normal = document.styles["Normal"]
+    normal.font.name = FONT_FAMILY
+    normal.font.size = Pt(10.5)
+
+    previous: DocLine | None = None
+    for line in lines:
+        style = STYLES[line.kind]
+        paragraph = document.add_paragraph(style="Normal")
+        fmt = paragraph.paragraph_format
+        fmt.space_before = Pt(space_before(line, previous))
+        fmt.space_after = Pt(style.space_after)
+        fmt.line_spacing = 1.0
+        if style.hanging:
+            fmt.left_indent = Inches(BULLET_INDENT_IN)
+            fmt.first_line_indent = Inches(-BULLET_INDENT_IN)
+            fmt.tab_stops.add_tab_stop(Inches(BULLET_INDENT_IN))
+            text = f"{BULLET}\t{line.text}"
+        else:
+            text = line.text
+        _set_run_font(paragraph.add_run(text), style)
+        previous = line
+
+    # L8 (F6): python-docx's template says author "python-docx".
+    props = document.core_properties
+    props.title = title
+    props.author = ""
+    props.comments = ""
+    props.last_modified_by = ""
+    props.keywords = ""
+    props.subject = ""
+
+    buffer = BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
