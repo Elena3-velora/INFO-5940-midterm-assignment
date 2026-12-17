@@ -10,12 +10,18 @@ import styles from './SessionEndedScreen.module.css'
 export function SessionEndedScreen({ onStartOver }: { onStartOver: () => void }) {
   return (
     <main className={styles.screen}>
+      <div className={styles.brand}>
+        <span className={styles.mark} aria-hidden="true">
+          S
+        </span>
+        <p className={styles.name}>Storywell</p>
+      </div>
       <h1>Your session has ended</h1>
       <p>
         Sessions end after two hours of inactivity. Nothing was saved, which is why there is
         nothing to recover — your resume was never stored.
       </p>
-      <button type="button" onClick={onStartOver}>
+      <button type="button" className="btn-primary" onClick={onStartOver}>
         Start over
       </button>
     </main>

@@ -142,7 +142,7 @@ export function CoverLetterStep({ busy, session, onGenerate, onEdit, onDiscard }
             {wordCount(letter.paragraphs.map((p) => p.text))} words
           </p>
           {confirming === null && (
-            <button type="button" disabled={busy} onClick={remove}>
+            <button type="button" className={styles.remove} disabled={busy} onClick={remove}>
               Remove letter
             </button>
           )}

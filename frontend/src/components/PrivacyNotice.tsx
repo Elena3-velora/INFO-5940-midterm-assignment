@@ -10,12 +10,18 @@ import styles from './PrivacyNotice.module.css'
 export function PrivacyNotice({ onAcknowledge }: { onAcknowledge: () => void }) {
   return (
     <section className={styles.notice} aria-labelledby="privacy-heading">
+      <div className={styles.brand}>
+        <span className={styles.mark} aria-hidden="true">
+          S
+        </span>
+        <p className={styles.name}>Storywell</p>
+      </div>
       <h2 id="privacy-heading">Before you start</h2>
       <p>
         Your resume text is sent to the Anthropic API for processing. Nothing is saved — your
         session ends after two hours of inactivity, and there are no accounts or history.
       </p>
-      <button type="button" onClick={onAcknowledge}>
+      <button type="button" className="btn-primary" onClick={onAcknowledge}>
         I understand
       </button>
     </section>

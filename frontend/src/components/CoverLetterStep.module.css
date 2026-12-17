@@ -88,3 +88,9 @@
   line-height: 1.7;
 }
 @media (max-width: 640px) { .letter { padding: 1.75rem 1.25rem; } }
+
+/* "Remove letter": its own size, left, quiet (frontend-components §8). */
+.remove {
+  composes: btn-quiet from global;
+  align-self: flex-start;
+}

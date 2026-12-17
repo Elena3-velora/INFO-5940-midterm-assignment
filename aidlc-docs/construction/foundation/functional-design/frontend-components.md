@@ -377,3 +377,7 @@ No libraries, web fonts or network requests are added.
   - Step 5: status pills keep their text.
   - Step 7: suggestions show Original and Suggested side by side. Suggested is on success colors, or warning colors when flagged. Sources and buttons sit in a light footer.
   - Steps 8 and 9: the letter and the export preview are white pages with document spacing.
+- **Fixes after the team's browser check (2026-12-17)**:
+  - `PrivacyNotice` ("Before you start") and `SessionEndedScreen` are each a white card, about 560px wide, centered on the page. The accent "S" mark and the name Storywell sit above the heading. "I understand" and "Start over" are solid accent.
+  - Step 9: Download is solid accent.
+  - Step 8: "Remove letter" keeps its own size, aligned left, in the quiet style.

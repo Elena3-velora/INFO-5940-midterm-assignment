@@ -34,6 +34,7 @@
 }
 
 .download {
+  composes: btn-primary from global;
   padding: 0.55rem 1.3rem;
   font-weight: 600;
 }
