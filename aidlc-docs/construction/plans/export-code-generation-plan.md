@@ -41,12 +41,12 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 *Covers*: FR-708 (amended), FR-810 (data), FR-904 (amended)
 
 ## Step 2 — Layout (`services/export_layout.py`, EX-1, EX-3, EX-12)
-- [ ] `contact_line`, `resume_lines`, `letter_lines` per domain-entities §4
-- [ ] Example tests: the sample resume's exact line list; `other` → "Additional"; empty sections
+- [x] `contact_line`, `resume_lines`, `letter_lines` per domain-entities §4
+- [x] Example tests: the sample resume's exact line list; `other` → "Additional"; empty sections
       absent; entry-less skills line is `line`, a skills bullet under an entry is `bullet`; no
       contact line when nothing is set; letter exactly name, contact, greeting, paragraphs,
       closing, name
-- [ ] Properties (generated contact and items): **EX-1** every item's text exactly once, document
+- [x] Properties (generated contact and items): **EX-1** every item's text exactly once, document
       order within a section, `SECTION_ORDER` across sections, no empty section heading;
       **EX-3** for generated letters; **EX-12** `to_response().export_preview` equals the layout
       functions' output

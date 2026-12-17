@@ -244,6 +244,7 @@ class SessionState:
 
     def to_response(self) -> SessionStateResponse:
         # Local import: services.shared imports this module for its types.
+        from app.services.export_layout import export_preview
         from app.services.shared import build_final_resume_content
 
         final_items = build_final_resume_content(self)
@@ -265,6 +266,7 @@ class SessionState:
             export_blocked=self.export_blocked,
             export_block_reasons=self.export_block_reasons(),
             letter_export_block_reasons=self.letter_export_block_reasons(),
+            export_preview=export_preview(self.contact, final_items, self.cover_letter),
             entries=self.entries(),
             grouping_failed=self.grouping_failed,
             suggestions_generated=self.is_generated("suggestions"),
