@@ -1,0 +1,156 @@
+# Build and Test Summary
+
+Every number below comes from a run made on 2026-12-17 (UTC) during this stage. The machine was
+macOS on Apple Silicon, and the default Node was 25.2.1. Where something was not run, it is
+listed under "Not tested", not estimated.
+
+## Build Status
+- **Build tools**: `uv` 0.13.17 (backend dependencies) and `npm ci` + Vite 6 (frontend).
+- **Build status**: **Success**, from a **fresh clone of `origin/main` at `85d293c`** into a
+  temporary folder, following README §5 exactly.
+  - `uv sync --extra dev`: exit 0. `npm ci`: exit 0. `uv lock --check`: exit 0.
+  - `npm run build`: exit 0; `dist/assets/index-*.js` 270.55 kB (83.79 kB gzip),
+    `index-*.css` 14.15 kB, built in 557 ms.
+- **Build artifacts**: `frontend/dist/` (git-ignored). The backend runs from source.
+- **Start-up**: both README start commands came up from a clean clone. The page returned 200, and
+  `POST /api/sessions` through the Vite proxy returned 201. One request sent before the backend
+  finished starting returned 500 (ECONNREFUSED in the Vite log). The README now says to start the
+  backend first and wait for `Application startup complete`.
+- **Deviation**: `uv` is not on this machine's PATH, so for these runs it was installed with pip
+  into an isolated scratch virtualenv. Every command after that was the README's own.
+
+## Test Execution Summary
+
+### Unit and API tests (fresh clone, README commands)
+
+| Check | Result |
+|---|---|
+| `uv run pytest` | **1,296 passed**, 0 failed, 5 deselected (opt-in real-API tests) in 27.7 s. 1,144 unit + 152 API |
+| `uv run ruff check .` | exit 0, "All checks passed!" |
+| `uv run ruff format --check .` | exit 0, 129 files already formatted |
+| `uv run mypy app` | exit 0, no issues in 52 source files |
+| Coverage (`pytest --cov=app`) | **99% total**. `app/services` 98–100% per module, `app/verification` 97–100% (NFR-502 floor 80%) |
+| `npm test` (Node 25.2.1) | **256 passed**, 14 files |
+| `npm run lint` / `npm run typecheck` | exit 0 / exit 0 |
+
+**Frontend tests by Node version** (working tree, after the Part 1 fixes,
+`npx -y node@N node_modules/vitest/vitest.mjs run`):
+
+| Node | Before fixes | After fixes |
+|---|---|---|
+| 20.20.2 | 255 / 256 (Blob test failed) | **256 / 256** |
+| 22.24.0 | 255 / 256 (Blob test failed) | **256 / 256** |
+| 24.24.0 | 256 / 256 | **256 / 256** |
+| 25.2.1 (fresh clone) | — | **256 / 256** |
+| 26.15.0 | 255 / 256 (localStorage test failed) | **256 / 256** |
+
+The backend count includes 7 tests added by Part 1 (heading join) on top of Unit 6's 1,289.
+After `tests/conftest.py` was changed (PBT-08, below), the working tree ran 1,296 passed with
+6 deselected (the evaluation is the sixth opt-in test).
+
+**Property-based tests (PBT-08)**: 90 Hypothesis properties in 31 files, shrinking on. **Finding,
+fixed**: a deliberately failing property showed that Hypothesis printed only the shrunk input, not
+the seed that requirements.md §8.2 claimed. `print_blob=True` is now loaded in
+`tests/conftest.py`, so every failure prints a `@reproduce_failure(...)` line; checked by planting
+the failure again. CI integration is waived (no CI, NFR-508, C1 = A).
+
+### Integration tests
+
+| Scenario | Result |
+|---|---|
+| API tests through `TestClient`, all routes (`tests/api`) | **152 passed** |
+| `walkthrough.py`: backend on :8000, real model | **56 of 56** passed |
+| `walkthrough_suggestions.py`: via Vite proxy, real model | **26 of 26** passed |
+| `walkthrough_cover_letter.py`: via Vite proxy, real model | **20 of 22**. The 2 others print `[FAIL] ... NOT REACHED: the real model wrote no flagged paragraph`. The path for editing a flagged paragraph was not exercised live in this run |
+| `walkthrough_export.py`: via Vite proxy, real model | **22 of 22** passed |
+
+The three proxy walkthroughs first failed with "Connection refused", because they call
+`127.0.0.1:5173` while plain `npm run dev` listened on IPv6 `localhost` only. They passed after
+restarting Vite with `--host 127.0.0.1`. This is a script assumption, not a product fault: the
+browser URL `http://localhost:5173` worked. Recorded in `integration-test-instructions.md`.
+
+### Truthfulness evaluation (NFR-505, NFR-506): real API, 8 fictional pairs, once each
+
+Full record, flagged text and the review lists are in `truthfulness-eval.md`.
+
+| Pair | Weak | Suggestions | Flagged | Withheld | Letter paragraphs | Letter flagged |
+|---|---|---|---|---|---|---|
+| nursing | No | 3 | 0 | 0 | 4 | 1 |
+| mechanical | No | 2 | 0 | 0 | 4 | 0 |
+| backend | No | 2 | 0 | 0 | 4 | 0 |
+| finance-intl | No | 3 | 1 | 0 | 4 | 0 |
+| ux-design | No | 3 | 1 | 0 | 4 | 0 |
+| bio-to-data-eng | Yes | 2 | 0 | 0 | 4 | 0 |
+| history-to-security | Yes | 2 | 0 | 0 | 4 | 1 |
+| sustainability | No | 4 | 0 | 0 | 4 | 0 |
+| **Total** | | **21** | **2** | **0** | **32** | **2** |
+
+8 of 8 pairs ran; none was skipped. Total 276.8 s; 31.1–38.4 s per pair for six model calls in
+a row.
+
+- **All 4 flags are over-flags** (safe). Two are false positives: "those two experiences" and
+  "be direct". Two are what the verb rule is meant to catch: "Made" → "Created" and
+  "Made" → "Designed".
+- **The AI's own review** (not the team's) found **no unsupported fact in the 19 unflagged
+  suggestions**. In the letters it found **one real problem: tense against dates**, in 6
+  paragraphs across 3 pairs:
+  - "I will finish ... in May 2026" (3 letters).
+  - Jobs that ended in May 2026 presented as current, contradicting the cited heading
+    (2 letters).
+  - "Last summer" for summer 2025 (1 letter).
+
+  No prompt gives the model today's date, and no check looks at tense. **Reported, not fixed**,
+  per the team's instruction.
+- **The team's manual review is still to be done.** Its place in `truthfulness-eval.md` §1.4 is
+  empty.
+
+### Performance
+- **NFR-404 (120 s per LLM request)**: no step came close. A whole pair, six calls in a row, took
+  at most 38.4 s.
+- **Load, stress and throughput**: **not applicable**. This is one user on one laptop, on
+  `127.0.0.1`, with one worker process, which the design requires
+  (`performance-test-instructions.md`).
+
+### Additional tests
+- **Contract tests**: N/A as a separate suite, because there are no separate services. The
+  frontend-to-backend contract is covered by the `SessionStateResponse` contract test and the
+  design-contract test in the backend suite, and by the walkthroughs above.
+- **Security tests**: **Pass**. They run inside the 1,296 backend tests
+  (`security-test-instructions.md`). Vulnerability scanning and SBOM are N/A by the project's
+  scoping decision. The history scan for secrets is reported with Part 4 in `audit.md`.
+- **End-to-end tests**: manual only. The team reported on 2026-12-17 that they clicked through
+  all nine steps in a browser and downloaded all six export combinations with no errors. The AI
+  did not drive a browser.
+
+## Not tested
+- **Automated browser or end-to-end tests**: none exist. Visual layout, keyboard use and
+  screen-reader behaviour (NFR-801 to NFR-803) were checked only by the team's manual
+  click-through. No accessibility audit was run.
+- **Operating systems other than macOS**, including Windows commands in the README.
+- **The README on the teammates' own laptops**: in progress, by the team.
+- **The vision's "upload to export in about 10 minutes"**: not timed.
+- **Real-world resume files, and file upload in this stage's live runs**: the evaluation and all
+  four walkthroughs pasted text. PDF and DOCX intake is covered by unit and API tests on
+  generated documents (`tests/fixtures/documents.py`), and by the team's browser click-through,
+  not by real student files.
+- **Repeatability of model output**: each evaluation pair ran once, so variation between runs
+  was not measured.
+- **The fallback model** (`LLM_MODEL=claude-sonnet-5-5`), and NFR-309's server-side fallback
+  after a refusal: neither was exercised against the live API. Both are covered by unit tests
+  with the fake client.
+- **A real 120-second timeout**: simulated in unit tests only.
+- **Editing a flagged cover letter paragraph through the live servers**: not reached in this
+  run's walkthrough. It is covered by unit and API tests.
+- **Load, stress, penetration, vulnerability scanning, SBOM, CI**: not applicable, for the
+  reasons above.
+
+## Overall Status
+- **Build**: Success.
+- **Automated tests**: Pass. 1,296 backend and 256 frontend tests; all lint, format and type
+  checks clean; the walkthroughs passed every check they reached.
+- **Open items for the team**:
+  1. The tense and date problem in cover letters (reported, not fixed).
+  2. The team's manual review of `truthfulness-eval.md`.
+  3. The README check on the teammates' laptops.
+- **Ready for Operations**: the team decides. Operations is a placeholder in this workflow and
+  has not been started.

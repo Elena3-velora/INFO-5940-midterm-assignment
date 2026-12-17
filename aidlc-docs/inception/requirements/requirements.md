@@ -502,7 +502,7 @@ labelled for human reviewers and is not a rule, so no AI-DLC artifact cites that
 | PBT-02 Round-trip | **Enforced** | Pydantic model serialization round-trips |
 | PBT-03 Invariants | **Enforced** | Verification invariants: "a number copied from a source is never flagged"; "a suggestion identical to its source has no flags"; "a term copied from a cited source is never flagged `unsupported_term`" (FR-424, added 2026-12-16); "`not_found` implies empty `evidence_ids`" (FR-223); "`found` implies non-empty `evidence_ids`" (FR-223, change request 2026-11-22). *(The reorder exact-permutation invariant, FR-504, was removed by the 2026-12-16 scope cut.)* |
 | PBT-07 Generator quality | **Enforced** | Domain generators required for `ResumeItem`, `ConfirmedFact`, `RequirementMatch`, `Suggestion` — not raw primitives; centralized as reusable test utilities. *(The `ReorderSuggestion` generator was removed by the 2026-12-16 scope cut.)* |
-| PBT-08 Shrinking and reproducibility | **Enforced, CI sub-requirement waived** (C1 = A) | Shrinking never disabled; Hypothesis prints the seed on every failure for replay. **Documented justification for the CI waiver**: no CI service in the MVP, per `technical-environment.md` Section 6. PBT-08's verification criteria permit exclusion from CI with documented justification |
+| PBT-08 Shrinking and reproducibility | **Enforced, CI sub-requirement waived** (C1 = A) | Shrinking never disabled; on every failure Hypothesis prints the shrunk failing input and a `@reproduce_failure(...)` line that replays it, and `pytest --hypothesis-seed=<n>` replays a whole run *(corrected 2026-12-17 at Build and Test: before `print_blob=True` was set in `backend/tests/conftest.py`, no seed or replay line was printed)*. **Documented justification for the CI waiver**: no CI service in the MVP, per `technical-environment.md` Section 6. PBT-08's verification criteria permit exclusion from CI with documented justification |
 | PBT-09 Framework selection | **Enforced** | Hypothesis with pytest — matches PBT-09's recommended Python framework. Added as a dev dependency |
 | PBT-01, PBT-04, PBT-05, PBT-06, PBT-10 | **Advisory** (non-blocking in Partial mode) | PBT-06 stateful testing of the session store explicitly not required for the MVP |
 
@@ -637,6 +637,13 @@ is its single inventory.
 ---
 
 ## 15. Revision History
+
+### 2026-12-17 — Build and Test, Part 3: PBT-08 wording
+
+§8.2's PBT-08 row said Hypothesis "prints the seed on every failure". A deliberately failing
+property showed it printed only the shrunk input. `print_blob=True` was set in
+`backend/tests/conftest.py` (test configuration only), and the row now says what is printed. No
+requirement count changes.
 
 ### 2026-12-17 — Final documents check (Build and Test, Part 2)
 

@@ -2754,3 +2754,15 @@ In your report, give us: the test results for each Node version, the evaluation 
 **Context**: CONSTRUCTION — Build and Test, Part 2 complete.
 
 ---
+
+## Build and Test — Part 3: build, tests, truthfulness evaluation, documents
+**Timestamp**: 2026-12-17T01:41:57Z
+**User Input**: *(same message as the entry above, 2026-12-17T01:12:58Z; no new input)*
+**AI Response**: "Fresh clone of origin/main at 85d293c into a temporary folder, README §5 followed exactly (uv 0.13.17 installed with pip into an isolated scratch venv because uv is not on PATH): uv sync exit 0, npm ci exit 0, uv lock --check exit 0; pytest 1,296 passed, 5 deselected; ruff, ruff format (129 files), mypy (52 files) exit 0; coverage 99%; npm test 256 passed (Node 25.2.1); lint, typecheck, build exit 0. Frontend 256/256 also on Node 20.20.2, 22.24.0, 24.24.0, 26.15.0. Walkthroughs against live servers: 56/56, 26/26, 20/22 (2 NOT REACHED: the model wrote no flagged paragraph), 22/22; the three proxy scripts first got Connection refused because they call 127.0.0.1:5173 and Vite listened on IPv6 localhost; rerun with --host 127.0.0.1; servers stopped by task id. Truthfulness evaluation (new tests/eval/truthfulness_pairs.py, test_truthfulness_eval.py), real API, 8 fictional pairs once each, 2026-12-17T01:29:47Z to 01:34:26Z: 8 of 8 run, 0 not run; suggestions 21, flagged 2, withheld 0; letter paragraphs 32, flagged 2. All 4 flags are over-flags ('two experiences', 'be direct', Made->Created, Made->Designed). AI's own review (not the team's): no unsupported fact in the 19 unflagged suggestions; REAL PROBLEM in letters — past dates written as future or ongoing in 6 paragraphs across 3 pairs (no prompt carries today's date; no check looks at tense); minor embellishments marked. No prompt or rule changed; problem reported for the team. Finding fixed: PBT-08 — Hypothesis printed no seed despite requirements.md §8.2; print_blob=True loaded in tests/conftest.py, verified with a planted failure; §8.2 wording corrected. Documents: build-instructions.md, unit-test-instructions.md, integration-test-instructions.md, performance-test-instructions.md, security-test-instructions.md, e2e-test-instructions.md, truthfulness-eval.md (team review section left empty), build-and-test-summary.md (real results only; 'Not tested' list). README: evaluation command and the 8 extra sample pairs.
+
+**Extension compliance at Build and Test**: PBT-08 — compliant after the fix (shrinking on, replay line on failure; CI waived per C1 = A). SECURITY-10 — compliant (lock files, uv lock --check, npm ci). Other Security Baseline rules — tests pass inside the backend suite; N/A items as scoped. Resiliency Baseline — skipped (opted out).
+
+**Document-change impact check (standing rule 1)**: requirements.md — IMPACT, wording only: §8.2 PBT-08 row corrected to match what is printed, §15 entry; no requirement added or changed in substance. stories.md — NO IMPACT."
+**Context**: CONSTRUCTION — Build and Test, Part 3 complete; awaiting Part 4 and team approval.
+
+---

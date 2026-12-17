@@ -167,6 +167,8 @@ Fictional sample inputs are in `backend/tests/eval/`. Open a file and copy the t
 | `sample_resume_weak.py` | A weaker resume with vague bullets (`SAMPLE_RESUME_WEAK`) |
 | `sample_jd.py` | A Data Analyst JD (`SAMPLE_JD`) |
 
+`truthfulness_pairs.py` has 8 more fictional resume and JD pairs from different fields, two of them deliberately weak matches.
+
 Paste a resume on step 1 and the JD on step 3. The JD asks for AWS and Docker, which neither resume mentions, so step 6 will ask about them.
 
 ### Run the tests
@@ -187,4 +189,4 @@ npm run build
 cd ..
 ```
 
-The real-API checks are opt-in, because they need the key and cost money. Run them from `backend/` with `uv run pytest -m eval -s`.
+The real-API checks are opt-in, because they need the key and cost money. From `backend/`, `uv run pytest -m eval -s tests/eval/test_truthfulness_eval.py` runs the 8-pair truthfulness evaluation (about 5 minutes), and `uv run pytest -m eval -s` runs every real-API check. Results: `aidlc-docs/construction/build-and-test/`.

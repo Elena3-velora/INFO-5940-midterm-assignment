@@ -6,6 +6,15 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from hypothesis import settings
+
+# PBT-08 (Build and Test, 2026-12-17): on every failure Hypothesis prints the
+# shrunk failing input AND a `@reproduce_failure(...)` line that replays that
+# exact case. Without print_blob it printed only the input, never a seed, which
+# requirements.md §8.2 had claimed. A whole run can also be replayed with
+# `pytest --hypothesis-seed=<n>`. Shrinking is left on (never disabled).
+settings.register_profile("storywell", print_blob=True)
+settings.load_profile("storywell")
 
 
 @pytest.fixture

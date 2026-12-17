@@ -539,6 +539,18 @@ error envelope, and `log_event()`. The 9-item inherited-constraints checklist in
 
 #### After all six units
 - [~] Build and Test — EXECUTE (always, one shared pass) — **IN PROGRESS, started 2026-12-17T01:12:58Z**
+  - [x] Part 1 — Unit 6 approval fixes (commit 310da02)
+  - [x] Part 2 — README sections 1-5 and current-statement fixes (commit 85d293c)
+  - [x] Part 3 — run and documented: fresh clone of `85d293c`, all gates exit 0 (1,296 backend,
+        256 frontend, 99% coverage); frontend 256/256 on Node 20, 22, 24, 25, 26; walkthroughs
+        56/56, 26/26, 20/22 (2 not reached: no flagged paragraph), 22/22; **truthfulness
+        evaluation 8 of 8 pairs**: 21 suggestions, 2 flagged, 0 withheld, 32 letter paragraphs,
+        2 flagged. **Open problem, reported not fixed**: cover letters state past dates as
+        future or ongoing (6 paragraphs, 3 pairs; no prompt carries today's date). PBT-08 gap
+        found and fixed (`print_blob=True`). Seven documents in
+        `construction/build-and-test/`, plus `truthfulness-eval.md` (team review section empty).
+  - [ ] Part 4 — final check
+  - [ ] **Team approval of Build and Test** — not given. Stage NOT complete until then.
 
 **Current resume point (2026-12-17T01:12:58Z)**: **All six units complete and approved.** Build and Test
 **started at the team's request**, run as four parts (fixes, README and documents, Build and Test,
