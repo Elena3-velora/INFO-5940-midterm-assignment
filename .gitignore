@@ -24,3 +24,6 @@ dist/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Sample exports for the team to open (Unit 6 Step 13) - never committed
+/exports/

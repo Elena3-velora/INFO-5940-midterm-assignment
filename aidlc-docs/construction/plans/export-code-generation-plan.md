@@ -139,19 +139,19 @@ assertion is mutation-checked once from a scratch backup, never with `git checko
 - [x] `component-methods.md` and the design-contract test match the built signatures
 - [x] `construction/export/code/code-summary.md`: files, tests, defects found, walkthrough,
       differences from the design
-- [ ] `aidlc-state.md`, `audit.md`; all gates plus `npm run build`
+- [x] `aidlc-state.md`, `audit.md`; all gates plus `npm run build`
 
 ## Step 13 — Sample files for the team to open
-- [ ] `.gitignore` gains `/exports/`
-- [ ] Opt-in script `backend/tests/eval/save_sample_exports.py` (needs the API key, like the other
+- [x] `.gitignore` gains `/exports/`
+- [x] Opt-in script `backend/tests/eval/save_sample_exports.py` (needs the API key, like the other
       eval checks): through the HTTP API, parse `SAMPLE_RESUME_WEAK`, run matching and suggestions
       on `SAMPLE_JD`, accept every unflagged suggestion (so the file shows final text), then call
       `POST /export` twice and save the response bytes unchanged as
       `exports/Priya_Natarajan_Resume.docx` and `exports/Priya_Natarajan_Resume.pdf`
-- [ ] Before saving, each file is read back and compared with `export_preview` (EX-2), and the
+- [x] Before saving, each file is read back and compared with `export_preview` (EX-2), and the
       script prints the line count, page count and byte size. Writing to `exports/` is this test
       script's job; the app itself still writes nothing (EX-10)
-- [ ] `git status` shows nothing under `exports/`
+- [x] `git status` shows nothing under `exports/`
 
 ---
 

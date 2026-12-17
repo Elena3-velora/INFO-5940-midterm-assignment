@@ -94,4 +94,20 @@ file name; no errors.
 
 ## 6. Sample files (Step 13)
 
-See §7 once Step 13 has run.
+`backend/tests/eval/save_sample_exports.py` (opt-in; real model; both servers) parsed
+`SAMPLE_RESUME_WEAK` (14 items), ran matching and suggestions on `SAMPLE_JD`, accepted all 7
+unflagged suggestions, and saved the two `POST /export` responses unchanged. Each file was read back
+equal to `export_preview` before it was saved.
+
+| File (git-ignored `exports/`) | Lines | Size |
+|---|---|---|
+| `exports/Priya_Natarajan_Resume.docx` | 20 | 37,421 bytes |
+| `exports/Priya_Natarajan_Resume.pdf` | 20, 1 page | 28,374 bytes |
+
+The PDF was also opened and looked at: one column, Liberation Sans only, bold name, sections and
+entries, "•" bullets with a hanging indent, black text.
+
+**Observation for the team (not an export defect)**: Unit 5's heading-continuation rule merges a
+heading with the line under it, so entries print as one line with their dates, e.g. "Student
+Assistant, Lakeview State College Admissions Office September 2025 - May 2026". Export prints
+exactly what the parser produced (EX-1). The user can split the line on the step 2 review screen.

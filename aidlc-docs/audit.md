@@ -2664,3 +2664,15 @@ At the end, report the real test results, where the two sample files are, what d
 **Context**: CONSTRUCTION — Unit 6 Code Generation Part 2 started.
 
 ---
+
+## Unit 6 (Export) — Code Generation Part 2 complete; approval requested
+**Timestamp**: 2026-12-17T01:03:48Z
+**User Input**: *(same message as the entry above, 2026-12-17T00:27:43Z; no new input)*
+**AI Response**: "Steps 0-13 executed without stopping; gates, commit and push after each step. Backend 1,289 pass (5 opt-in eval deselected), frontend 256 pass; coverage 100% on the six new modules and 99% overall; ruff, ruff format, mypy (52 files), tsc, eslint, npm run build clean. Step 0: Liberation Sans 2.1.5 regular and bold with the OFL licence, from the official release (SHA-256 recorded); both faces cover printable ASCII, Latin-1, Latin Extended-A, curly quotes, dashes, bullet, ellipsis. Step 11 walkthrough through the Vite proxy on SAMPLE_RESUME_WEAK: 22 of 22 checks passed (name 409, resume DOCX/PDF read back, pending suggestion did not block, no-letter 422, zip of two files read back, letter read back, stale letter blocks only letter exports, CJK name PDF 422 with the exact message and DOCX as Resume.docx); the flagged-letter path was not exercised live because the model wrote no flagged paragraph. Step 13: exports/Priya_Natarajan_Resume.docx (20 lines, 37,421 bytes) and exports/Priya_Natarajan_Resume.pdf (20 lines, 1 page, 28,374 bytes), both read back equal to export_preview before saving; exports/ is git-ignored. Found during generation and recorded in the design before code (standing rule 2): Foundation's existing export_built/export_blocked log events used; C1 space exemption was dead code and removed; character map read through fpdf2; EX-9 restated because renders are not byte-repeatable; soft hyphen prints as in Word; folding table for Ø, Ł, ß, Æ, Œ, Đ, Þ in file names; C2 message names the step to fix the line; Retry after a failed download downloads again. Observation: Unit 5's parser merges entry headings with their date lines; export prints them as parsed.
+
+**Document-change impact check (standing rule 1)**: requirements.md — NO IMPACT (no FR added, changed or removed in Part 2; the refinements fall within FR-809 and FR-811 as written). stories.md — NO IMPACT. Design documents updated with dated notes: domain-entities.md (log events, EX-9), business-rules.md (C1 soft hyphen, C2 step and quoting, F2 folding, F8 events), frontend-components.md (download path, Retry, letter fallback). component-methods.md export slice lists the built signatures; design-contract test +14.
+
+Approval of Unit 6 Code Generation requested; Build and Test not started."
+**Context**: CONSTRUCTION — Unit 6 Code Generation Part 2 complete, awaiting approval.
+
+---
